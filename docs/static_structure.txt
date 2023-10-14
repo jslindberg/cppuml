@@ -1,0 +1,71 @@
+@startuml
+
+class TreeParser {
+	m_classList : Class
+	m_namespace : Namespace
+}
+
+package UML {
+	package CommonStructure {
+		abstract class Namespace
+		abstract class Comment
+		abstract class TemplateSignature
+		abstract class TemplateParameter
+	}
+	package Package {
+		abstract class Package
+	}
+	package StructuredClassifiers {
+		abstract class Class {
+			name : std::string
+		}
+	}
+	package Classification {
+		abstract class Generalization {
+			substitutable : bool = true
+		}
+		abstract class Property {
+			name : std::string
+		}
+	}
+}
+
+class PackageImpl
+class ClassImpl
+class GeneralizationImpl
+class CommentImpl
+
+Namespace <|-- Package
+Namespace <|-- Class
+Package <|-- PackageImpl
+Class <|-- ClassImpl
+Generalization <|-- GeneralizationImpl
+Comment <|-- CommentImpl
+
+TreeParser *--> Namespace
+TreeParser ..> PackageImpl
+TreeParser *--> ClassImpl
+TreeParser ..> GeneralizationImpl
+TreeParser ..> CommentImpl
+
+Package --> Package : nestingPackage, owner
+Package --> Package : owner
+Package --> Class : ownedType
+Class --> Package : owner
+
+Class --> Class : nestedClassifier
+Class --> Class : owner
+
+Generalization --> Class : general
+Generalization --> Class : specific
+note right of Generalization : Visibility and virtuality in comment.
+Class *--> Generalization
+Generalization *--> Comment
+
+Class --> TemplateSignature : ownedTemplateSignature
+TemplateSignature --> Class : template
+TemplateParameter --> TemplateSignature : signature
+TemplateParameter --> Property : parameteredElement
+TemplateSignature --> TemplateParameter : ownedParameter
+
+@enduml
