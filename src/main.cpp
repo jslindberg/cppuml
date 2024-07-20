@@ -5,29 +5,6 @@
 // Author:   J. S. Lindberg
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
-#include <stdio.h>
-#include <ctype.h>
-#include <gmp.h>
-#include <cstdlib>
-#include <gcc-plugin.h>
-#include <config.h>
-#include <system.h>
-#include <coretypes.h>
-#include <tree.h>
-#include <intl.h>
-#include <cpplib.h>
-#include <incpath.h>
-#include <tm.h>
-#include <cp/cp-tree.h>
-#include <c-family/c-common.h>
-#include <c-family/c-pragma.h>
-#include <diagnostic.h>
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <string>
-#include <set>
-
 #include "UMLConfig.h"
 #include "TreeParser.h"
 
@@ -38,69 +15,32 @@
 #include <log4cxx/simplelayout.h>
 #include <log4cxx/consoleappender.h>
 
-int		plugin_is_GPL_compatible(0);
+#include <clang/Tooling/CommonOptionsParser.h>	// for CommonOptionsParser
+#include <clang/Tooling/Tooling.h>		// for ClangTool
+#include <llvm/Support/CommandLine.h>		// for OptionCategory
+#include <clang/Frontend/FrontendActions.h>	// for SyntaxOnlyAction
 
-const std::string	PLUGIN_NAME("cppuml");
-const std::string	DIAGRAM_KEY("diagram");
-const std::string	TARGET_CLASS_KEY("class");
-const std::string	TARGET_FUNCTION_KEY("function");
-const std::string	EXCLUDE_CLASS_KEY("xclass");
-const std::string	EXCLUDE_FUNCTION_KEY("xfunction");
-const std::string	IGNORE_DEFAULT_LOG("use-log-config");
+#include <iostream>
+#include <cstring>
+
+const std::string	DIAGRAM_KEY("--diagram");
+const std::string	TARGET_CLASS_KEY("--class");
+const std::string	TARGET_FUNCTION_KEY("--function");
+const std::string	EXCLUDE_CLASS_KEY("--xclass");
+const std::string	EXCLUDE_FUNCTION_KEY("--xfunction");
+const std::string	IGNORE_DEFAULT_LOG("--use-log-config");
 const std::string	VERSION("1.0");
+#if (0)
 const std::string	HELP_STRING("Arguments:"
-  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + DIAGRAM_KEY + "=<type[,type]> # Comma- or space- separated list of diagram types to generate\n"
+-  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + DIAGRAM_KEY + "=<type[,type]> # Comma- or space- separated list of diagram types to generate\n"
   "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + TARGET_CLASS_KEY + "=<class[,class]> # List of classes to focus diagram"
   "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + TARGET_FUNCTION_KEY + "=<function[,function]> # List of functions to begin sequences"
   "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + EXCLUDE_CLASS_KEY + "=<class[,class]> # List of classes to exclude from sequence diagram"
   "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + EXCLUDE_FUNCTION_KEY + "=<function[,function]> # List of functions to exclude from sequence diagram"
   "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + IGNORE_DEFAULT_LOG + " # Ignore the builtin logger configuration and use the log4cxx config file.");
-
-#if (0)	// Possible future pragma stuff
-const std::string	UML_PRAGMA("UML");
-
-extern "C" void handle_uml_pragma(cpp_reader *dummy)
-{
-	if (cfun)
-	{
-		warning(OPT_Wpragmas, "Warning at %s:%d = %d.",
-		  LOCATION_FILE(input_location), LOCATION_LINE(input_location), input_location);
-		return;
-	}
-
-	tree		name(0);
-	cpp_ttype	lexType(pragma_lex(&name));
-
-	if (lexType == CPP_EOF)
-	{
-	}
-	else if (lexType != CPP_NAME)
-	{
-	}
-	else
-	{
-	}
-}
-
-extern "C" void register_pragma_uml(void *event_data, void *data)
-{
-	c_register_pragma_with_expansion(0, UML_PRAGMA.c_str(), handle_uml_pragma);
-}
 #endif
 
-extern "C" void warn_plugin_argument(const char * base_name, const char * key, const char * value)
-{
-	warning(OPT_fplugin_arg_, "Ignoring malformed plugin argument: fplugin-argument-%s-%s%s%s",
-	  base_name, key, (value ? "=" : ""), (value ? value : ""));
-}
 
-#if (0)
-void process_config_argument(char * base_name, char * key, char * value)
-{
-}
-#endif
-
-//void iterateArgString(const std::string & s, void (*func)(const std::string &))
 template <class ArgFunc>
 void iterateArgString(const std::string & s, ArgFunc func)
 {
@@ -122,33 +62,31 @@ void iterateArgString(const std::string & s, ArgFunc func)
 }
 
 //
-// Interprets arguments of the form -fplugin-arg-<base_name>-<key>=<value>
+// Interprets arguments of the form -<key>=<value>
 //
-int process_argument(char * base_name, char * key, char * value)
+bool process_argument(const std::string & arg)
 {
-	if (PLUGIN_NAME != base_name)
-		return 0;
+	UMLConfig		configuration;
+	bool			useDefault(true);
+	std::string::size_type	equalSign(arg.find_first_of("="));
 
-	UMLConfig	configuration;
-	bool		useDefault(true);
+	if (equalSign == std::string::npos)
+		return false;
+
+	std::string	key(arg.substr(0, equalSign));
+	std::string	value(arg.substr(equalSign + 1));
 
 	if (DIAGRAM_KEY == key)
 	{
-		int	r(0);
-
-		iterateArgString(value, [& configuration, & r] (const std::string & v)
+		iterateArgString(value, [& configuration] (const std::string & v)
 		{
 			if (!configuration.addDiagram(v))
 			{
 				std::cerr << "Invalid UML Document type \"" << v << "\" specified." << std::endl;
-				r = 1;
 			}
-
-			if (!r)
+			else
 				std::cout << "Generating diagram type " << v << std::endl;
 		} );
-
-		return r;
 	}
 	else if (TARGET_CLASS_KEY == key)
 		iterateArgString(value, [& configuration] (const std::string & v)
@@ -194,58 +132,58 @@ int process_argument(char * base_name, char * key, char * value)
 	}
 #endif
 
-	return 0;
+	return true;
 }
 
-extern "C" void gate_callback(void *, void *)
+//
+// It's truly maddening that there is no way to pass data to the ASTVisitor or to retrieve data from the ASTVIsitor, either
+// while it is running or after it is completed, than to misuse a global variable or Singleton.
+//
+static TreeParserVisitor *	m_visitor(nullptr);
+
+void setGlobalVisitor(TreeParserVisitor * visitor)
 {
-	if (errorcount || sorrycount)
-		return;
-
-	int r(0);	// Set r=1 if error encountered.
-
-	TreeParser	parser;
-
-//parser.collect(global_namespace);
-	parser.collectClassesAndNS(global_namespace);
-	parser.listNamespaces();
-	parser.listClasses();
-	parser.translateClasses();
-
-	if (errorcount || sorrycount)
-	{
-		std::cerr << "Plugin encountered errors." << std::endl;
-		return;
-	}
-
-	exit(r);
+	m_visitor	= visitor;
 }
 
-extern "C" int plugin_init(plugin_name_args * info, plugin_gcc_version * ver)
+TreeParserVisitor * getGlobalVisitor(void)
 {
-	int	r(0);
+	return m_visitor;
+}
 
-#if (0)
-	std::cerr << "Starting " << info->base_name << " plugin." << std::endl;
-	std::cerr << "GCC_VERSION = " << GCC_VERSION << std::endl;
-#endif
+int main(int argc, const char **argv)
+{
+	int		i(0);
+	UMLConfig	configuration;
 
-	for (int i = 0; i < info->argc; i++)
-	{
-		if (info->argv[i].key)
-		{
-#if (0)
-			if (strncmp(info->argv[i].key, "config", 6) == 0)
-				process_config_argument(info->base_name, info->argv[i].key, info->argv[i].value);
-			else
-#endif
-				r += process_argument(info->base_name, info->argv[i].key, info->argv[i].value);
-		}
-	}
+	//
+	// Test for cppuml arguments at beginning of command line.
+	//
+	for (i = 1; i < argc && process_argument(std::string(argv[i])); i++)
+		;
 
-//	register_callback(info->base_name, PLUGIN_PRAGMAS, &register_pragma_uml, 0);
-	register_callback(info->base_name, PLUGIN_OVERRIDE_GATE, &gate_callback, 0);
-	static plugin_info	infoStrings	= {VERSION.c_str(), HELP_STRING.c_str()};
-	register_callback(info->base_name, PLUGIN_INFO, 0, &infoStrings);
-	return r;
+	//
+	// Remove processed cppuml arguments from argv.
+	//
+	for (int j = 1, k = i; k < argc; j++, k++)
+		argv[j]	= argv[k];
+
+	//
+	// Reduce argument count by number of removed arguments.
+	//
+	argc	-= i - 1;
+
+	llvm::cl::OptionCategory		category("");
+	llvm::Expected<clang::tooling::CommonOptionsParser>
+	  clangOptions(clang::tooling::CommonOptionsParser::create(argc, argv, category));
+	clang::tooling::ClangTool		tool(clangOptions->getCompilations(), clangOptions->getSourcePathList());
+	std::unique_ptr<clang::tooling::FrontendActionFactory>
+	  factory(clang::tooling::newFrontendActionFactory<TreeParserAction>());
+	TreeParserVisitor			visitor;
+
+	setGlobalVisitor(&visitor);
+
+	int					result(tool.run(factory.get()));
+
+	setGlobalVisitor(nullptr);
 }

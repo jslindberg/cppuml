@@ -1,8 +1,10 @@
 #/bin/sh
 
+./build/cppuml --diagram=test --class=test ../../../Documents/TestUMLOutput/Abstraction.cpp ../../../Documents/TestUMLOutput/Deployment.cpp --  -I ../../../Documents/TestUMLOutput -std=gnu++2b -fparse-all-comments
+
 # Test setting diagram argument
-echo "------------------------------ Testing diagram argument."
-g++ -S -x c++ -std=c++23 -I ../../../Documents/TestUMLOutput/ -fplugin=./build/cppuml.so -fplugin-arg-cppuml-diagram=class ../../../Documents/TestUMLOutput/Abstraction.cpp
+#echo "------------------------------ Testing diagram argument."
+#g++ -S -x c++ -std=c++23 -I ../../../Documents/TestUMLOutput/ -fplugin=./build/cppuml.so -fplugin-arg-cppuml-diagram=class ../../../Documents/TestUMLOutput/Abstraction.cpp
 exit 0
 g++ -S -x c++ -std=c++23 -I ../../../Documents/TestUMLOutput/ -fplugin=./build/cppuml.so -fplugin-arg-cppuml-diagram=sequence,class ../../../Documents/TestUMLOutput/Abstraction.cpp
 

@@ -1,17 +1,28 @@
 cmake_minimum_required(VERSION 3.22)
 project(cppuml)
 
+find_package(LLVM REQUIRED CONFIG)
+
+message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
+message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
+
 set(CMAKE_BUILD_TYPE Debug)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Set the paths to the source, library, and header directories
 set(SOURCE_DIR /mnt/machost/Projects/cppuml/cppuml/src)
 set(LIBRARY_DIR /mnt/machost/Documents/TestUMLOutput/build)
 set(HEADER_DIR /mnt/machost/Projects/cppuml/cppuml/inc)
+#set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/bin)
 
 # Include header files
 include_directories(${HEADER_DIR})
-include_directories("/usr/lib/gcc/aarch64-linux-gnu/11/plugin/include")
 include_directories("/mnt/machost/Documents/TestUMLOutput")
+include_directories(${LLVM_INCLUDE_DIRS})
+
+separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND ${LLVM_DEFINITIONS})
+add_definitions(${LLVM_DEFINITIONS_LIST})
 
 # Set the library directory
 link_directories(${LIBRARY_DIR})
@@ -23,17 +34,38 @@ link_directories(${LIBRARY_DIR})
 file(GLOB SOURCES "${SOURCE_DIR}/*.cpp")
 
 # Build the executable
-#add_executable(${PROJECT_NAME} ${SOURCES})
+add_executable(${PROJECT_NAME} ${SOURCES})
 
-add_library(cppuml SHARED ${SOURCES})
-set_target_properties(cppuml PROPERTIES OUTPUT_NAME cppuml)
-set_target_properties(cppuml PROPERTIES SUFFIX ".so")
-set_target_properties(cppuml PROPERTIES PREFIX "")
-set_target_properties(cppuml PROPERTIES C_STANDARD 23)
+set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME ${PROJECT_NAME})
+set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
+set_target_properties(${PROJECT_NAME} PROPERTIES C_STANDARD 23)
+
+set(LLVM_LINK_COMPONENTS Support)
 
 # Link with the library
-target_link_libraries(${PROJECT_NAME} PUBLIC uml)
-target_link_libraries(${PROJECT_NAME} PUBLIC log4cxx)
+llvm_map_components_to_libnames(llvm_libs1 option core)
+llvm_map_components_to_libnames(llvm_libs2 profiledata)
+llvm_map_components_to_libnames(llvm_libs3 frontendopenmp)
+message(STATUS "Using libraries:  ${llvm_libs}")
+target_link_libraries(${PROJECT_NAME} PUBLIC
+	uml
+	log4cxx
+	clangTooling
+	clangSerialization
+	clangBasic
+	clangFrontend
+	clangDriver
+	${llvm_libs1}
+	clangAST
+	clangLex
+	clangSema
+	clangSerialization
+	${llvm_libs2}
+	clangParse
+	clangEdit
+	${llvm_libs3}
+	clangAnalysis
+	)
 
 # Specify the installation directory
 #set(INSTALL_DIR /path/to/installation/directory)

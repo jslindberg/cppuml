@@ -1,0 +1,61 @@
+@startuml
+
+class CXXRecordDecl {
+	+AccessSpecifier
+}
+class ClassTemplateDecl
+class TemplateParameterList
+class NamedDecl {
+	+getNameAsString
+}
+class FieldDecl
+class QualType
+class PointerType
+class ReferenceType
+class MemberPointerType
+class ArrayType
+class FunctionType
+class FunctionProtoType
+class FunctionNoProto
+class EnumType
+class TemplateTypeParmType
+class DependentNameType
+class InjectedClassNameType
+class TemplateSpecializationType
+class TemplateName
+
+
+CXXRecordDecl -up-|> NamedDecl
+CXXRecordDecl --> ClassTemplateDecl
+CXXRecordDecl --> "*" FriendDecl
+CXXRecordDecl --> "*" FieldDecl
+ClassTemplateDecl --> TemplateParameterList
+TemplateParameterList --> "*" NamedDecl
+FieldDecl --> QualType
+PointerType -up-|> QualType
+ReferenceType -up-|> QualType
+MemberPointerType -up-|> QualType
+ArrayType -up-|> QualType
+FunctionType -up-|> QualType
+FunctionProtoType -up-|> FunctionType
+FunctionNoProto -up-|> FunctionType
+EnumType -up-|> QualType
+DependentNameType -up-|> QualType
+InjectedClassNameType -up-|> QualType
+TemplateSpecializationType -up-|> QualType
+TemplateDecl -up-|> TemplateName
+ClassTemplateDecl -up-|> TemplateDecl
+
+TemplateTypeParmType -up-|> QualType
+PointerType --> QualType : PointeeType
+ReferenceType --> QualType : PointeeType
+MemberPointerType --> QualType : PointeeType
+FunctionType -up-> QualType : ReturnType
+
+TemplateSpecializationType --> TemplateName
+ClassTemplateDecl --> CXXRecordDecl
+TemplateName --> QualifiedTemplateName
+QualifiedTemplateName --> TemplateDecl
+
+
+@enduml

@@ -1,0 +1,57 @@
+@startuml
+
+(visitCXXRecordDecl) --> (appendLocationComment) : FullSourceLoc
+(visitCXXRecordDecl) --> (addGeneralization) : CXXRecordDecl
+(visitCXXRecordDecl) --> (addTemplateParameters) : ClassTemplateDecl
+(visitCXXRecordDecl) --> (addPendingFriends) : ClassTuple
+(visitCXXRecordDecl) --> (addFriends) : CXXRecordDecl's FriendDecls
+(visitCXXRecordDecl) --> (addAttributes) : CXXRecordDecl's FieldDecls
+
+(addGeneralization) --> (getVisibilityFromAccessSpecifier) : AccessSpecifier
+(addGeneralization) --> (getClassFromType) : QualType\nor Type
+
+(addPendingFriends) --> (addDependencyToClass) : Types
+
+(addFriends) --> (addDependencyToClass) : Types
+(addGeneralization) --> (getClassFromType) : QualType\nor Type
+
+(addAttributes) --> (getVisibilityFromAccessSpecifier) : AccessSpecifier
+(addAttributes) --> (buildType) : QualType
+
+(buildType) --> (buildType) : QualType:\nfunction pointer\nreturn type\nfunction parameter type\nmember pointer type\ndeclaration\ntemplate specialization
+(buildType) --> (buildQualifierString) : QualType
+(buildType) --> (getArraySize) : ArrayType
+(buildType) --> (makeSimpleType) : fully qualified name
+(buildType) --> (addDependencyToClass) : Types
+(buildType) --> (getTemplateFromName) : TemplateName
+(buildType) --> (makeTemplateInstantiation) : Type\nTemplateSpecializationType
+(addGeneralization) --> (getClassFromType) : QualType\nor Type
+
+(makeTemplateInstantiation) --> (unpackTemplateArguments) : Classifier\nTemplateBindingImpl\nTemplateArgument[]
+
+(unpackTemplateArguments) --> (getTemplateFromName) : TemplateName
+(unpackTemplateArguments) --> (findTemplateParameter) : TemplateSignature\nparameter name
+(unpackTemplateArguments) --> (setTemplateArgument) : Classifier\nTemplateBindingImpl\nTemplateArgument
+
+(setTemplateArgument) --> (buildType) : QualType:\nfunction pointer\nreturn type\nfunction parameter type\nmember pointer type\ndeclaration\ntemplate specialization
+(setTemplateArgument) --> (getTemplateFromName) : TemplateName
+(setTemplateArgument) --> (setTemplateArgument) : Classifier\nTemplateBindingImpl\nTemplateArgument
+(setTemplateArgument) --> (unpackTemplateArguments) : Classifier\nTemplateBindingImpl\nTemplateArgument[]
+
+(getClassFromType) --> (getClassFromType) : Type
+(getClassFromType) --> (getTypeDeclaration) : TemplateSpecializationType
+(getClassFromType) --> (decipherNestedNameSpecifier) : NestedNameSpecifier
+(getClassFromType) --> (imagineClass) : ClassTuple
+
+(getTypeDeclaration) --> (getTypeDeclaration) : TemplateSpecializationType
+
+(decipherNestedNameSpecifier) --> (decipherNestedNameSpecifier) : NestedNameSpecifier
+(decipherNestedNameSpecifier) --> (getTypeDeclaration) : TemplateSpecializationType
+
+(visitCXXRecordDecl) --> (findClass) : fully\nqualified\nname
+(buildType) --> (findClass) : fully\nqualified\nname
+(getTemplateFromName) --> (findClass) : fully\nqualified\nname
+(getClassFromType) --> (findClass) : fully\nqualified\nname
+
+
+@enduml

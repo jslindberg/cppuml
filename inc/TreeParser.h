@@ -5,22 +5,19 @@
 // Author:   J. S. Lindberg
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
-#include <gcc-plugin.h>
-#include <config.h>
-#include <system.h>
-#include <coretypes.h>
-#include <tree.h>
-#include <intl.h>
-#include <cpplib.h>
-#include <incpath.h>
-#include <cp/cp-tree.h>
-
 #include <string>
 #include <vector>
+#include <map>
 #include <tuple>
 #include <memory>
 
 #include <CommonStructureEnumerations.h>
+
+#include <clang/AST/ASTConsumer.h>		// for ASTConsumer
+#include <clang/AST/RecursiveASTVisitor.h>	// for RecursiveASTVisitor
+#include <clang/Frontend/CompilerInstance.h>	// for FrontendAction
+#include <clang/Frontend/FrontendActions.h>	// for FrontendAction
+#include <clang/Tooling/Tooling.h>		// for ClangTool
 
 namespace UML
 {
@@ -41,6 +38,15 @@ namespace UML
 	namespace CommonStructure
 	{
 		class Comment;
+		class Namespace;
+		class Element;
+		class Type;
+		class TemplateParameter;
+		class TemplateSignature;
+	}
+	namespace Classification
+	{
+		class Classifier;
 	}
 }
 
@@ -48,88 +54,175 @@ class PackageImpl;
 class ClassImpl;
 class TemplateSignatureImpl;
 class OperationImpl;
+class TemplateBindingImpl;
+class TemplateParameterSubstitutionImpl;
 
-class TreeParser
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+class TreeParserVisitor : public clang::RecursiveASTVisitor<TreeParserVisitor>
 {
 private:
 	typedef std::tuple<std::string,	// fully-qualified name
-	  std::vector<std::string>,	// fully-qualified name parts
-	  tree,				// Main Type Description
-	  tree,				// Type Identifier, indicates template vs. plain type
-	  std::shared_ptr<ClassImpl>>					ClassTuple;
-	typedef std::vector<ClassTuple>					ClassList;
-	ClassList							m_classList;
-	ClassList							m_nonclassList;
-
-	typedef std::tuple<std::string,	// fully-qualified name
 	  std::vector<std::string>,	// Fully-qualified name parts
 	  std::shared_ptr<UML::CommonStructure::Namespace>>		NamespaceTuple;
-	typedef std::vector<NamespaceTuple>				NamespaceList;
+	typedef std::vector<std::shared_ptr<NamespaceTuple>>		NamespaceList;
 	NamespaceList							m_namespaces;
-	std::vector<std::shared_ptr<UML::SimpleClassifiers::DataType>>	m_basicTypes;
-	std::vector<std::shared_ptr<UML::CommonStructure::Comment>>	m_comments;
-	std::vector<std::shared_ptr<UML::Packages::Stereotype>>		m_stereotypes;
-protected:
-	virtual void					collectClassesAndNS(tree ns,
-							  ClassList & classList,
-							  std::shared_ptr<PackageImpl> nestingPackage);
-	virtual std::shared_ptr<ClassImpl>		addTypeToClassList(tree predecl, tree type);
-	virtual void					getSubtypes(const std::string & fullyQualifiedName,
-							  const std::vector<std::string> & nameParts,
-							  std::shared_ptr<ClassImpl> parentClass,
-							  tree type);
-	virtual std::string				buildNameString(const std::vector<std::string> & parts) const;
-	virtual std::vector<std::string>		buildNameStringVector(tree decl) const;
 
-	virtual void					translateClass(ClassTuple & classDesc);
-	virtual void					listNamespaces
-							  (std::shared_ptr<const UML::CommonStructure::Namespace> package,
-							  unsigned indents) const;
-	virtual std::shared_ptr<UML::CommonStructure::Namespace>	getNamespace
-							  (std::vector<std::string>::const_iterator qualifiedName,
-							  std::vector<std::string>::const_iterator end,
-							  std::shared_ptr<UML::CommonStructure::Namespace> parentNamespace) const;
-	virtual void					addGeneralizations(ClassTuple & classDesc);
-	virtual void					addTemplateParameters(ClassTuple & classDesc);
-	virtual void					addTemplateParameters(tree type, tree decl,
-							  std::shared_ptr<OperationImpl> & op);
-	virtual void					addTemplateParametersToSignature
-							  (std::shared_ptr<TemplateSignatureImpl> templateSignature,
-							  tree templateArgs);
-	virtual void					addTemplateParameterToSignature
-							  (std::shared_ptr<TemplateSignatureImpl> templateSignature,
-							  tree templateParameter,
-							  const std::string & prefix,
-							  const std::string & suffix);
-	virtual const ClassTuple &			getClassTuple(const std::string & fullyQualifiedName) const;
-	virtual const std::string			getVisibilityString(tree accessCode) const;
-	virtual void					addAttributes(ClassTuple & classDesc);
-	virtual std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string, std::string>
-							buildType(tree type,
-							  std::shared_ptr<UML::CommonStructure::Type> containerType);
-	virtual std::tuple<std::string, bool>		getArraySize(tree type) const;
-	virtual void					addDependencyToClass(
-							  std::shared_ptr<UML::CommonStructure::Type> containerType,
-							  std::shared_ptr<UML::CommonStructure::Type> dependentType);
-	virtual void					addOperation(ClassTuple & classDesc);
-	virtual void					addExpressions(tree decl, const std::string & indent);
-	virtual UML::CommonStructure::VisibilityKind	getVisibility(tree visibleDecl) const;
+	typedef std::tuple<std::string,	// fully-qualified name
+	  std::vector<std::string>,	// fully-qualified name parts
+	  std::shared_ptr<ClassImpl>>					ClassTuple;
+	typedef std::vector<std::shared_ptr<ClassTuple>>		ClassList;
+	ClassList							m_classList;
+
+	std::multimap<std::string, std::shared_ptr<ClassImpl>>		m_pendingFriends;
+
+	clang::ASTContext *						m_context;
 public:
-	TreeParser(void)		{}
-	TreeParser(const TreeParser &)	= delete;
+	explicit TreeParserVisitor(void);
 
-virtual void		collect(tree ns);
-virtual void		print_decl(tree decl);
-virtual void		print_class(tree type);
-virtual std::string	decl_scope(tree decl);
-	virtual void					collectClassesAndNS(tree ns);
-	virtual void					listClasses(void) const;
-	virtual void					listNamespaces(void) const;
-	virtual std::shared_ptr<UML::Packages::Package>	getGlobalNamespace(void) const;
-	//
-	// @brief Finds most specific package of the class referred to by the given fully-qualified name.
-	//
-	virtual std::shared_ptr<UML::CommonStructure::Namespace> getNamespace(const std::vector<std::string> & qualifiedName) const;
+	virtual void						setContext(clang::ASTContext * context);
 
-	virtual void					translateClasses(void);
+	bool							VisitNamespaceDecl(clang::NamespaceDecl * declaration);
+
+	bool							VisitCXXRecordDecl(clang::CXXRecordDecl * declaration);
+
+	virtual void						listNamespaces(void) const;
+protected:
+	virtual std::vector<std::string>			buildNameStringVector(const std::string & qualifiedName) const;
+	virtual std::shared_ptr<UML::CommonStructure::Namespace> findContainingNamespace(const std::string & fullyQualifiedName)
+	  const;
+	virtual std::shared_ptr<UML::StructuredClassifiers::Class> findContainingClass(const std::string & fullyQualifiedName)
+	  const;
+	virtual std::shared_ptr<UML::CommonStructure::Namespace> findNamespace(const std::string & fullyQualifiedName) const;
+	virtual std::shared_ptr<UML::Packages::Package>		getGlobalNamespace(void);
+	virtual std::shared_ptr<UML::Packages::Package>		getGlobalNamespace(void) const;
+	virtual std::shared_ptr<UML::CommonStructure::Comment>
+	  getLocationComment(const std::shared_ptr<UML::CommonStructure::Element> element);
+	virtual std::shared_ptr<UML::CommonStructure::Comment>
+	  getLocationComment(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
+	virtual void appendLocationComment(std::shared_ptr<UML::CommonStructure::Element> element,
+	  const clang::FullSourceLoc & fullLocation);
+
+	virtual void						listNamespaces
+								  (std::shared_ptr<const UML::CommonStructure::Namespace> package,
+								  unsigned indents) const;
+
+	virtual void						addGeneralizations
+								  (std::shared_ptr<ClassImpl> newClass,
+								  clang::CXXRecordDecl * declaration);
+	virtual void						makeGeneralization
+								  (std::shared_ptr<ClassImpl> newClass,
+								  std::shared_ptr<ClassImpl> baseClass,
+								  UML::CommonStructure::VisibilityKind visibility,
+								  bool isVirtual);
+
+	virtual void						addTemplateParameters
+								  (std::shared_ptr<ClassImpl> newClass,
+								  clang::ClassTemplateDecl * declaration);
+
+	virtual void						addFriends
+								  (std::shared_ptr<ClassImpl> newClass,
+								  clang::CXXRecordDecl * declaration);
+
+	virtual void						addDependencyToClass
+								  (std::shared_ptr<UML::CommonStructure::Type> containerType,
+								  std::shared_ptr<UML::CommonStructure::Type> dependentType);
+
+	virtual void						addAttributes
+								  (std::shared_ptr<ClassImpl> newClass,
+								  clang::CXXRecordDecl * declaration);
+
+	virtual void						addOperations
+								  (std::shared_ptr<ClassImpl> newClass,
+								  clang::CXXRecordDecl * declaration);
+
+	//
+	// Once oldFriend has been parsed add it as a friend to all of the classes attached to that name in the pending friend list.
+	//
+	virtual void						addPendingFriends(std::shared_ptr<ClassTuple> oldFriend);
+	//
+	// Find the previously defined class during parsing given the Type.
+	// These functions do only the abbreviated parsing of QualType and Type necessary to find the types that can be class bases.
+	//
+	virtual std::shared_ptr<ClassTuple>			getClassFromType(const clang::QualType & type);
+	virtual std::shared_ptr<ClassTuple>			getClassFromType(const clang::Type * type);
+
+	virtual std::shared_ptr<ClassTuple>			findClass(const std::string & fullyQualifiedName);
+	//
+	// Make up a fake class for places where a template parameter is used in the place of an actual class definition.
+	// The referenced class may be substituted later with an actual class.
+	// The imagined class wili exist in the namespace of the class that uses the template parameter, and normally
+	// be just a name with no members defined.
+	//
+	virtual void						imagineClass(std::shared_ptr<ClassTuple> imaginedClass);
+
+	virtual UML::CommonStructure::VisibilityKind	getVisibilityFromAccessSpecifier(clang::AccessSpecifier aSpec) const;
+
+	virtual std::tuple<const std::string, clang::CXXRecordDecl *>
+							decipherNestedNameSpecifier(const clang::NestedNameSpecifier * nnSpec)const;
+
+	virtual const std::string			getTypeQualifiedName(const clang::TemplateSpecializationType * type) const;
+	virtual clang::CXXRecordDecl *			getTypeDeclaration(const clang::TemplateSpecializationType * type) const;
+
+	virtual std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string, std::string>
+							buildType(const clang::QualType & qType,
+							  std::shared_ptr<UML::CommonStructure::Type> containerType);
+	virtual const std::string &			buildQualifierString(const clang::QualType & qType) const;
+	virtual std::shared_ptr<UML::CommonStructure::Type>	makeSimpleType(const std::string & typeName) const;
+	virtual std::tuple<std::string, bool>		getArraySize(const clang::ArrayType * arrayType) const;
+
+	virtual std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
+	  getTemplateFromName(const clang::TemplateName & templateName);
+	virtual std::shared_ptr<UML::CommonStructure::Type>
+	  makeTemplateInstantiation(std::shared_ptr<UML::CommonStructure::Type> baseTemplate,
+	  const clang::TemplateSpecializationType * tsType);
+	virtual std::shared_ptr<UML::CommonStructure::TemplateParameter>
+	  findTemplateParameter(std::shared_ptr<UML::CommonStructure::TemplateSignature> signature,
+	  const std::string & parameterName);
+	virtual void
+	  unpackTemplateArguments(std::shared_ptr<UML::Classification::Classifier> baseTemplate,
+	  std::shared_ptr<TemplateBindingImpl> binding,
+	  const clang::ArrayRef<clang::TemplateArgument> & args);
+	virtual void				setTemplateArgument(std::shared_ptr<UML::Classification::Classifier> baseTemplate,
+	  std::shared_ptr<TemplateBindingImpl> binding,
+	  std::shared_ptr<TemplateParameterSubstitutionImpl> parameter,
+	  const clang::TemplateArgument & arg);
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+class TreeParserConsumer : public clang::ASTConsumer
+{
+public:
+	explicit TreeParserConsumer(TreeParserVisitor * visitor, clang::ASTContext * context) : m_visitor(visitor)
+	{
+		m_visitor->setContext(context);
+	}
+
+	virtual void	HandleTranslationUnit(clang::ASTContext & context)
+	{
+		m_visitor->TraverseDecl(context.getTranslationUnitDecl());
+		m_visitor->listNamespaces();
+		m_visitor->setContext(nullptr);	// Reset because the ASTContext is no longer valid after returning from here.
+	}
+private:
+	TreeParserVisitor *	m_visitor;
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+extern void			setGlobalVisitor(TreeParserVisitor * visitor);
+extern TreeParserVisitor *	getGlobalVisitor(void);
+
+class TreeParserAction : public clang::ASTFrontendAction
+{
+public:
+	// ---------TODO:  Have to do something with this???----------------------------------------------------------------V
+	// Is the inFile the same as getTranslationUnitDecl???
+	virtual std::unique_ptr<clang::ASTConsumer> CreateASTConsumer(clang::CompilerInstance & compiler, llvm::StringRef inFile)
+	{
+		assert(getGlobalVisitor() && "No TreeParserVisitor provided to TreeParserAction.");
+
+		return std::make_unique<TreeParserConsumer>(getGlobalVisitor(), &compiler.getASTContext());
+	}
 };

@@ -4,6 +4,8 @@
 // Date:     15 July 2023
 // Author:   J. S. Lindberg
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
+#ifndef UMLCONFIG_H
+#define UMLCONFIG_H
 
 #include <set>
 #include <string>
@@ -74,3 +76,5 @@ public:
 	std::set<std::string>::const_iterator	beginExcludeFunctions(void) const		{return m_excludeFunctions.begin();}
 	std::set<std::string>::const_iterator	endExcludeFunctions(void) const			{ return m_excludeFunctions.end(); }
 };
+
+#endif // UMLCONFIG_H
