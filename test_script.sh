@@ -1,6 +1,6 @@
 #/bin/sh
 
-./build/cppuml --diagram=test --class=test ../../../Documents/TestUMLOutput/Abstraction.cpp ../../../Documents/TestUMLOutput/Deployment.cpp --  -I ../../../Documents/TestUMLOutput -std=gnu++2b -fparse-all-comments
+./build/cppuml --diagram=class --class=UML::CommonStructure::Abstraction,UML::Deployments::Deployment ../../../Documents/TestUMLOutput/Abstraction.cpp ../../../Documents/TestUMLOutput/Deployment.cpp --  -I ../../../Documents/TestUMLOutput -std=gnu++2b -fparse-all-comments
 
 # Test setting diagram argument
 #echo "------------------------------ Testing diagram argument."

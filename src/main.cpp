@@ -7,6 +7,8 @@
 
 #include "UMLConfig.h"
 #include "TreeParser.h"
+#include "UMLExporter.h"
+#include "UtilityFunctions.h"
 
 #include <log4cxx/logger.h>
 #include <log4cxx/helpers/pool.h>
@@ -29,37 +31,17 @@ const std::string	TARGET_FUNCTION_KEY("--function");
 const std::string	EXCLUDE_CLASS_KEY("--xclass");
 const std::string	EXCLUDE_FUNCTION_KEY("--xfunction");
 const std::string	IGNORE_DEFAULT_LOG("--use-log-config");
+const std::string	COMMENT_FLAG("--comment-flag");
+const std::string	ELIDE_INSTRUCTIONS("--elide-instructions");
+const std::string	SIMPLE_TYPES("--simple-types");
+const std::string	COMPLEX_TYPES("--complex-types");
+const std::string	DRAW_PACKAGES("--draw-packages");
+const std::string	DRAW_FULLY_QUALIFIED_NAMES("--draw-fully-qualified-names");
+const std::string	DRAW_COMMENTS("--draw-comments");
+const std::string	INCLUDE_LOCATION_COMMENTS("--include-location-comments");
+const std::string	OUTPUT_FILENAME("-o");
 const std::string	VERSION("1.0");
-#if (0)
-const std::string	HELP_STRING("Arguments:"
--  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + DIAGRAM_KEY + "=<type[,type]> # Comma- or space- separated list of diagram types to generate\n"
-  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + TARGET_CLASS_KEY + "=<class[,class]> # List of classes to focus diagram"
-  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + TARGET_FUNCTION_KEY + "=<function[,function]> # List of functions to begin sequences"
-  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + EXCLUDE_CLASS_KEY + "=<class[,class]> # List of classes to exclude from sequence diagram"
-  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + EXCLUDE_FUNCTION_KEY + "=<function[,function]> # List of functions to exclude from sequence diagram"
-  "\n\t-fplugin-arg-" + PLUGIN_NAME + "-" + IGNORE_DEFAULT_LOG + " # Ignore the builtin logger configuration and use the log4cxx config file.");
-#endif
 
-
-template <class ArgFunc>
-void iterateArgString(const std::string & s, ArgFunc func)
-{
-	static const std::string	delim(", ");
-
-	for (auto begin = s.begin(), end = s.begin(); begin != s.end(); end++)
-		if (end == s.end() || delim.find_first_of(*end) != std::string::npos)
-		{
-			std::string	substring(begin, end);
-
-			if (!substring.empty())
-				func(substring);
-
-			begin	= end;
-
-			if (begin != s.end())
-				begin++;
-		}
-}
 
 //
 // Interprets arguments of the form -<key>=<value>
@@ -69,16 +51,20 @@ bool process_argument(const std::string & arg)
 	UMLConfig		configuration;
 	bool			useDefault(true);
 	std::string::size_type	equalSign(arg.find_first_of("="));
-
-	if (equalSign == std::string::npos)
-		return false;
+	const std::string	delim(", ");
 
 	std::string	key(arg.substr(0, equalSign));
-	std::string	value(arg.substr(equalSign + 1));
+
+	if (equalSign != std::string::npos)
+		equalSign++;
+	else
+		equalSign	= arg.size();
+
+	std::string	value(arg.substr(equalSign));
 
 	if (DIAGRAM_KEY == key)
 	{
-		iterateArgString(value, [& configuration] (const std::string & v)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
 		{
 			if (!configuration.addDiagram(v))
 			{
@@ -89,35 +75,55 @@ bool process_argument(const std::string & arg)
 		} );
 	}
 	else if (TARGET_CLASS_KEY == key)
-		iterateArgString(value, [& configuration] (const std::string & v)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
 		{
 			configuration.addTargetClass(v);
 
 			std::cout << "Focusing diagrams on class \"" << v << "\"." << std::endl;
 		} );
 	else if (TARGET_FUNCTION_KEY == key)
-		iterateArgString(value, [& configuration] (const std::string & v)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
 		{
 			configuration.addTargetFunction(v);
 
 			std::cout << "Focusing sequence diagrams on function \"" << v << "\"." << std::endl;
 		} );
 	else if (EXCLUDE_CLASS_KEY == key)
-		iterateArgString(value, [& configuration] (const std::string & v)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
 		{
 			configuration.addExcludeClass(v);
 
 			std::cout << "Excluding class \"" << v << "\" from sequence diagrams." << std::endl;
 		} );
 	else if (EXCLUDE_FUNCTION_KEY == key)
-		iterateArgString(value, [& configuration] (const std::string & v)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
 		{
 			configuration.addExcludeFunction(v);
 
 			std::cout << "Excluding function \"" << v << "\" from sequence diagrams." << std::endl;
 		} );
+	else if (OUTPUT_FILENAME == key)
+		configuration.setOutputFilename(value);
 	else if (IGNORE_DEFAULT_LOG == key)
 		useDefault	= false;
+	else if (COMMENT_FLAG == key && !value.empty())
+		configuration.setCommentFlag(value);
+	else if (ELIDE_INSTRUCTIONS == key)
+		configuration.setElisionFlag();
+	else if (SIMPLE_TYPES == key)
+		configuration.clearWriteComplexTypes();
+	else if (COMPLEX_TYPES == key)
+		configuration.setWriteComplexTypes();
+	else if (DRAW_PACKAGES == key)
+		configuration.setDrawPackages();
+	else if (DRAW_FULLY_QUALIFIED_NAMES == key)
+		configuration.clearDrawPackages();
+	else if (DRAW_COMMENTS == key)
+		configuration.setDrawComments();
+	else if (INCLUDE_LOCATION_COMMENTS == key)
+		configuration.setDrawLocationComments();
+	else
+		return false;
 
 #if (0)
 	if (useDefault)
@@ -180,10 +186,13 @@ int main(int argc, const char **argv)
 	std::unique_ptr<clang::tooling::FrontendActionFactory>
 	  factory(clang::tooling::newFrontendActionFactory<TreeParserAction>());
 	TreeParserVisitor			visitor;
+	UMLExporter				exporter;
 
 	setGlobalVisitor(&visitor);
 
 	int					result(tool.run(factory.get()));
 
 	setGlobalVisitor(nullptr);
+	visitor.resolveGeneralizations();
+	exporter.writeUML(configuration, visitor.getNamespaces(), visitor.getClasses());
 }

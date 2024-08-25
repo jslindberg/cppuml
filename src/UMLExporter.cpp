@@ -1,0 +1,964 @@
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
+// Program:  PlantUML-Generation Plugin
+// File:     Format agnostic UML generation parts
+// Date:     21 July 2024
+// Author:   J. S. Lindberg
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
+
+#include "UMLExporter.h"
+#include "UtilityFunctions.h"
+
+#include <Namespace.h>
+#include <Class.h>
+#include <Operation.h>
+#include <Property.h>
+#include <Parameter.h>
+#include <Comment.h>
+#include <Package.h>
+#include <Generalization.h>
+#include <ValueSpecification.h>
+#include <Stereotype.h>
+#include <TemplateSignature.h>
+#include <TemplateParameter.h>
+#include <TemplateBinding.h>
+#include <TemplateParameterSubstitution.h>
+#include <Dependency.h>
+#include <CommonStructureEnumerations.h>
+
+#include <log4cxx/logger.h>
+#include <log4cxx/basicconfigurator.h>
+#include <log4cxx/logmanager.h>
+
+#include <sstream>
+#include <iostream>
+#include <fstream>
+#include <algorithm>
+
+using namespace log4cxx;
+
+static auto getLogger(const std::string & name) -> LoggerPtr
+{
+	static struct log4cxx_initializer
+	{
+		log4cxx_initializer()
+		{
+			log4cxx::BasicConfigurator::configure();
+			log4cxx::Logger::getRootLogger()->setAdditivity(false);
+		}
+		~log4cxx_initializer()
+		{
+			log4cxx::LogManager::shutdown();
+		}
+
+	} initAndShutdown;
+
+	return name.empty() ? log4cxx::LogManager::getRootLogger() : log4cxx::LogManager::getLogger(name);
+}
+
+static LoggerPtr	logger(getLogger("UMLExporter"));
+//static LoggerPtr	logger(Logger::getLogger("UMLExporter"));
+
+static const std::string	basicTypes[]	=
+{
+	"bool",
+	"unsigned char",
+	"unsigned wchar_t",
+	"signed char",
+	"signed wchar_t",
+	"char",
+	"wchar_t",
+	"char8_t",
+	"char16_t",
+	"char32_t",
+	"unsigned short",
+	"unsigned short int",
+	"unsigned int",
+	"unsigned long",
+	"unsigned long int",
+	"unsigned long long",
+	"unsigned long long int",
+	"short",
+	"short int",
+	"int",
+	"long",
+	"long int",
+	"long long",
+	"long long int",
+	"signed short",
+	"signed short int",
+	"signed int",
+	"signed long",
+	"signed long int",
+	"signed long long",
+	"signed long long int",
+	"float",
+	"double",
+	"long double",
+	"std::nullptr_t",
+	"void"
+};
+
+static const std::string	interfaceString("interface");
+static const std::string	abstractString("abstract");
+static const std::string	classString("class");
+static const std::string	generalizationString(" -up-|> ");
+static const std::string	realizationString(" .up.|> ");
+static const std::string	associationString(" --> ");
+static const std::string	dependencyString(" ..> ");
+static const std::string	nestedString(" +-- ");
+
+void UMLExporter::writeUML(const UMLConfig & config,
+  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) const
+{
+	std::stringstream	umlString;
+	bool			outputGenerated(false);
+
+	if (config.hasDiagram(DiagramTypes::CLASS) && !classes.empty())
+	{
+		generateClassDiagram(config, namespaces, classes, umlString);
+		// Add output file to UMLConfig.
+
+		outputGenerated	= true;
+	}
+
+	if (config.hasDiagram(DiagramTypes::SEQUENCE))
+	{
+		generateSequenceDiagram(config, namespaces, classes, umlString);
+
+		outputGenerated	= true;
+	}
+
+	if (!outputGenerated)
+		LOG4CXX_ERROR(logger, "No output generated for requested output types.");
+	else if (config.getOutputFilename() == "-")
+	{
+		std::cout << umlString.str();
+	}
+	else
+	{
+		std::ofstream	outFile(config.getOutputFilename());
+
+		if (outFile.is_open() && outFile.good())
+		{
+			outFile << umlString.str();
+
+			if (outFile.bad())
+				LOG4CXX_ERROR(logger, "Error encountered writing output to " << config.getOutputFilename() << ".");
+		}
+		else
+			LOG4CXX_ERROR(logger, "Unable to open " << config.getOutputFilename() << " for writing.");
+	}
+}
+
+void UMLExporter::generateClassDiagram(const UMLConfig & config,
+  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+  std::stringstream & umlString) const
+{
+	umlString << openDiagram();
+
+	// Make list of comments by location.
+	// Match comments to attribute definition by location.
+	// Match comments to operation definition by location.
+	// When comments are matched make comment with them and parse for configuration items and modify the configuration.
+	// classneme<template parameters>
+
+	std::stringstream							outClasses;
+	std::stringstream							outAssociations;
+	std::stringstream							outDependencies;
+	std::stringstream							outNestedClassifiers;
+	std::stringstream							outGeneralizations;
+	std::stringstream							outComments;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnClasses;
+	std::set<std::shared_ptr<const UML::Packages::Package>>			drawnNamespaces;
+	std::set<std::string>							writtenGeneralizations;
+	std::set<std::string>							writtenAssociations;
+	std::set<std::string>							writtenNested;
+
+	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)
+	{
+		const std::set<ConfigFlags> &						localFlags(config.getLocalFlags(c));
+		std::string								indent;
+		std::string								packageClose;
+		std::string								attributes;
+		std::string								operations;
+		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	attrTypes;;
+		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	opTypes;;
+		bool									isConcrete(false);
+
+		if (!c)
+		{
+			LOG4CXX_ERROR(logger, "Found NULL class");
+			continue;
+		}
+
+		if (!config.isDrawNamedElement(c, localFlags))
+			continue;
+
+		drawnClasses.insert(c);
+
+		if (isPureVirtual(c))
+		{
+			LOG4CXX_DEBUG(logger, c->getName() << " is PURE VIRTUAL.");
+			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, interfaceString, outClasses);
+		}
+		else if (isAbstract(c))
+		{
+			LOG4CXX_DEBUG(logger, c->getName() << " is ABSTRACT.");
+			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, abstractString, outClasses);
+		}
+		else
+		{
+			LOG4CXX_DEBUG(logger, c->getName() << " is CONCRETE.");
+			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, classString, outClasses);
+			isConcrete	= true;
+		}
+
+		std::tie(attributes, attrTypes)	= createAttributeList(c, config.isWriteComplexTypes(c, localFlags), indent + "\t");
+		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t");
+
+		outClasses << attributes <<
+		  (operations.empty() ? "" : (indent + "--\n")) <<
+		  operations <<
+		  indent << "}\n" <<
+		  packageClose;
+
+		generateGeneralizations(c, isConcrete, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
+		generateBindingRealizations(attrTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
+
+		for (const std::shared_ptr<const UML::Classification::Classifier> nc : c->getNestedClassifier())
+			addAssociation(c, nc, drawnClasses, outClasses, outNestedClassifiers, nestedString, writtenNested);
+
+		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> attrType : attrTypes)
+			addAssociation(c, attrType, drawnClasses, outClasses, outAssociations, associationString,
+			  writtenAssociations);
+
+		std::for_each(attrTypes.begin(), attrTypes.end(),
+		  [& opTypes] (const std::shared_ptr<const UML::CommonStructure::NamedElement> a) { opTypes.erase(a); });
+
+		writtenAssociations.insert(writtenGeneralizations.begin(), writtenGeneralizations.end());
+		writtenAssociations.insert(writtenNested.begin(), writtenNested.end());
+
+		generateBindingRealizations(opTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
+
+		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> opType : opTypes)
+			addAssociation(c, opType, drawnClasses, outClasses, outDependencies, dependencyString, writtenAssociations);
+
+#if (0)
+		//
+		// A future refactoring might be to ensure that the clientDependency field of each class is
+		// populated in TreeParserVisitor during the initialization of each Property, or that the
+		// getClientDependency function properly retrieves also the Properties.  Similarly for the
+		// types referenced in the operations.  Also set each Property's association field and the
+		// AssociationKind flags on each end.
+		//
+		for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
+			for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
+				addAssociation(c, supplier, drawnClasses, outClasses, outDependencies, dependencyString,
+				  writtenAssociations);
+#endif
+
+		if (config.isDrawComments(c, localFlags))
+			addComments(c->getOwnedComment(), config.isDrawLocationComments(c, localFlags), buildAlias(c), outComments);
+
+		if (config.isDrawPackages(c, localFlags))
+			for (std::shared_ptr<const UML::CommonStructure::Element> owner = c->getOwner();
+			  owner;
+			  owner = owner->getOwner())
+			{
+				std::shared_ptr<const UML::Packages::Package>
+				  package(std::dynamic_pointer_cast<const UML::Packages::Package>(owner));
+
+				if (package && !drawnNamespaces.contains(package))
+				{
+					drawnNamespaces.insert(package);
+
+					std::stringstream ownerName;
+
+					ownerName << "\"" << buildQualifiedName(package) << "\"";
+					addComments(package->getOwnedComment(), config.isDrawLocationComments(package, localFlags),
+					  ownerName.str(), outComments);
+				}
+			}
+	}
+
+	umlString <<
+	  "\n" <<
+	  outClasses.str() <<
+	  "\n' ---- Generalizations ===========================\n" <<
+	  outGeneralizations.str() <<
+	  "\n' ---- Associations ==============================\n" <<
+	  outAssociations.str() <<
+	  "\n' ---- Dependencies ==============================\n" <<
+	  outDependencies.str() <<
+	  "\n' ---- Nested Classifiers ========================\n" <<
+	  outNestedClassifiers.str() <<
+	  "\n' ---- Comments ==================================\n" <<
+	  outComments.str() <<
+	  "\n" <<
+	  closeDiagram();
+}
+
+void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
+  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+  std::stringstream & umlString) const
+{
+}
+
+std::tuple<std::string, std::string> UMLExporter::generateClass(const UMLConfig & config,
+  const std::set<ConfigFlags> & localFlags,
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  const std::string & typeString,
+  std::stringstream & outClasses) const
+{
+	std::string	name;
+	std::string	indent;
+	std::string	packageOpen;
+	std::string	packageClose;
+
+	if (config.isDrawPackages(c, localFlags))
+		name	= buildQualifiedName(c);
+	else
+	{
+		name				= c->getName();
+		std::tie(packageOpen, indent)	= buildEnclosingPackages(c);
+		packageClose			= buildPackageClose(c);
+	}
+
+	std::string	templateString(getTemplateBindingString(c));
+
+	if (templateString.empty())
+		templateString	= getTemplateString(c);
+
+	std::string	alias(buildAlias(c));
+
+	//
+	// Name the class.
+	//
+	outClasses << packageOpen << indent << typeString << " " << alias << " as \"" << name << "\"\n";
+
+	//
+	// Add its template mapping if necessary.
+	//
+	if (!templateString.empty())
+		outClasses << indent << typeString << " " << alias << templateString << "\n";
+
+	//
+	// Give it a body.
+	//
+	outClasses << indent << typeString << " " << alias << " {\n";
+
+	return std::make_tuple(indent, packageClose);
+}
+
+void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool isConcrete,
+  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
+  std::stringstream & outClasses,
+  std::stringstream & outGeneralizations,
+  std::set<std::string> & writtenGeneralizations) const
+{
+	for (const std::shared_ptr<const UML::Classification::Generalization> generalization : c->getGeneralization())
+	{
+		std::shared_ptr<const UML::StructuredClassifiers::Class>
+		  generalClass(std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>
+		    (generalization->getGeneral()));
+
+		if (!generalClass)
+		{
+			LOG4CXX_ERROR(logger, "getGeneral does not refer to a Class.");
+			continue;
+		}
+
+		//
+		// Ideally you would do this by detecting that the base class is pure virtual or abstract during the
+		// TreeParser::makeGeneraliztion to use an InterfaceRealization instead, but the necessary information
+		// may not be there at the time of calling makeGeneralization, and the InterfaceRealization requires
+		// the Contract, and therefore the class being created, to be implemented as an Interface, that the
+		// parser does not readily support.
+		//
+		bool	generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
+		if (isConcrete && generalIsConcrete)
+			addAssociation(c, generalClass, drawnClasses, outClasses, outGeneralizations, realizationString,
+			  writtenGeneralizations);
+		else
+			addAssociation(c, generalClass,  drawnClasses, outClasses, outGeneralizations, generalizationString,
+			  writtenGeneralizations);
+		// TODO:  Draw the stereotypes of generalizations to show visibility.
+		// TODO:  Draw cardinalities on associations, but not dependencies.
+		// TODO:  Draw associations to boundElements as dependencies.
+
+		generateGeneralizations(generalClass, generalIsConcrete, drawnClasses, outClasses, outGeneralizations,
+		  writtenGeneralizations);
+	}
+}
+
+void UMLExporter::generateBindingRealizations(std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
+  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
+  std::stringstream & outClasses,
+  std::stringstream & outGeneralizations,
+  std::set<std::string> & writtenGeneralizations) const
+{
+	for (const std::shared_ptr<const UML::CommonStructure::NamedElement> type : types)
+	{
+		std::shared_ptr<const UML::CommonStructure::TemplateableElement>
+		  te(std::dynamic_pointer_cast<const UML::CommonStructure::TemplateableElement>(type));
+
+		if (te)
+		{
+			for (const std::shared_ptr<const UML::CommonStructure::TemplateBinding> binding :
+			  te->getTemplateBinding())
+			{
+				std::shared_ptr<const UML::CommonStructure::NamedElement>
+				  generalClass(std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>
+				    (binding->getBoundElement()));
+
+				addAssociation(type, generalClass, drawnClasses, outClasses, outGeneralizations, realizationString,
+				  writtenGeneralizations);
+			}
+		}
+	}
+}
+
+void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
+  std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
+  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
+  std::stringstream & outClasses,
+  std::stringstream & outAssociations,
+  const std::string & associationString,
+  std::set<std::string> & writtenAssociations) const
+{
+	std::string	fromAlias(buildAlias(fromClass));
+	std::string	alias(buildAlias(toClass));
+	std::string	writtenTest(fromAlias + " " + alias);
+
+	if (!writtenAssociations.insert(writtenTest).second)
+		return;
+
+	if (drawnClasses.insert(toClass).second)
+	{
+		std::shared_ptr<const UML::StructuredClassifiers::Class>
+		  actualClass(std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(toClass));
+
+		if (actualClass)
+		{
+			std::string	typeString;
+
+			if (isPureVirtual(actualClass))
+				typeString	= interfaceString;
+			else if (isAbstract(actualClass))
+				typeString	= abstractString;
+			else
+				typeString	= classString;
+
+			std::string	qualifiedName(buildQualifiedName(toClass));
+			std::string	templateString(getTemplateBindingString(actualClass));
+
+			if (templateString.empty())
+				templateString	= getTemplateString(actualClass);
+
+			outClasses << typeString << " " << alias << " as \"" << qualifiedName << "\"\n";
+			outClasses << typeString << " " << alias << templateString << "\n";
+		}
+	}
+
+	outAssociations << fromAlias << associationString << alias << "\n";
+}
+
+void UMLExporter::addComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+  bool drawLocationComments,
+  const std::string & commentOwner,
+  std::stringstream & outComments) const
+{
+	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
+	{
+		if (drawLocationComments || !comment->getBody().starts_with(COMMENT_START))
+		{
+			outComments << "note left of " << commentOwner << "\n" <<
+			  comment->getBody() <<
+			  (comment->getBody().ends_with("\n") ? "" : "\n") << "end note\n";
+		}
+	}
+}
+
+const std::string & UMLExporter::openDiagram(void) const
+{
+	static const std::string	beginning("@startuml\n");
+
+	return beginning;
+}
+
+const std::string & UMLExporter::closeDiagram(void) const
+{
+	static const std::string	end("@enduml\n");
+
+	return end;
+}
+
+const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
+  UMLExporter::createAttributeList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool writeComplexTypes,
+  const std::string & indent) const
+{
+	std::stringstream							attributeList;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeList;
+
+	for (const std::shared_ptr<const UML::Classification::Property> a : c->getOwnedAttributeRedefined())
+	{
+		auto [attribute, types]	= addAttribute(a, writeComplexTypes);
+
+		attributeList << indent << attribute;
+
+		typeList.merge(types);
+	}
+
+	return std::make_tuple(attributeList.str(), typeList);
+}
+
+const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
+  UMLExporter::addAttribute(const std::shared_ptr<const UML::Classification::Property> a, bool writeComplexTypes) const
+{
+	std::string								typeString;
+	std::stringstream							multiplicity;
+	std::stringstream							defaultValue;
+	std::stringstream							properties;
+	std::string								propertyString;
+	std::string								propertySeparator;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
+	bool									isBasicType(false);
+
+	if (a->getType())
+	{
+		static const std::string	separator(" : ");
+
+		std::tie(typeString, typeNames)	= rebuildTypeString(a->getType());
+
+		typeString	= separator + typeString;
+	}
+// Add association/attribute/both flag.  If association and !isBasicType then return from here with empty values.
+// Create association function similar to this that does the opposite.
+
+	if (a->getLower() == 0 && a->getUpper() == 0)
+	{
+	}
+	else if (a->getLower() == 0)
+		multiplicity << "[0.." << a->getUpper() << "]";
+	else if (a->getLower()  == a->getUpper())
+	{
+		if (a->getUpper() > 1)
+			multiplicity << "[" << a->getUpper() << "]";
+	}
+	else
+		multiplicity << "[" << a->getLower() << ".." << a->getUpper() << "]";
+
+	if (a->getDefaultValue())
+		defaultValue << " = " << a->getDefaultValue()->stringValue();
+
+	for (const std::shared_ptr<UML::Packages::Stereotype> s : a->getStereotype())
+	{
+		properties << propertySeparator << s->getName();
+		propertySeparator	= ", ";
+	}
+
+	if (!properties.str().empty())
+	{
+		static const std::string	propertyOpen("{ ");
+		static const std::string	propertyClose(" }");
+
+		propertyString	= propertyOpen + properties.str() + propertyClose;
+	}
+
+	if (writeComplexTypes)
+	{
+		static const std::string	openReturn("{field} ");
+		static const std::string	closeReturn("\n");
+		std::string			returnString(openReturn +
+						  getVisibilityString(a->getVisibility()) +
+						  a->getName() +
+						  typeString +
+						  multiplicity.str() +
+						  defaultValue.str() +
+						  propertyString +
+						  closeReturn);
+
+		return std::make_tuple(returnString, typeNames);
+	}
+	else
+		return std::make_tuple(a->getName() + typeString + "\n", typeNames);
+}
+
+const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
+  UMLExporter::createOperationList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c, const std::string & indent)
+  const
+{
+	std::stringstream							operationList;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
+
+	for (const std::shared_ptr<const UML::Classification::Operation> o : c->getOwnedOperation())
+	{
+		auto [operation, typeNames]	= addOperation(o);
+
+		operationList << indent << operation;
+
+		allTypeNames.merge(typeNames);
+	}
+
+	return std::make_tuple(operationList.str(), allTypeNames);
+}
+
+const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
+  UMLExporter::addOperation(const std::shared_ptr<const UML::Classification::Operation> o) const
+{
+	std::stringstream							parameterStream;
+	std::string								parameterSeparator;
+	std::stringstream							returnType;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
+	static const std::string						separator(" : ");
+
+	parameterStream << "(";
+
+	for (const std::shared_ptr<const UML::Classification::Parameter> p : o->getOwnedParameterRedefined())
+	{
+		//
+		// TODO:  If RETURN enum is ever set add parameter to return type.  "if (direcction==RETURN){} else {existing code}
+		//
+		parameterStream << parameterSeparator << p->getName();
+
+		if (p->getType())
+		{
+			std::string	direction;
+
+			switch(p->getDirection())
+			{
+			case UML::Classification::IN:
+				direction	= "in";
+				break;
+			case UML::Classification::INOUT:
+				direction	= "inout";
+				break;
+			case UML::Classification::OUT:
+				direction	= "out";
+				break;
+			case UML::Classification::RETURN:
+				break;
+			}
+
+			std::string								typeString;
+			std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
+
+			std::tie(typeString, typeNames)	= rebuildTypeString(p->getType());
+			allTypeNames.merge(typeNames);
+			parameterStream << separator << direction << " " << typeString;
+		}
+
+		parameterSeparator	= ", ";
+	}
+
+	parameterStream << ")";
+
+	if (o->getType())
+	{
+		std::string								typeString;
+		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
+
+		std::tie(typeString, typeNames)	= rebuildTypeString(o->getType());
+		allTypeNames.merge(typeNames);
+		returnType << separator << typeString;
+	}
+
+	std::stringstream	operationStream;
+	std::string		templateString(getTemplateBindingString(o));
+
+	if (templateString.empty())
+		templateString	= getTemplateString(o);
+
+
+	operationStream <<
+	  "{method} " <<
+	  getVisibilityString(o->getVisibility()) <<
+	  o->getName() <<
+	  templateString <<
+	  (parameterStream.str() == "()" ? "(void)" : parameterStream.str()) <<
+	  returnType.str() <<
+	  std::string("\n");
+
+	return std::make_tuple(operationStream.str(), allTypeNames);
+}
+
+const std::string UMLExporter::getVisibilityString(UML::CommonStructure::VisibilityKind vk) const
+{
+	static const std::string	plus("+");
+	static const std::string	minus("-");
+	static const std::string	sharp("#");
+
+	switch(vk)
+	{
+	case UML::CommonStructure::PUBLIC:
+		return plus;
+	case UML::CommonStructure::PROTECTED:
+		return sharp;
+	case UML::CommonStructure::PRIVATE:
+	default:
+		return minus;
+	}
+}
+
+const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
+  UMLExporter::rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type) const
+{
+	std::stringstream							typeStream;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
+	std::shared_ptr<const UML::Classification::Classifier>
+	  c(std::dynamic_pointer_cast<const UML::Classification::Classifier>(type));
+
+	typeStream << buildQualifiedName(type);
+
+	if (c)
+	{
+		if (!isBuiltInType(type->getName()))
+{
+LOG4CXX_ERROR(logger, "A " << type->getName());
+			typeNames.insert(type);
+}
+
+		if (!c->getTemplateBinding().empty())
+		{
+LOG4CXX_ERROR(logger, "Found template binding for " << buildQualifiedName(type) << " with " << c->getTemplateBinding().size() << " bindings. " << (unsigned long long)(type.get()) << " " << (unsigned long long)(c.get()));
+			std::string	nextSeparator;
+
+			typeStream << "<";
+
+			for (const std::shared_ptr<UML::CommonStructure::TemplateBinding> tb : c->getTemplateBinding())
+			{
+				bool showSignatureParameter(true);	// add config parameter
+
+				std::shared_ptr<const UML::CommonStructure::NamedElement>
+				  tbbe(std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(tb->getBoundElement()));
+
+				if (tbbe && !isBuiltInType(tbbe->getName()))
+{
+LOG4CXX_ERROR(logger, "B " << type->getName());
+					typeNames.insert(tbbe);
+}
+
+				for (const std::shared_ptr<UML::CommonStructure::TemplateParameterSubstitution> tps :
+				  tb->getParameterSubstitution())
+				{
+					std::string	peName;
+
+					if (showSignatureParameter && tps->getFormal())
+					{
+						const std::shared_ptr<const UML::Classification::Property>
+						  pe(std::dynamic_pointer_cast<const UML::Classification::Property>
+						  (tps->getFormal()->getOwnedParameteredElement()));
+
+						if (pe)
+							peName	= pe->getName() + " : ";
+					}
+
+					const std::shared_ptr<UML::CommonStructure::Type>	ownedActualType
+					  (std::dynamic_pointer_cast<UML::CommonStructure::Type>(tps->getOwnedActual()));
+
+					typeStream << nextSeparator << peName;
+
+					if (ownedActualType)
+					{
+						auto [subTypeString, subTypes] = rebuildTypeString(ownedActualType);
+
+						typeStream << subTypeString;
+
+						if (!isBuiltInType(ownedActualType->getName()))
+{
+LOG4CXX_ERROR(logger, "C " << type->getName());
+							typeNames.insert(ownedActualType);
+}
+						typeNames.insert(subTypes.begin(), subTypes.end());
+					}
+					else
+					{
+						const std::shared_ptr<UML::CommonStructure::NamedElement>	ownedActual
+						  (std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>
+						   (tps->getOwnedActual()));
+						std::string							paramName
+						  (ownedActual ? buildQualifiedName(ownedActual) : "anonymous");
+
+						typeStream << paramName;
+
+						if (!isBuiltInType(ownedActual->getName()))
+{
+LOG4CXX_ERROR(logger, "D " << type->getName());
+							typeNames.insert(ownedActual);
+}
+					}
+
+					nextSeparator	= ", ";
+				}
+			}
+
+			typeStream << ">";
+		}
+		else if (c->getOwnedTemplateSignature() && !c->getOwnedTemplateSignature()->getParameter().empty())
+		{
+			std::string	nextSeparator;
+
+			typeStream << "<";
+
+			for (const std::shared_ptr<const UML::CommonStructure::TemplateParameter> tp :
+			  c->getOwnedTemplateSignature()->getParameter())
+			{
+				const std::shared_ptr<const UML::Classification::Property>
+				  pe(std::dynamic_pointer_cast<const UML::Classification::Property>
+				  (tp->getOwnedParameteredElement()));
+
+				if (pe)
+				{
+					if (!isBuiltInType(pe->getName()))
+{
+LOG4CXX_ERROR(logger, "E " << type->getName());
+						typeNames.insert(pe);
+}
+
+					typeStream << nextSeparator << pe->getName();
+				}
+				else
+					typeStream << nextSeparator << "anonymous";
+
+				nextSeparator	= ", ";
+			}
+
+			typeStream << ">";
+		}
+	}
+	else if (!isBuiltInType(type->getName()))
+{
+LOG4CXX_ERROR(logger, "F " << type->getName());
+		typeNames.insert(type);
+}
+
+	return std::make_tuple(typeStream.str(), typeNames);
+}
+
+bool UMLExporter::isBuiltInType(const std::string & t) const
+{
+	for (const std::string & bt : basicTypes)
+		if (bt == t)
+			return true;
+
+	return false;
+}
+
+std::string UMLExporter::getTemplateString(const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement)
+  const
+{
+	std::string			parameterSeparator("<");
+	std::stringstream		templateStream;
+	std::vector<std::string>	tps;
+
+	getTemplateParameterStrings(templatedElement, tps);
+
+	for (const std::string & p : tps)
+	{
+		templateStream << parameterSeparator << p;
+		parameterSeparator	= ", ";
+	}
+
+	if (!tps.empty())
+		templateStream << ">";
+LOG4CXX_ERROR(logger, "getTemplateString:  '" << templateStream.str() << "'");
+
+	return templateStream.str();
+}
+
+void
+  UMLExporter::getTemplateParameterStrings(const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
+  std::vector<std::string> & parameterStrings) const
+{
+	parameterStrings.clear();
+
+	if (!templatedElement->getOwnedTemplateSignature())
+		return;
+
+	for (const std::shared_ptr<const UML::CommonStructure::TemplateParameter> p :
+	  templatedElement->getOwnedTemplateSignature()->getOwnedParameter())
+	{
+		std::stringstream					parameter;
+		std::shared_ptr<const UML::Classification::Property>
+		  property(std::dynamic_pointer_cast<UML::Classification::Property>(p->getParameteredElement()));
+
+		if (property)
+		{
+			parameter << (property->getName().empty() ? "_" : property->getName());
+
+			if (property->getType())
+				parameter << " : " << property->getType()->getName();
+		}
+
+		std::shared_ptr<const UML::CommonStructure::Type>
+		  def(std::dynamic_pointer_cast<UML::CommonStructure::Type>(p->getDefaultKW()));
+
+		if (def)
+			parameter << " = " << def->getName();
+
+		if (!parameter.str().empty())
+			parameterStrings.emplace_back(parameter.str());
+	}
+}
+
+std::string UMLExporter::getTemplateBindingString
+  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement) const
+{
+	std::string			parameterSeparator("<");
+	std::stringstream		templateStream;
+	std::vector<std::string>	tps;
+
+	getTemplateParameterBindingStrings(templateElement, tps);
+
+	for (const std::string & p : tps)
+	{
+		templateStream << parameterSeparator << p;
+		parameterSeparator	= ", ";
+	}
+
+	if (!tps.empty())
+		templateStream << ">";
+
+	return templateStream.str();
+}
+
+void UMLExporter::getTemplateParameterBindingStrings
+  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
+  std::vector<std::string> & parameterStrings) const
+{
+	parameterStrings.clear();
+
+	if (templatedElement->getTemplateBinding().empty())
+		return;
+
+	for (const std::shared_ptr<UML::CommonStructure::TemplateBinding> tb : templatedElement->getTemplateBinding())
+	{
+		for (const std::shared_ptr<UML::CommonStructure::TemplateParameterSubstitution> tps :
+		  tb->getParameterSubstitution())
+		{
+			const std::shared_ptr<UML::CommonStructure::Type>	ownedActualType
+			  (std::dynamic_pointer_cast<UML::CommonStructure::Type>(tps->getOwnedActual()));
+
+			if (ownedActualType)
+			{
+				auto [subTypeString, subTypes]	= rebuildTypeString(ownedActualType);
+
+				parameterStrings.emplace_back(subTypeString);
+			}
+			else
+			{
+				const std::shared_ptr<UML::CommonStructure::NamedElement>	ownedActual
+				  (std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(tps->getOwnedActual()));
+				std::string							paramName
+				  (ownedActual ? buildQualifiedName(ownedActual) : "anonymous");
+
+				parameterStrings.emplace_back(ownedActual->getName());
+			}
+		}
+	}
+}

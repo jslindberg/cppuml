@@ -8,15 +8,44 @@
 #define UMLCONFIG_H
 
 #include <set>
+#include <map>
+#include <tuple>
 #include <string>
 #include <algorithm>
 #include <utility>
+#include <memory>
+
+namespace clang
+{
+	class FullSourceLoc;
+}
+
+namespace UML
+{
+	namespace CommonStructure
+	{
+		class Element;
+		class NamedElement;
+	}
+}
 
 enum class DiagramTypes
 {
 	CLASS,
 	SEQUENCE,
 	NUM_TYPES
+};
+
+enum class ConfigFlags
+{
+	DRAW_CLASS,
+	PUBLIC_ONLY,
+	SIMPLE_TYPES,
+	COMPLEX_TYPES,
+	DRAW_PACKAGES,
+	DRAW_FULLY_QUALIFIED_NAMES,
+	DRAW_COMMENTS,
+	DRAW_LOCATION_COMMENTS
 };
 
 class UMLConfig
@@ -27,7 +56,18 @@ private:
 	static std::set<std::string>									m_excludeClasses;
 	static std::set<std::string>									m_excludeFunctions;
 	static std::set<DiagramTypes>									m_generatedTypes;
+	static std::string										m_commentFlag;
 	static const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	m_dtNames;
+	static bool											m_elisionFlag;
+	static std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>,
+	  std::set<ConfigFlags>>									m_localFlags;
+	static std::map<std::shared_ptr<const UML::CommonStructure::Element>,
+	  std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>>				m_classLocations;
+	static bool											m_writeComplexTypes;
+	static bool											m_drawPackages;
+	static bool											m_drawComments;
+	static bool											m_drawLocationComments;
+	static std::string										m_filename;
 
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
@@ -38,6 +78,15 @@ private:
 
 		return static_cast<ENUM_TYPE>(count);
 	}
+
+	void		extractFlagLines(const std::string comment, std::vector<std::string> & flagStrings);
+	std::string	extractFlagString(const std::string & comment);
+	void		parseFlag(const std::string flagString,
+			  const std::string & filename,
+			  unsigned startLineNumber,
+			  unsigned startColumnNumber,
+			  unsigned endLineNumber,
+			  unsigned endColumnNumber);
 public:
 	UMLConfig(void)			{}
 	UMLConfig(const UMLConfig &)	= delete;
@@ -55,6 +104,19 @@ public:
 			return true;
 		}
 	}
+
+	void	extractLocalFlags(const std::string & filename,
+		  unsigned startLineNumber,
+		  unsigned startColumnNumber,
+		  unsigned endLineNumber,
+		  unsigned endColumnNumber,
+		  const std::string & comment);
+
+	std::set<ConfigFlags> &	getLocalFlags(const std::shared_ptr<const UML::CommonStructure::Element> element) const
+	{
+		return m_localFlags[getLocation(element)];
+	}
+
 	//
 	// Change this to use contains(hasType) when C++-23 available.
 	//
@@ -75,6 +137,58 @@ public:
 	void				addExcludeFunction(const std::string & newExclude) { m_excludeFunctions.insert(newExclude);}
 	std::set<std::string>::const_iterator	beginExcludeFunctions(void) const		{return m_excludeFunctions.begin();}
 	std::set<std::string>::const_iterator	endExcludeFunctions(void) const			{ return m_excludeFunctions.end(); }
+
+	//
+	// TODO:  Make an alternate version of specifying multiple filenames and classes for each so that the whole
+	// program can be parsed and multiple diagrams generated from that instead of parsing the whole thing over and
+	// over for each diagram.
+	//
+	void				setOutputFilename(const std::string & filename)		{ m_filename = filename; }
+	const std::string &		getOutputFilename(void) const				{ return m_filename; }
+
+	void				setCommentFlag(const std::string & newFlag)		{ m_commentFlag = newFlag; }
+	const std::string &		getCommentFlag(void) const				{ return m_commentFlag; }
+
+	void				setElisionFlag(void)					{ m_elisionFlag = true; }
+	bool				getElisionFlag(void) const				{ return m_elisionFlag; }
+
+	void				setWriteComplexTypes(void)				{ m_writeComplexTypes = true; }
+	void				clearWriteComplexTypes(void)				{ m_writeComplexTypes = false; }
+
+	void				setDrawPackages(void)					{ m_drawPackages = true; }
+	void				clearDrawPackages(void)					{ m_drawPackages = false; }
+
+	void				setDrawComments(void)					{ m_drawComments = true; }
+	void				clearDrawComments(void)					{ m_drawComments = false; }
+
+	void				setDrawLocationComments(void)				{ m_drawLocationComments = true; }
+	void				clearDrawLocationComments(void)				{ m_drawLocationComments = false; }
+
+	void				recordLocation
+					  (std::shared_ptr<UML::CommonStructure::Element> element,
+					  const clang::FullSourceLoc & beginLocation,
+					  const clang::FullSourceLoc & endLocation);
+	std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>
+					getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
+
+	//
+	// The functions below take a localFlags argument so that the calling function can control when the
+	// flags are looked up instead of looking them up expensively on every call.
+	//
+
+	//
+	// If true the given NamedElement, often a class or object,  should be drawn as a focal point of the diagram.
+	//
+	bool	isDrawNamedElement(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isWriteComplexTypes(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isDrawPackages(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isDrawComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isDrawLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
 };
 
 #endif // UMLCONFIG_H

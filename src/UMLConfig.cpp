@@ -6,14 +6,194 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
 #include "UMLConfig.h"
+#include "UtilityFunctions.h"
+
+#include <Element.h>
+
+#include <clang/Basic/SourceLocation.h>
+#include <clang/Basic/FileEntry.h>
+
+#include <sstream>
+#include <iostream>
 
 std::set<std::string>									UMLConfig::m_targetClasses;
 std::set<std::string>									UMLConfig::m_targetFunctions;
 std::set<std::string>									UMLConfig::m_excludeClasses;
 std::set<std::string>									UMLConfig::m_excludeFunctions;
 std::set<DiagramTypes>									UMLConfig::m_generatedTypes;
+std::string										UMLConfig::m_commentFlag("<>->");
+bool											UMLConfig::m_elisionFlag(false);
+std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::set<ConfigFlags>>	UMLConfig::m_localFlags;
+std::map<std::shared_ptr<const UML::CommonStructure::Element>,
+  std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>>			UMLConfig::m_classLocations;
 const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	UMLConfig::m_dtNames =
 {
 	"class",
 	"sequence"
 };
+bool											UMLConfig::m_writeComplexTypes(true);
+bool											UMLConfig::m_drawPackages(false);
+bool											UMLConfig::m_drawComments(false);
+bool											UMLConfig::m_drawLocationComments(false);
+std::string										UMLConfig::m_filename("uml.txt");
+
+const std::string	DRAW_CLASS("draw class");
+const std::string	PUBLIC_ONLY("public only");
+const std::string	SIMPLE_TYPES("simple types");
+const std::string	COMPLEX_TYPES("complex types");
+const std::string	DRAW_PACKAGES("draw packages");
+const std::string	DRAW_FULLY_QUALIFIED_NAMES("draw fully qualified names");
+const std::string	DRAW_COMMENTS("draw comments");
+const std::string	DRAW_LOCATION_COMMENTS("draw location comments");
+
+void UMLConfig::extractLocalFlags(const std::string & filename,
+  unsigned startLineNumber,
+  unsigned startColumnNumber,
+  unsigned endLineNumber,
+  unsigned endColumnNumber,
+  const std::string & comment)
+{
+	std::vector<std::string>	flagStrings;
+
+	extractFlagLines(comment, flagStrings);
+
+	for (const std::string & flagString : flagStrings)
+		iterateArgString(flagString, ";",
+		  [this, & filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber] (const std::string & v)
+		  {
+			parseFlag(v.substr(v.find_first_not_of(" \t")),
+			  filename,
+			  startLineNumber,
+			  startColumnNumber,
+			  endLineNumber,
+			  endColumnNumber);
+		  });
+
+}
+
+void UMLConfig::extractFlagLines(const std::string comment, std::vector<std::string> & flagStrings)
+{
+	std::istringstream	lineStream(comment);
+
+	for (std::string line; std::getline(lineStream, line); )
+	{
+		line	= extractFlagString(line);
+
+		if (!line.empty())
+			flagStrings.emplace_back(line);
+	}
+}
+
+std::string UMLConfig::extractFlagString(const std::string & comment)
+{
+	std::string::size_type	flagPos(comment.find(m_commentFlag));
+
+	if (flagPos != std::string::npos)
+		return comment.substr(flagPos + m_commentFlag.size());
+	else
+		return std::string();
+}
+
+void UMLConfig::parseFlag(const std::string flagString,
+  const std::string & filename,
+  unsigned startLineNumber,
+  unsigned startColumnNumber,
+  unsigned endLineNumber,
+  unsigned endColumnNumber)
+{
+	if (flagString.starts_with(DRAW_CLASS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_CLASS);
+	else if (flagString.starts_with(PUBLIC_ONLY))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::PUBLIC_ONLY);
+	else if (flagString.starts_with(SIMPLE_TYPES))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::SIMPLE_TYPES);
+	else if (flagString.starts_with(COMPLEX_TYPES))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::COMPLEX_TYPES);
+	else if (flagString.starts_with(DRAW_PACKAGES))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_PACKAGES);
+	else if (flagString.starts_with(DRAW_FULLY_QUALIFIED_NAMES))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_FULLY_QUALIFIED_NAMES);
+	else if (flagString.starts_with(DRAW_COMMENTS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_COMMENTS);
+	else if (flagString.starts_with(DRAW_LOCATION_COMMENTS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_LOCATION_COMMENTS);
+}
+
+void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> element,
+  const clang::FullSourceLoc & beginLocation,
+  const clang::FullSourceLoc & endLocation)
+{
+	m_classLocations[element]	= std::make_tuple(beginLocation.getFileEntry() ?
+	    beginLocation.getFileEntry()->getName().str() : "<unspecified>",
+	  beginLocation.getLineNumber(),
+	  beginLocation.getColumnNumber(),
+	  endLocation.getLineNumber(),
+	  endLocation.getColumnNumber());
+
+}
+
+std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>
+  UMLConfig::getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const
+{
+	return m_classLocations[element];
+}
+
+bool UMLConfig::isDrawNamedElement(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	std::string	fullyQualifiedName(buildQualifiedName(element));
+std::cout << "Looking for '" << fullyQualifiedName << "'." << std::endl;
+
+	if (m_targetClasses.contains(fullyQualifiedName) || localFlags.contains(ConfigFlags::DRAW_CLASS))
+		return true;
+
+	return false;
+}
+
+bool UMLConfig::isWriteComplexTypes(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::SIMPLE_TYPES))
+		return false;
+	else if (localFlags.contains(ConfigFlags::COMPLEX_TYPES))
+		return true;
+	else
+		return m_writeComplexTypes;
+}
+
+bool UMLConfig::isDrawPackages(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::DRAW_FULLY_QUALIFIED_NAMES))
+		return false;
+	else if (localFlags.contains(ConfigFlags::DRAW_PACKAGES))
+		return true;
+	else
+		return m_drawPackages;
+}
+
+bool UMLConfig::isDrawComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::DRAW_COMMENTS))
+		return true;
+	else
+		return m_drawComments;
+}
+
+bool UMLConfig::isDrawLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::DRAW_LOCATION_COMMENTS))
+		return true;
+	else
+		return m_drawLocationComments;
+}
