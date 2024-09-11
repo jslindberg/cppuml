@@ -36,6 +36,8 @@ bool											UMLConfig::m_drawPackages(false);
 bool											UMLConfig::m_drawComments(false);
 bool											UMLConfig::m_drawLocationComments(false);
 std::string										UMLConfig::m_filename("uml.txt");
+bool											UMLConfig::m_drawSTD(false);
+bool											UMLConfig::m_drawGNUCXX(false);
 
 const std::string	DRAW_CLASS("draw class");
 const std::string	PUBLIC_ONLY("public only");
@@ -150,7 +152,7 @@ bool UMLConfig::isDrawNamedElement(const std::shared_ptr<const UML::CommonStruct
   const std::set<ConfigFlags> & localFlags) const
 {
 	std::string	fullyQualifiedName(buildQualifiedName(element));
-std::cout << "Looking for '" << fullyQualifiedName << "'." << std::endl;
+// std::cout << "Looking for '" << fullyQualifiedName << "'." << std::endl;
 
 	if (m_targetClasses.contains(fullyQualifiedName) || localFlags.contains(ConfigFlags::DRAW_CLASS))
 		return true;

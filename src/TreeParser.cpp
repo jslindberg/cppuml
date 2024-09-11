@@ -36,6 +36,9 @@
 #include <clang/AST/Comment.h>
 #include <clang/AST/RawCommentList.h>
 #include <clang/AST/RawCommentList.h>
+#include <clang/Basic/SourceManager.h>
+#include <clang/Lex/Preprocessor.h>
+#include <clang/AST/ASTContext.h>
 
 #include <iostream>
 #include <sstream>
@@ -194,6 +197,11 @@ void TreeParserVisitor::setContext(clang::ASTContext * context)
 	m_context	= context;
 }
 
+void TreeParserVisitor::setPreprocessor(clang::Preprocessor * preprocessor)
+{
+	m_preprocessor	= preprocessor;
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Utilities
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -313,6 +321,53 @@ std::shared_ptr<UML::CommonStructure::Comment>
 	return std::shared_ptr<UML::CommonStructure::Comment>();
 }
 
+#if (0)
+//
+// Can't seem to get this to run with valud PreprocessingRecord values.  They are always null
+// despite the initialization in TreeParserAction::BeginSourceFileAction and the use of -frecord-preprocessing
+// or -gen-cdb-fragment-path=<filename>.  Clang 14 doesn't recognize either argument.  Maybe it will work in clang 19.
+// If it does work then remove the work around that checks for the location already written into the location comment.
+//
+bool TreeParserVisitor::declIsDefedOut(const clang::Decl * decl) const
+{
+#if (0)	// Revert to this simpler form in clang 19 and remove the preprocessor variable initialization in TreeParserConsumer.
+	clang::SourceManager &			sm(m_context->getSourceManager());
+	const clang::PreprocessorOptions &	ppOpts(m_context->getLangOpts().PPOpts);
+	clang::SourceLocation			location(decl->getLocation());
+
+	if (location.isInvalid())
+		return false;
+
+	clang::FileID	fid(sm.getFileID(location));
+
+	for (const clang::SourceRange & range : ppOpts.SkippedRanges(fid))
+		if (sm.isBeforeInTranslationUnit(range.getBegin(), location) &&
+		  sm.isBeforeInTranslationUnit(location, range.getEnd()))
+			return true;
+
+	return false;
+#else
+	clang::SourceManager &			sm(m_context->getSourceManager());
+	clang::SourceLocation			location(decl->getLocation());
+
+	if (location.isInvalid())
+		return false;
+
+	clang::PreprocessingRecord *		record(m_preprocessor->getPreprocessingRecord());
+
+	if (!record)
+		return false;
+
+	for (const clang::SourceRange & range : record->getSkippedRanges())
+		if (sm.isBeforeInTranslationUnit(range.getBegin(), location) &&
+		  sm.isBeforeInTranslationUnit(location, range.getEnd()))
+			return true;
+
+	return false;
+#endif
+}
+#endif
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Utilities
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -360,7 +415,7 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::CXXRecordDecl * 
 
 			if (rc && !rc->isInvalid())
 			{
-				LOG4CXX_DEBUG(logger, "\tRaw Comment A (" << comment.first << " = " <<
+				LOG4CXX_TRACE(logger, "\tRaw Comment A (" << comment.first << " = " <<
 				  // This is just the relative directory.
 				  // ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
 				  //   fullLocation.getFileEntry()->getDir()->getName().str() : "<unspecified>") << "/" <<
@@ -477,21 +532,27 @@ void TreeParserVisitor::recordComment(const std::string & filename,
 
 bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 {
+#if (0)
+	if (declIsDefedOut(declaration))
+		return true;
+#endif
+
 	std::string	name(declaration->getNameAsString());
 	std::string	fullyQualifiedName(declaration->getQualifiedNameAsString());
 
-	LOG4CXX_DEBUG(logger, "Namespace " << name << " is " << fullyQualifiedName);
+	LOG4CXX_TRACE(logger, "Namespace " << name << " is " << fullyQualifiedName);
 
-	if (!declaration->isOriginalNamespace())
+	std::shared_ptr<PackageImpl> existingPackage(dynamic_pointer_cast<PackageImpl>(findNamespace(fullyQualifiedName)));
+
+	if (existingPackage)
 	{
-		std::shared_ptr<PackageImpl> existingPackage(dynamic_pointer_cast<PackageImpl>(findNamespace(fullyQualifiedName)));
-
-		if (existingPackage)
-		{
-			appendLocationComment(existingPackage, m_context->getFullLoc(declaration->getBeginLoc()));
-			return true;
-		}
+		(void )appendLocationCommentOnce(existingPackage, m_context->getFullLoc(declaration->getBeginLoc()), "");
+		return true;
 	}
+
+	//
+	// Use this to flag the original in the location comment: declaration->isOriginalNamespace())
+	//
 
 	//
 	// Ideally the parent namespaces of the current namespace could be discovered by simply walking up the
@@ -525,7 +586,7 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 		assert((false && "Containing namespace not found."));
 	}
 
-	appendLocationComment(newPackage, m_context->getFullLoc(declaration->getBeginLoc()));
+	(void )appendLocationCommentOnce(newPackage, m_context->getFullLoc(declaration->getBeginLoc()), "");
 
 	// put the newClass stuff from collectClassesAndNS in the VisitCXXRecordDecl function
 
@@ -541,11 +602,11 @@ void TreeParserVisitor::listNamespaces(void) const
 	{
 		std::shared_ptr<UML::CommonStructure::Comment>	comment(getLocationComment(std::get<2>(*p)));
 
-		LOG4CXX_INFO(logger, "Namespace:  " << std::get<2>(*p)->getName() << "\n" <<
+		LOG4CXX_TRACE(logger, "Namespace:  " << std::get<2>(*p)->getName() << "\n" <<
 		  (comment ? comment->getBody() : ""));
 	}
 
-	LOG4CXX_INFO(logger, "");
+	LOG4CXX_TRACE(logger, "");
 
 	listNamespaces(std::get<2>(*m_namespaces[0]), 0);
 }
@@ -559,7 +620,7 @@ void TreeParserVisitor::listNamespaces(std::shared_ptr<const UML::CommonStructur
 
 	std::shared_ptr<UML::CommonStructure::Comment>	comment(getLocationComment(package));
 
-	LOG4CXX_INFO(logger, indentation.str() << "Namespace:  " << package->getName() << "\n" <<
+	LOG4CXX_TRACE(logger, indentation.str() << "Namespace:  " << package->getName() << "\n" <<
 	  (comment ? comment->getBody() : ""));
 
 	for (std::shared_ptr<const UML::CommonStructure::NamedElement> p : package->getOwnedMember())
@@ -609,8 +670,17 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 
 bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 {
-	if (!(declaration = declaration->getCanonicalDecl()))
+#if (0)
+	if (declIsDefedOut(declaration))
 		return true;
+#endif
+
+	//
+	// This seems like it should be the thing to do since "canonical" means the true, original item.
+	// But this actually returns the first location where the type was encountered.
+	//
+	// if (!(declaration = declaration->getCanonicalDecl()))
+	//	return true;
 
 	extractConfigurationFromComments(declaration);
 
@@ -637,34 +707,55 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 
 	LOG4CXX_DEBUG(logger, "Class " << name << " is " << fullyQualifiedName);
 
-	//
-	// If this class has already been parsed during the recursive elaboration of another class, then don't do it again.
-	// TODO:  This currently treats all template instantiations as identical, so only the first, hopefully the actual
-	// template definition, gets recorded here.  If the template instantiations are to be distinguished, the template
-	// arguments will have to be captured here and used to distinguish the different instantiations.
-	//
-	if (std::get<2>(*classTuple))
-		return true;
+// Modify UMLExporter to not write "pre-definitions" for classes/interfaces that are in the explicit draw list.
+// Add declaration->isImplicit() test to operations.  Mark directly or with stereotype.  If direct, add an annotation to the operation in UMLExporter.  If not direct then draw stereotypes.
 
 	clang::FullSourceLoc		fullLocation(m_context->getFullLoc(declaration->getBeginLoc()));
-	std::shared_ptr<ClassImpl>	newClass(new ClassImpl);
 
 // TODO:  Make use of ignoringImplicit?  Or analogous feature of CXXRecordDecl?
 if (fullLocation.isValid())
 	// TODO:  Use std::path in <filesystem> to canonicalize the path name.
-	llvm::outs() << "Found declaration of " << declaration->getQualifiedNameAsString() << " at " <<
+//	llvm::outs() << "Found declaration of " << declaration->getQualifiedNameAsString() << " at " <<
+	LOG4CXX_ERROR(logger, "Found declaration of " << declaration->getQualifiedNameAsString().data() << " at " <<
 	  ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
-	    fullLocation.getFileEntry()->getDir()->getName() : "<unspecified>") << "/" <<
-	  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName() : "<unspecified>") << ":" <<
+	    fullLocation.getFileEntry()->getDir()->getName().data() : "<unspecified>") << "/" <<
+	  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName().data() : "<unspecified>") << ":" <<
 	  fullLocation.getSpellingLineNumber() << ":" <<
 	  fullLocation.getSpellingColumnNumber() << " (" <<
 	  fullLocation.getLineNumber() << ":" <<
-	  fullLocation.getColumnNumber() << ")\n";
+	  fullLocation.getColumnNumber() << ")\n");
 else
 	llvm::outs() << "Found declaration of " << declaration->getQualifiedNameAsString() << " at unknown location\n";
 
-	std::get<2>(*classTuple)	= newClass;
-	newClass->setName(name);
+	const clang::FullSourceLoc &	beginLocation(m_context->getFullLoc(declaration->getBeginLoc()));
+	const clang::FullSourceLoc &	endLocation(m_context->getFullLoc(declaration->getEndLoc()));
+	std::shared_ptr<ClassImpl>	newClass;
+
+	if (!std::get<2>(*classTuple))
+	{
+		newClass			= std::make_shared<ClassImpl>();
+		std::get<2>(*classTuple)	= newClass;
+		newClass->setName(name);
+
+		//
+		// Record the first location that we find in case all that we encounter for a class are forward
+		// declarations.  Reset this location in the full initialization below if we do find the full
+		// definition.
+		//
+		if (std::get<0>(UMLConfig().getLocation(newClass)).empty())
+			UMLConfig().recordLocation(newClass, beginLocation, endLocation);
+	}
+	else
+		newClass	= std::get<2>(*classTuple);
+
+	if (!appendLocationCommentOnce(newClass, m_context->getFullLoc(declaration->getBeginLoc()),
+	  declaration->isCompleteDefinition() ? " [Full]" : ""))
+		return true;
+
+	addHeaderComment(newClass, m_context->getFullLoc(declaration->getBeginLoc()));
+
+	if (!declaration->isCompleteDefinition())
+		return true;
 
 	std::shared_ptr<PackageImpl>
 	  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(fullyQualifiedName)));
@@ -691,24 +782,13 @@ else
 	if (declaration->isUnion())
 		newClass->addStereotype(std::make_shared<StereotypeUnion>());
 
-	appendLocationComment(newClass, m_context->getFullLoc(declaration->getBeginLoc()));
-	addHeaderComment(newClass, m_context->getFullLoc(declaration->getBeginLoc()));
-	UMLConfig().recordLocation(newClass,
-	  m_context->getFullLoc(declaration->getBeginLoc()),
-	  m_context->getFullLoc(declaration->getEndLoc()));
+	UMLConfig().recordLocation(newClass, beginLocation, endLocation);
 	addGeneralizations(newClass, declaration);
 	addTemplateParameters(newClass, declaration->getDescribedClassTemplate());
 	addPendingFriends(classTuple);
 	addFriends(newClass, declaration);
 	addAttributes(newClass, declaration);
 	addOperations(newClass, declaration);
-
-clang::RawComment * rc(declaration->getASTContext().getRawCommentForDeclNoCache(declaration));
-if (rc)
-{
-LOG4CXX_DEBUG(logger, "\tClass Comment:  " << rc->getBriefText(declaration->getASTContext()));
-LOG4CXX_DEBUG(logger, "\tClass Comment:  " << rc->getRawText(declaration->getASTContext().getSourceManager()).str());
-}
 
 	return true;
 }
@@ -722,7 +802,7 @@ void TreeParserVisitor::addGeneralizations(std::shared_ptr<ClassImpl> newClass, 
 		return;
 	}
 
-	LOG4CXX_DEBUG(logger, "\t\t" << declaration->getNumBases() << " base classes");
+	LOG4CXX_TRACE(logger, "\t\t" << declaration->getNumBases() << " base classes");
 
 	for (const clang::CXXBaseSpecifier & base : declaration->bases())
 	{
@@ -768,6 +848,7 @@ void TreeParserVisitor::resolveGeneralizations(void)
 			else
 				std::get<1>(unresolved)->setGeneral(std::get<2>(*c));
 		}
+
 }
 
 void TreeParserVisitor::makeGeneralization(std::shared_ptr<ClassImpl> newClass,
@@ -836,6 +917,35 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 		case clang::Type::DependentTemplateSpecialization:
 			return decipherNestedNameSpecifier
 			  (static_cast<const clang::DependentTemplateSpecializationType *>(nnSpec->getAsType())->getQualifier());
+		case clang::Type::Typedef:
+		{
+			clang::QualType		canonicalType
+			  (nnSpec->getAsType()->getAs<clang::TypedefType>()->getDecl()->getUnderlyingType().getCanonicalType());
+
+			if (canonicalType->isClassType() ||
+			  canonicalType->isRecordType() ||
+			  canonicalType->isUnionType() ||
+			  canonicalType->isStructureType())
+			{
+				clang::CXXRecordDecl *	decl(canonicalType->getAsCXXRecordDecl());
+				return std::make_tuple(decl->getQualifiedNameAsString(), decl);
+			}
+			else if (canonicalType->getTypeClass() == clang::Type::TemplateSpecialization)
+			{
+				const clang::TemplateSpecializationType *
+				  tsType(canonicalType->getAs<clang::TemplateSpecializationType>());
+				clang::TemplateDecl *		templateDecl(tsType->getTemplateName().getAsTemplateDecl());
+				clang::ClassTemplateDecl *
+				  templateClassDecl(dynamic_cast<clang::ClassTemplateDecl *>(templateDecl));
+				clang::CXXRecordDecl *	templateClass(templateClassDecl ?
+				  templateClassDecl->getTemplatedDecl() : nullptr);
+
+				return std::make_tuple(templateClass->getQualifiedNameAsString(), templateClass);
+			}
+			else
+				return std::make_tuple(std::string("Undeclared typedef ") + nnSpec->getAsType()->getTypeClassName(),
+				  nullptr);
+		}
 		default:
 			return std::make_tuple(std::string("TypeSpec ") + nnSpec->getAsType()->getTypeClassName(), nullptr);
 		}
@@ -868,14 +978,13 @@ const std::string TreeParserVisitor::getTypeQualifiedName(const clang::TemplateS
 				return getTypeQualifiedName(static_cast<const clang::TemplateSpecializationType *>
 				  (elaboratedType->getNamedType().getTypePtr()));
 			default:
-				LOG4CXX_DEBUG(logger, "C1 Elaborated " << "<unknown>" << " contains " <<
+				LOG4CXX_TRACE(logger, "C1 Elaborated " << "<unknown>" << " contains " <<
 				  elaboratedType->getNamedType()->getTypeClassName());
-				assert(false);
+				assert(false && "Unexpected elaborated type in qualified name search.");
 			}
 		}
 		default:
-			LOG4CXX_DEBUG(logger, "C " << type->getAliasedType()->getTypeClassName());
-			assert(false);
+			return "UnknownTemplateSpecialization";
 		}
 	}
 	else
@@ -910,14 +1019,11 @@ clang::CXXRecordDecl * TreeParserVisitor::getTypeDeclaration(const clang::Templa
 				return getTypeDeclaration(static_cast<const clang::TemplateSpecializationType *>
 				  (elaboratedType->getNamedType().getTypePtr()));
 			default:
-				LOG4CXX_DEBUG(logger, "D1 Elaborated " << "<unknown>" << " contains " <<
-				  elaboratedType->getNamedType()->getTypeClassName());
-				assert(false);
+				assert(false && "Unexpected elaborated type in type declaration search.");
 			}
 		}
 		default:
-			LOG4CXX_DEBUG(logger, "D " << type->getAliasedType()->getTypeClassName());
-			assert(false);
+			return nullptr;
 		}
 	}
 	else
@@ -948,7 +1054,7 @@ void TreeParserVisitor::addTemplateParameters(std::shared_ptr<ClassImpl> newClas
 	{
 		std::string				name(parameter->getNameAsString());
 
-		LOG4CXX_DEBUG(logger, "\t\tTemplate Parameter:  " << name << " in " << newClass->getName());
+		LOG4CXX_TRACE(logger, "\t\tTemplate Parameter:  " << name << " in " << newClass->getName());
 
 		std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
 		std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
@@ -974,7 +1080,7 @@ void TreeParserVisitor::addFriends(std::shared_ptr<ClassImpl> newClass, clang::C
 			//
 			std::shared_ptr<ClassTuple>	friendClass(getClassFromType(friendType->getType()));
 
-			LOG4CXX_DEBUG(logger, "\t\tFriend declaration with type " << std::get<0>(*friendClass));
+			LOG4CXX_TRACE(logger, "\t\tFriend declaration with type " << std::get<0>(*friendClass));
 
 			// TODO:  Add friend stereotype to dependency.
 			if (std::get<2>(*friendClass))
@@ -989,7 +1095,7 @@ void TreeParserVisitor::addFriends(std::shared_ptr<ClassImpl> newClass, clang::C
 			// TODO:  Find friend functions' classes and show those as friends of a different kind.
 			// TODO:  If friend functions are not in a class make a pseudoclass to contain them.
 			//
-			LOG4CXX_DEBUG(logger, "\t\tFriend declaration " << friendDecl->getNameAsString());
+			LOG4CXX_TRACE(logger, "\t\tFriend declaration " << friendDecl->getNameAsString());
 		}
 		else if (frnd->getFriendTypeNumTemplateParameterLists() > 0)
 		{
@@ -1034,7 +1140,7 @@ void TreeParserVisitor::addPendingFriends(std::shared_ptr<ClassTuple> oldFriend)
 
 	for (std::multimap<std::string, std::shared_ptr<ClassImpl>>::iterator i=multimapRange.first; i!=multimapRange.second; i++)
 	{
-		LOG4CXX_DEBUG(logger, "\t\tRestoring " << std::get<0>(*oldFriend) << " as friend to " << i->second->getName());
+		LOG4CXX_TRACE(logger, "\t\tRestoring " << std::get<0>(*oldFriend) << " as friend to " << i->second->getName());
 		addDependencyToClass(i->second, std::get<2>(*oldFriend));
 	}
 
@@ -1055,7 +1161,7 @@ void TreeParserVisitor::addAttributes(std::shared_ptr<ClassImpl> newClass, clang
 		clang::QualType				fieldQualType(attrDecl->getType());
 		auto [fieldType, fullTypeName, cardinality]	= buildType(fieldQualType, newClass);
 
-		LOG4CXX_DEBUG(logger, "\t\tAdding attribute:  '" << name << "' : '" <<
+		LOG4CXX_TRACE(logger, "\t\tAdding attribute:  '" << name << "' : '" <<
 		  fullTypeName << "' <" << cardinality << "> = " <<
 		  fieldType.get());
 
@@ -1119,7 +1225,6 @@ void TreeParserVisitor::addOperations(std::shared_ptr<ClassImpl> newClass, clang
 
 		std::shared_ptr<OperationImpl>	op(std::make_shared<OperationImpl>());
 
-LOG4CXX_DEBUG(logger, "Function '" << functionName << "' returns " << resultTypeName << ".");
 		op->setName(functionName);
 		op->setVisibility(getVisibilityFromAccessSpecifier(methodDecl->getAccess()));
 		if (resultType)
@@ -1148,7 +1253,6 @@ LOG4CXX_DEBUG(logger, "Function '" << functionName << "' returns " << resultType
 
 			if (isFirstArg || parmTypeName != "void" || parmCardinality != "1")
 			{
-LOG4CXX_DEBUG(logger, "\targ type is " << parmTypeName << " " << parmName);
 				std::shared_ptr<ParameterImpl>	p(std::make_shared<ParameterImpl>());
 
 				if (parmTypeName.contains("const"))
@@ -1272,14 +1376,14 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 	if (baseType->getTypeClass() == clang::Type::Paren)
 	{
-		LOG4CXX_DEBUG(logger, "Descending paren around function pointer.");
+		LOG4CXX_TRACE(logger, "Descending paren around function pointer.");
 		clang::QualType	parenType(baseType->castAs<clang::ParenType>()->getInnerType());
 
 		return buildType(parenType, containerType);
 	}
 	else if (baseType->getTypeClass() == clang::Type::Typedef)
 	{
-		LOG4CXX_DEBUG(logger, "Descending typedef around function pointer.");
+		LOG4CXX_TRACE(logger, "Descending typedef around function pointer.");
 		clang::QualType	tdType(baseType->castAs<clang::TypedefType>()->getDecl()->getCanonicalDecl()->getUnderlyingType());
 
 		return buildType(tdType, containerType);
@@ -1366,7 +1470,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		fullyQualifiedName	= baseClass->getQualifiedNameAsString();
 
-		LOG4CXX_DEBUG(logger, "Descending class/record/union/struct " << fullyQualifiedName);
+		LOG4CXX_TRACE(logger, "Descending class/record/union/struct " << fullyQualifiedName);
 
 		const clang::TemplateSpecializationType *	tsType(baseType->getAs<clang::TemplateSpecializationType>());
 
@@ -1397,11 +1501,20 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 			//
 			std::tie(umlType, fullyQualifiedName)	= getTemplateFromName(tsType->getTemplateName());
 
-			LOG4CXX_DEBUG(logger, "Descending class branch Template Specialization not sugared. " << fullyQualifiedName);
+			LOG4CXX_TRACE(logger, "Descending class branch Template Specialization not sugared. " << fullyQualifiedName);
 
 			if (umlType)
-				umlType				= makeTemplateInstantiation(umlType, tsType);
-LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlType) << " " << (unsigned long long)(umlType.get()));
+			{
+				auto	baseTemplateClassifier(std::dynamic_pointer_cast<UML::Classification::Classifier>(umlType));
+
+				if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
+					umlType				= makeTemplateInstantiation(umlType, tsType);
+				else
+				{
+					LOG4CXX_TRACE(logger,
+					  "Class Template Specialization without parameters???  " << fullyQualifiedName);
+				}
+			}
 		}
 		else
 		{
@@ -1451,76 +1564,13 @@ LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlTy
 	else if (baseType->isBuiltinType())
 	{
 		const clang::BuiltinType *	builtinType(baseType->castAs<clang::BuiltinType>());
-		clang::LangOptions		langOptions;
 
-		langOptions.CPlusPlus	= 1;
-
-		clang::PrintingPolicy		printingPolicy(langOptions);
-		umlType	= makeSimpleType(fullyQualifiedName = builtinType->getNameAsCString(printingPolicy));
-
-#if (0) // Currently just for reference, these are the built-in types.
-		switch(builtinType->getKind())	// Types from /usr/lib/llvm*/include/clang/AST/BuiltinTypes.def
-		{
-		case clang::BuiltinType::Bool:
-		case clang::BuiltinType::Char_U:
-		case clang::BuiltinType::UChar:
-		case clang::BuiltinType::WChar_U:
-		case clang::BuiltinType::Char8:
-		case clang::BuiltinType::Char16:
-		case clang::BuiltinType::Char32:
-		case clang::BuiltinType::UShort:
-		case clang::BuiltinType::UInt:
-		case clang::BuiltinType::ULong:
-		case clang::BuiltinType::ULongLong:
-		case clang::BuiltinType::UInt128:
-		case clang::BuiltinType::Char_S:
-		case clang::BuiltinType::SChar:
-		case clang::BuiltinType::Short:
-		case clang::BuiltinType::Int:
-		case clang::BuiltinType::Long:
-		case clang::BuiltinType::LongLong:
-		case clang::BuiltinType::Int128:
-		case clang::BuiltinType::ShortAccum:
-		case clang::BuiltinType::Accum:
-		case clang::BuiltinType::LongAccum:
-		case clang::BuiltinType::UShortAccum:
-		case clang::BuiltinType::UAccum:
-		case clang::BuiltinType::ULongAccum:
-		case clang::BuiltinType::ShortFract:
-		case clang::BuiltinType::Fract:
-		case clang::BuiltinType::LongFract:
-		case clang::BuiltinType::UShortFract:
-		case clang::BuiltinType::UFract:
-		case clang::BuiltinType::ULongFract:
-		case clang::BuiltinType::SatShortAccum:
-		case clang::BuiltinType::SatAccum:
-		case clang::BuiltinType::SatLongAccum:
-		case clang::BuiltinType::SatUShortAccum:
-		case clang::BuiltinType::SatUAccum:
-		case clang::BuiltinType::SatULongAccum:
-		case clang::BuiltinType::SatShortFract:
-		case clang::BuiltinType::SatFract:
-		case clang::BuiltinType::SatLongFract:
-		case clang::BuiltinType::SatUShortFract:
-		case clang::BuiltinType::SatUFract:
-		case clang::BuiltinType::SatULongFract:
-		case clang::BuiltinType::Half:
-		case clang::BuiltinType::Float:
-		case clang::BuiltinType::Double:
-		case clang::BuiltinType::LongDouble:
-		case clang::BuiltinType::Float16:
-		case clang::BuiltinType::BFloat16:
-		case clang::BuiltinType::Float128:
-		case clang::BuiltinType::Ibm128:
-		case clang::BuiltinType::NullPtr:
-		default:	// 186 other candidates...
-			break;
-		}
-#endif
+		fullyQualifiedName	= computeBuiltinTypeName(builtinType);
+		umlType			= makeSimpleType(fullyQualifiedName);
 	}
 	else if (baseType->isDecltypeType())
 	{
-		LOG4CXX_DEBUG(logger, "Descending decltype.");
+		LOG4CXX_TRACE(logger, "Descending decltype.");
 
 		const clang::DecltypeType *	decltypeType(baseType->castAs<clang::DecltypeType>());
 
@@ -1533,7 +1583,7 @@ LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlTy
 	}
 	else if (baseType->getTypeClass() == clang::Type::Elaborated)
 	{
-		LOG4CXX_DEBUG(logger, "Descending elaborated type.");
+		LOG4CXX_TRACE(logger, "Descending elaborated type.");
 
 		const clang::ElaboratedType *	elaboratedType(baseType->castAs<clang::ElaboratedType>());
 
@@ -1541,7 +1591,7 @@ LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlTy
 	}
 	else if (baseType->isTemplateTypeParmType())
 	{
-		LOG4CXX_DEBUG(logger, "Descending TemplateTypeParm.");
+		LOG4CXX_TRACE(logger, "Descending TemplateTypeParm.");
 
 		const clang::TemplateTypeParmType *	ttpType(baseType->castAs<clang::TemplateTypeParmType>());
 
@@ -1556,7 +1606,7 @@ LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlTy
 	}
 	else if (baseType->getTypeClass() == clang::Type::DependentName)
 	{
-		LOG4CXX_DEBUG(logger, "Descending DependentName.");
+		LOG4CXX_TRACE(logger, "Descending DependentName.");
 
 		const clang::DependentNameType *	ttpType(baseType->castAs<clang::DependentNameType>());
 
@@ -1567,7 +1617,7 @@ LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlTy
 	}
 	else if (baseType->getTypeClass() == clang::Type::InjectedClassName)
 	{
-		LOG4CXX_DEBUG(logger, "Descending Injected class name.");
+		LOG4CXX_TRACE(logger, "Descending Injected class name.");
 
 		const clang::InjectedClassNameType *	icnType(baseType->castAs<clang::InjectedClassNameType>());
 
@@ -1580,10 +1630,29 @@ LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlTy
 
 		std::shared_ptr<TreeParserVisitor::ClassTuple> existingType(findClass(fullyQualifiedName));
 
-		if (std::get<2>(*existingType))
+		auto	baseTemplateClassifier
+		  (std::dynamic_pointer_cast<UML::Classification::Classifier>(std::get<2>(*existingType)));
+
+//		if (std::get<2>(*existingType))
+		//
+		// TODO:  If this is false, call VisitCXXRecordDecl(baseClass)?
+		//
+		if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
+		{
 			umlType	= makeTemplateInstantiation(std::get<2>(*existingType), icnType->getInjectedTST());
+		}
 		else
-			umlType	= makeTemplateInstantiation(makeSimpleType(fullyQualifiedName), icnType->getInjectedTST());
+		{
+			if (std::get<2>(*existingType))
+			{
+				LOG4CXX_TRACE(logger,
+				  "Partially instantiated template without its parameters???  " << fullyQualifiedName);
+				umlType	= std::get<2>(*existingType);
+			}
+			else
+				umlType	= makeSimpleType(fullyQualifiedName);
+//			umlType	= makeTemplateInstantiation(makeSimpleType(fullyQualifiedName), icnType->getInjectedTST());
+		}
 
 		addDependencyToClass(containerType, umlType);
 	}
@@ -1595,19 +1664,122 @@ LOG4CXX_ERROR(logger, "Made template instantiation " << buildQualifiedName(umlTy
 		// There used to be a call here to call buildType recursively on basetype->desugar(), but this appears
 		// to take us back to the template instead of the template instantiation.
 		//
-		LOG4CXX_DEBUG(logger, "Descending Template Specialization not sugared.");
+		LOG4CXX_TRACE(logger, "Descending Template Specialization not sugared.");
 
 		std::tie(umlType, fullyQualifiedName)	= getTemplateFromName(tsType->getTemplateName());
 
 		if (umlType)
-			umlType				= makeTemplateInstantiation(umlType, tsType);
+		{
+			auto	baseTemplateClassifier(std::dynamic_pointer_cast<UML::Classification::Classifier>(umlType));
+
+			if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
+				umlType				= makeTemplateInstantiation(umlType, tsType);
+			else
+				LOG4CXX_TRACE(logger, "Template Specialization without parameters???  " << fullyQualifiedName);
+		}
 	}
 	else
-		LOG4CXX_DEBUG(logger, "Unknown attribute type " << baseType->getTypeClassName());
+		LOG4CXX_TRACE(logger, "Unknown attribute type " << baseType->getTypeClassName());
 
-LOG4CXX_ERROR(logger, "Built type is " << fullyQualifiedName);
 	return {umlType, prefix + fullyQualifiedName + suffix, isMaxCardinality ? "*" : std::to_string(upperCardinality)};
 } // buildType
+
+std::string TreeParserVisitor::computeBuiltinTypeName(const clang::BuiltinType * builtinType) const
+{
+	//
+	// Need to do this switch because simply using getNameAsCString returns names like "_Bool" instead of "bool" for
+	// some types..
+	//
+	switch(builtinType->getKind())	// Types from /usr/lib/llvm*/include/clang/AST/BuiltinTypes.def
+	{
+	case clang::BuiltinType::Bool:
+		return "bool";
+	case clang::BuiltinType::Char_U:
+	case clang::BuiltinType::UChar:
+		return "unsigned char";
+	case clang::BuiltinType::WChar_U:
+		return "unsigned wchar_t";
+	case clang::BuiltinType::WChar_S:
+		return "signed wchar_t";
+	case clang::BuiltinType::Char8:
+		return "char8_t";
+	case clang::BuiltinType::Char16:
+		return "char16_t";
+	case clang::BuiltinType::Char32:
+		return "char32_t";
+	case clang::BuiltinType::UShort:
+		return "unsigned short";
+	case clang::BuiltinType::UInt:
+		return "unsigned int";
+	case clang::BuiltinType::ULong:
+		return "unsigned long";
+	case clang::BuiltinType::UInt128:
+		return "unsigned long long int";
+	case clang::BuiltinType::ULongLong:
+		return "unsigned long long";
+	case clang::BuiltinType::Char_S:
+		return "signed char";
+	case clang::BuiltinType::SChar:
+		return "char";
+	case clang::BuiltinType::Short:
+		return "short";
+	case clang::BuiltinType::Int:
+		return "int";
+	case clang::BuiltinType::Long:
+		return "long";
+	case clang::BuiltinType::LongLong:
+		return "long long";
+	case clang::BuiltinType::Int128:
+		return "long long int";
+	case clang::BuiltinType::Float:
+		return "float";
+	case clang::BuiltinType::Double:
+		return "double";
+	case clang::BuiltinType::LongDouble:
+		return "long double";
+	case clang::BuiltinType::NullPtr:
+		return "std::nullptr_t";
+	case clang::BuiltinType::ShortAccum:
+	case clang::BuiltinType::Accum:
+	case clang::BuiltinType::LongAccum:
+	case clang::BuiltinType::UShortAccum:
+	case clang::BuiltinType::UAccum:
+	case clang::BuiltinType::ULongAccum:
+	case clang::BuiltinType::ShortFract:
+	case clang::BuiltinType::Fract:
+	case clang::BuiltinType::LongFract:
+	case clang::BuiltinType::UShortFract:
+	case clang::BuiltinType::UFract:
+	case clang::BuiltinType::ULongFract:
+	case clang::BuiltinType::SatShortAccum:
+	case clang::BuiltinType::SatAccum:
+	case clang::BuiltinType::SatLongAccum:
+	case clang::BuiltinType::SatUShortAccum:
+	case clang::BuiltinType::SatUAccum:
+	case clang::BuiltinType::SatULongAccum:
+	case clang::BuiltinType::SatShortFract:
+	case clang::BuiltinType::SatFract:
+	case clang::BuiltinType::SatLongFract:
+	case clang::BuiltinType::SatUShortFract:
+	case clang::BuiltinType::SatUFract:
+	case clang::BuiltinType::SatULongFract:
+	case clang::BuiltinType::Half:
+	case clang::BuiltinType::Float16:
+	case clang::BuiltinType::BFloat16:
+	case clang::BuiltinType::Float128:
+	case clang::BuiltinType::Ibm128:
+	default:	// 186 other candidates...
+	{
+		clang::LangOptions		langOptions;
+
+		langOptions.CPlusPlus	= 1;
+
+		clang::PrintingPolicy		printingPolicy(langOptions);
+
+		return builtinType->getNameAsCString(printingPolicy);
+	}
+	}
+}
 
 std::tuple<std::string /* size */, bool /* isNumeric */> TreeParserVisitor::getArraySize(const clang::ArrayType * arrayType) const
 {
@@ -1694,7 +1866,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 			std::get<2>(*rootClass)	=
 			  std::dynamic_pointer_cast<ClassImpl>(std::get<2>(*rootClass)->getTemplateBinding()[0]->getBoundElement());
 
-		LOG4CXX_DEBUG(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
+		LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
 
 		return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
 	}
@@ -1703,7 +1875,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 #if (0) // Do this in clang 19
 		const clang::QualifiedTemplateName *	qualifiedTemplate(templateName.getAsQualifiedTemplateName());
 
-		LOG4CXX_DEBUG(logger, "\t\t\t\tOverloaded template name");
+		LOG4CXX_TRACE(logger, "\t\t\t\tOverloaded template name");
 
 		return getTemplateFromName(qualifiedTemplate->getUnderlyingTemplate());
 #else
@@ -1723,7 +1895,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 			std::get<2>(*rootClass)	=
 			  std::dynamic_pointer_cast<ClassImpl>(std::get<2>(*rootClass)->getTemplateBinding()[0]->getBoundElement());
 
-		LOG4CXX_DEBUG(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
+		LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
 
 		return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
 #endif
@@ -1736,7 +1908,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 		//
 		// These won't occur for classes, just function templates.
 		//
-		LOG4CXX_DEBUG(logger, "\t\t\t\tOther template name");
+		LOG4CXX_TRACE(logger, "\t\t\t\tOther template name");
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
 #if (0) // Do this in clang 19
@@ -1753,12 +1925,12 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 			const std::string		fullyQualifiedName(templateClass->getQualifiednameAsString());
 			std::shared_ptr<ClassTuple>	rootClass(findClass(fullyQualifiedName));
 
-			LOG4CXX_DEBUG(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
+			LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
 
 			return std::make_tuple(rootClass, fullyQualifiedName);
 		}
 
-		LOG4CXX_DEBUG(logger, "\t\t\t\tIncomplete using template name");
+		LOG4CXX_TRACE(logger, "\t\t\t\tIncomplete using template name");
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
 #endif
@@ -1781,7 +1953,9 @@ std::shared_ptr<UML::CommonStructure::Type>
 	instantiation->setOwner(baseTemplateClassifier->getOwner());	// Add the instantiation to the template's class/package.
 	instantiation->setNamespaceKW(baseTemplateClassifier->getNamespaceKW());
 	if (tsType->getAsCXXRecordDecl())
-		appendLocationComment(instantiation, m_context->getFullLoc(tsType->getAsCXXRecordDecl()->getBeginLoc()));
+		(void )appendLocationCommentOnce(instantiation,
+		  m_context->getFullLoc(tsType->getAsCXXRecordDecl()->getBeginLoc()),
+		  " [Realization]");
 LOG4CXX_ERROR(logger, "makeTemplateInstantiation for " << buildQualifiedName(instantiation) << " from " << buildQualifiedName(baseTemplateClassifier));
 	instantiation->addTemplateBinding(binding);
 	binding->setBoundElement(baseTemplateClassifier);
@@ -1815,6 +1989,9 @@ LOG4CXX_ERROR(logger, "\targ " << argcount++ << " of " << args.size());
 				auto	ttpt(static_cast<const clang::TemplateTypeParmType *>(arg.getAsType().getTypePtr()));
 				const clang::TemplateTypeParmDecl *	parmDecl(ttpt->getDecl());
 
+				if (!parmDecl)
+					continue;	// Unbound parameter in partial specialization
+
 				parameterName	= parmDecl->getQualifiedNameAsString();
 
 LOG4CXX_ERROR(logger, "TemplateArgument from parameter type " << parameterName);
@@ -1843,7 +2020,7 @@ LOG4CXX_ERROR(logger, "TemplateArgument from Template " << parameterName);
 			LOG4CXX_ERROR(logger, "B " << __FUNCTION__);
 			break;
 		case clang::TemplateArgument::Integral:
-			LOG4CXX_ERROR(logger, "C " << __FUNCTION__);
+			parameterName = "TBD_Integer";
 			break;
 #if (0) // Do this in clang 19
 		case clang::TemplateArgument::StructuralValue:
@@ -1852,8 +2029,8 @@ LOG4CXX_ERROR(logger, "TemplateArgument from Template " << parameterName);
 			LOG4CXX_ERROR(logger, "D " << __FUNCTION__);
 			break;
 		case clang::TemplateArgument::Pack:
-			// None of these types appeared in a reasonably complex test.
-			assert(false && "Unexpected TemplateArgument type when unpacking TemplateArguments.");
+			LOG4CXX_ERROR(logger, "E " << __FUNCTION__);
+//			assert(false && "Unexpected TemplateArgument type when unpacking TemplateArguments.");
 		}
 
 		binding->addParameterSubstitution(parameter);
@@ -1892,8 +2069,20 @@ LOG4CXX_ERROR(logger, "\t\tTemplateArgument Kind Type");
 		auto [returnUMLType, returnTypeName, returnCardinality]	=
 		  buildType(arg.getAsType(), std::shared_ptr<UML::CommonStructure::Type>());
 
-		returnUMLType->setTemplateParameter(parameter->getFormal());
-		parameter->setOwnedActual(returnUMLType);
+		if (returnUMLType)
+		{
+			returnUMLType->setTemplateParameter(parameter->getFormal());
+			parameter->setOwnedActual(returnUMLType);
+		}
+		else
+		{
+			LOG4CXX_ERROR(logger, "Unable to find parameter type for template argument " << returnTypeName << ".");
+			std::shared_ptr<TypeImpl>
+			  nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("UnknownArgument_" + returnTypeName)));
+
+			nullType->setTemplateParameter(parameter->getFormal());
+			parameter->setOwnedActual(nullType);
+		}
 		break;
 	}
 	case clang::TemplateArgument::Declaration:
@@ -1955,10 +2144,16 @@ LOG4CXX_ERROR(logger, "\t\tTemplateArgument Kind Integral");
 	case clang::TemplateArgument::Template:
 	{
 LOG4CXX_ERROR(logger, "\t\tTemplateArgument Kind Template");
+		std::shared_ptr<TypeImpl>	nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("TBDTemplateTemplateArgument")));
+
+		nullType->setTemplateParameter(parameter->getFormal());
+		parameter->setOwnedActual(nullType);
+#if (0)
 		auto [returnTemplateType, returnTypeName]	= getTemplateFromName(arg.getAsTemplate());
 
 		returnTemplateType->setTemplateParameter(parameter->getFormal());
 		parameter->setOwnedActual(returnTemplateType);
+#endif
 		break;
 	}
 	case clang::TemplateArgument::TemplateExpansion:
@@ -2018,7 +2213,7 @@ std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::getClassFromTy
 		// TemplateSpecialization, and Typedef, but they all have valid CXXRecordDecls that point to the
 		// definition of interest.
 		//
-		LOG4CXX_DEBUG(logger, "\t\t\tPlain base type Qualified name [" << type->getTypeClassName() << "]:  " <<
+		LOG4CXX_TRACE(logger, "\t\t\tPlain base type Qualified name [" << type->getTypeClassName() << "]:  " <<
 		  baseClass->getQualifiedNameAsString());
 
 		return findClass(baseClass->getQualifiedNameAsString());
@@ -2060,12 +2255,20 @@ std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::getClassFromTy
 		auto			tst(static_cast<const clang::TemplateSpecializationType *>(type));
 		const std::string	fullyQualifiedName(getTypeQualifiedName(tst));
 
-		LOG4CXX_DEBUG(logger, "\t\t\tTemplate base type [" << type->getTypeClassName() << "] " << fullyQualifiedName);
+		LOG4CXX_TRACE(logger, "\t\t\tTemplate base type [" << type->getTypeClassName() << "] " << fullyQualifiedName);
 
 		std::shared_ptr<ClassTuple>	rootClass(findClass(fullyQualifiedName));
 
 		if (!std::get<2>(*rootClass))
-			(void )VisitCXXRecordDecl(getTypeDeclaration(tst));
+		{
+			clang::CXXRecordDecl *	rootDecl(getTypeDeclaration(tst));
+
+			// TODO:  Fix me and other poor uses of imagineClass.
+			if (rootDecl)
+				(void )VisitCXXRecordDecl(rootDecl);
+			else
+				imagineClass(rootClass);
+		}
 
 		return rootClass;
 	}
@@ -2075,7 +2278,7 @@ std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::getClassFromTy
 		// The name logged here is the one to use if we want to add an annotation for the
 		// typedef-ed name of the base.
 		//
-		LOG4CXX_DEBUG(logger, "\t\t\tTypedef from " <<
+		LOG4CXX_TRACE(logger, "\t\t\tTypedef from " <<
 		  static_cast<const clang::TypedefType *>(type)->getDecl()->getQualifiedNameAsString());
 
 		// This seems like it shouldn't be necessary, but I'm not entirely confident of that.
@@ -2088,8 +2291,8 @@ std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::getClassFromTy
 		std::string			name(dnt->getIdentifier()->getNameStart());
 		auto [rootName, rootDecl]	= decipherNestedNameSpecifier(dnt->getQualifier());
 
-		LOG4CXX_DEBUG(logger, "\t\t\tDependent Name " <<
-		  static_cast<const clang::DependentNameType *>(type)->getIdentifier()->getNameStart() << " " << rootName);
+		LOG4CXX_TRACE(logger, "\t\t\tDependent Name '" <<
+		  static_cast<const clang::DependentNameType *>(type)->getIdentifier()->getNameStart() << "' " << rootName);
 
 		assert(rootDecl && "No Dependent Name declaration found.");
 
@@ -2110,7 +2313,7 @@ std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::getClassFromTy
 	}
 	else if (type->getTypeClass() == clang::Type::Elaborated)
 	{
-		LOG4CXX_DEBUG(logger, "\t\t\tElaborated type...");
+		LOG4CXX_TRACE(logger, "\t\t\tElaborated type...");
 		return getClassFromType(static_cast<const clang::ElaboratedType *>(type)->getNamedType());
 	}
 	else if (type->getTypeClass() == clang::Type::TemplateTypeParm)
@@ -2119,7 +2322,7 @@ std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::getClassFromTy
 		const clang::TemplateTypeParmDecl *	parmDecl(ttpt->getDecl());
 		std::string				fullyQualifiedName(parmDecl->getQualifiedNameAsString());
 
-		LOG4CXX_DEBUG(logger, "\t\t\tTemplateTypeParm is " << fullyQualifiedName);
+		LOG4CXX_TRACE(logger, "\t\t\tTemplateTypeParm is " << fullyQualifiedName);
 
 		//
 		// This is an artificial class that represents the template parameter used as a base class.
@@ -2132,7 +2335,7 @@ std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::getClassFromTy
 		return parameterClass;
 	}
 
-	LOG4CXX_DEBUG(logger, "Unexpected clang Type " << type->getTypeClassName() << " encountered parsing base classes.");
+	LOG4CXX_TRACE(logger, "Unexpected clang Type " << type->getTypeClassName() << " encountered parsing base classes.");
 	assert(false);
 }
 
@@ -2179,8 +2382,9 @@ void TreeParserVisitor::imagineClass(std::shared_ptr<ClassTuple> imaginedClass)
 // Comment Management
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void TreeParserVisitor::appendLocationComment(std::shared_ptr<UML::CommonStructure::Element> element,
-  const clang::FullSourceLoc & fullLocation)
+bool TreeParserVisitor::appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
+  const clang::FullSourceLoc & fullLocation,
+  const std::string & label)
 {
 	std::shared_ptr<CommentImpl>	locationComment;
 
@@ -2189,14 +2393,20 @@ void TreeParserVisitor::appendLocationComment(std::shared_ptr<UML::CommonStructu
 	if (locationComment)
 	{
 		std::stringstream		ss;
+		std::stringstream		newComment;
 
-// TODO:  Add configuration to control which of this goes in the location comment.
-		ss << locationComment->getBody() << "\n  " <<
+		newComment <<
 //		  ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
 //		    fullLocation.getFileEntry()->getDir()->getName() : "<unspecified>").str() << "/" <<
 		  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName() : "<unspecified>").str() << ":" <<
 		  fullLocation.getSpellingLineNumber() << ":" <<
 		  fullLocation.getSpellingColumnNumber();
+
+		if (locationComment->getBody().contains(newComment.str()))
+			return false;
+
+// TODO:  Add configuration to control which of this goes in the location comment.
+		ss << locationComment->getBody() << "\n  " << newComment.str() << label;
 
 		locationComment->setBody(ss.str());
 	}
@@ -2211,12 +2421,14 @@ void TreeParserVisitor::appendLocationComment(std::shared_ptr<UML::CommonStructu
 //		    fullLocation.getFileEntry()->getDir()->getName() : "<unspecified>").str() << "/" <<
 		  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName() : "<unspecified>").str() << ":" <<
 		  fullLocation.getSpellingLineNumber() << ":" <<
-		  fullLocation.getSpellingColumnNumber();
+		  fullLocation.getSpellingColumnNumber() << label;
 
 		locationComment->setBody(ss.str());
 		element->addOwnedComment(locationComment);
 		locationComment->addAnnotatedElement(element);
 	}
+
+	return true;	// Comment added, i.e., the first time we've passed this location.
 }
 
 void TreeParserVisitor::addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element,

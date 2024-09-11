@@ -40,6 +40,8 @@ const std::string	DRAW_FULLY_QUALIFIED_NAMES("--draw-fully-qualified-names");
 const std::string	DRAW_COMMENTS("--draw-comments");
 const std::string	INCLUDE_LOCATION_COMMENTS("--include-location-comments");
 const std::string	OUTPUT_FILENAME("-o");
+const std::string	DRAW_STD("--draw_std");
+const std::string	DRAW_GNU_CXX("--draw-gnu-cxx");
 const std::string	VERSION("1.0");
 
 
@@ -122,6 +124,10 @@ bool process_argument(const std::string & arg)
 		configuration.setDrawComments();
 	else if (INCLUDE_LOCATION_COMMENTS == key)
 		configuration.setDrawLocationComments();
+	else if (DRAW_STD == key)
+		configuration.setDrawSTD();
+	else if (DRAW_GNU_CXX == key)
+		configuration.setDrawGNUCXX();
 	else
 		return false;
 

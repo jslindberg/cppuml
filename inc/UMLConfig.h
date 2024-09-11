@@ -68,6 +68,8 @@ private:
 	static bool											m_drawComments;
 	static bool											m_drawLocationComments;
 	static std::string										m_filename;
+	static bool											m_drawSTD;
+	static bool											m_drawGNUCXX;
 
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
@@ -170,6 +172,12 @@ public:
 					  const clang::FullSourceLoc & endLocation);
 	std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>
 					getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
+
+	void				setDrawSTD(void)					{ m_drawSTD = true; }
+	bool				getDrawSTD(void) const					{ return m_drawSTD; }
+
+	void				setDrawGNUCXX(void)					{ m_drawGNUCXX = true; }
+	bool				getDrawGNUCXX(void) const				{ return m_drawGNUCXX; }
 
 	//
 	// The functions below take a localFlags argument so that the calling function can control when the

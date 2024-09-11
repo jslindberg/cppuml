@@ -21,6 +21,8 @@
 #include <clang/Frontend/FrontendActions.h>	// for FrontendAction
 #include <clang/Tooling/Tooling.h>		// for ClangTool
 #include <clang/AST/Comment.h>			// for Comment and FullComment
+#include <clang/Lex/Preprocessor.h>		// for Preprocessor
+#include <clang/Lex/PreprocessorOptions.h>	// for Preprocessor
 
 namespace UML
 {
@@ -81,6 +83,7 @@ private:
 	std::multimap<std::string, std::shared_ptr<ClassImpl>>						m_pendingFriends;
 
 	clang::ASTContext *										m_context;
+	clang::Preprocessor *										m_preprocessor;
 
 	std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string>		m_comments;
 
@@ -90,6 +93,7 @@ public:
 	explicit TreeParserVisitor(void);
 
 	virtual void						setContext(clang::ASTContext * context);
+	virtual void						setPreprocessor(clang::Preprocessor * preprocessor);
 
 	bool							VisitNamespaceDecl(clang::NamespaceDecl * declaration);
 	bool							VisitCXXRecordDecl(clang::CXXRecordDecl * declaration);
@@ -119,8 +123,11 @@ protected:
 	  getLocationComment(const std::shared_ptr<UML::CommonStructure::Element> element);
 	virtual std::shared_ptr<UML::CommonStructure::Comment>
 	  getLocationComment(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
-	virtual void appendLocationComment(std::shared_ptr<UML::CommonStructure::Element> element,
-	  const clang::FullSourceLoc & fullLocation);
+	virtual bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
+	  const clang::FullSourceLoc & fullLocation, const std::string & label);
+#if (0)	// See the comment at the definition of TreeParserVisitor::declIsDefedOut.
+	virtual bool						declIsDefedOut(const clang::Decl * decl) const;
+#endif
 
 	virtual void						listNamespaces
 								  (std::shared_ptr<const UML::CommonStructure::Namespace> package,
@@ -217,6 +224,7 @@ protected:
 	  std::shared_ptr<TemplateBindingImpl> binding,
 	  std::shared_ptr<TemplateParameterSubstitutionImpl> parameter,
 	  const clang::TemplateArgument & arg);
+	virtual std::string computeBuiltinTypeName(const clang::BuiltinType * builtinType) const;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -224,9 +232,11 @@ protected:
 class TreeParserConsumer : public clang::ASTConsumer
 {
 public:
-	explicit TreeParserConsumer(TreeParserVisitor * visitor, clang::ASTContext * context) : m_visitor(visitor)
+	explicit TreeParserConsumer(TreeParserVisitor * visitor, clang::ASTContext * context, clang::Preprocessor * preprocessor) :
+	  m_visitor(visitor)
 	{
 		m_visitor->setContext(context);
+		m_visitor->setPreprocessor(preprocessor);
 	}
 
 	virtual void	HandleTranslationUnit(clang::ASTContext & context)
@@ -238,7 +248,8 @@ public:
 		//
 		m_visitor->TraverseAST(context);
 		m_visitor->listNamespaces();
-		m_visitor->setContext(nullptr);	// Reset because the ASTContext is no longer valid after returning from here.
+		m_visitor->setContext(nullptr);		//Reset because the ASTContext is no longer valid after returning from here.
+		m_visitor->setPreprocessor(nullptr);	//Reset because the ASTContext is no longer valid after returning from here.
 	}
 private:
 	TreeParserVisitor *	m_visitor;
@@ -252,13 +263,28 @@ extern TreeParserVisitor *	getGlobalVisitor(void);
 class TreeParserAction : public clang::ASTFrontendAction
 {
 public:
+#if (0) // See the comment at the definition of TreeParserVisitor::declIsDefedOut.
+	bool BeginSourceFileAction(clang::CompilerInstance & compiler)
+	{
+		clang::Preprocessor &	pp(compiler.getPreprocessor());
+
+		compiler.getPreprocessorOpts().DetailedRecord	= true;
+
+		if (!pp.getPreprocessingRecord())
+			pp.createPreprocessingRecord();
+
+		return true;
+	}
+#endif
+
 	// ---------TODO:  Have to do something with this???----------------------------------------------------------------V
 	// Is the inFile the same as getTranslationUnitDecl???
 	virtual std::unique_ptr<clang::ASTConsumer> CreateASTConsumer(clang::CompilerInstance & compiler, llvm::StringRef inFile)
 	{
 		assert(getGlobalVisitor() && "No TreeParserVisitor provided to TreeParserAction.");
 
-		return std::make_unique<TreeParserConsumer>(getGlobalVisitor(), &compiler.getASTContext());
+		return
+		  std::make_unique<TreeParserConsumer>(getGlobalVisitor(), &compiler.getASTContext(), &compiler.getPreprocessor());
 	}
 };
 

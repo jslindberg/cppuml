@@ -16,9 +16,11 @@
 #include <TemplateBinding.h>
 
 #include <sstream>
+#include <cctype>
 #include <map>
+#include <algorithm>
 
-const std::string	COMMENT_START("## Source Locations ##");
+const std::string	COMMENT_START("-- Source Locations --");
 
 void buildQualifiedName(std::stringstream & stream,
   const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -26,14 +28,20 @@ void buildQualifiedName(std::stringstream & stream,
 {
 	std::shared_ptr<UML::CommonStructure::NamedElement>
 	  owner(std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(element->getOwner()));
+	std::string						cleanName;
+
+	cleanName.reserve(element->getName().size());
+	std::for_each(element->getName().begin(), element->getName().end(),
+	  [& cleanName]
+	  (const std::string::value_type & c) { return std::isspace(c) ? cleanName.push_back('_') : cleanName.push_back(c); });
 
 	if (owner && !owner->getName().empty())
 	{
 		buildQualifiedName(stream, owner, separator);
-		stream << separator << element->getName();
+		stream << separator << cleanName;
 	}
 	else
-		stream << element->getName();
+		stream << cleanName;
 }
 
 std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)

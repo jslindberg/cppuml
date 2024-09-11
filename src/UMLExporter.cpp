@@ -170,13 +170,34 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 	std::stringstream							outNestedClassifiers;
 	std::stringstream							outGeneralizations;
 	std::stringstream							outComments;
+	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>	classesToDraw;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnClasses;
 	std::set<std::shared_ptr<const UML::Packages::Package>>			drawnNamespaces;
 	std::set<std::string>							writtenGeneralizations;
 	std::set<std::string>							writtenAssociations;
 	std::set<std::string>							writtenNested;
 
+	//
+	// Find all of the requested classes.  Put them in dranClasses so that the association functions below don't
+	// try to draw them.  Put them in classesToDraw so we don't have to iterate through all of classes again.
+	// It needs to be separate from drawnClasses because that is updated by the association functions.
+	//
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)
+	{
+		if (!c)
+		{
+			LOG4CXX_TRACE(logger, "Found NULL class");
+			continue;
+		}
+
+		if (config.isDrawNamedElement(c, config.getLocalFlags(c)))
+		{
+			classesToDraw.insert(c);
+			drawnClasses.insert(c);
+		}
+	}
+
+	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classesToDraw)
 	{
 		const std::set<ConfigFlags> &						localFlags(config.getLocalFlags(c));
 		std::string								indent;
@@ -187,30 +208,19 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	opTypes;;
 		bool									isConcrete(false);
 
-		if (!c)
-		{
-			LOG4CXX_ERROR(logger, "Found NULL class");
-			continue;
-		}
-
-		if (!config.isDrawNamedElement(c, localFlags))
-			continue;
-
-		drawnClasses.insert(c);
-
 		if (isPureVirtual(c))
 		{
-			LOG4CXX_DEBUG(logger, c->getName() << " is PURE VIRTUAL.");
+			LOG4CXX_TRACE(logger, c->getName() << " is PURE VIRTUAL.");
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, interfaceString, outClasses);
 		}
 		else if (isAbstract(c))
 		{
-			LOG4CXX_DEBUG(logger, c->getName() << " is ABSTRACT.");
+			LOG4CXX_TRACE(logger, c->getName() << " is ABSTRACT.");
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, abstractString, outClasses);
 		}
 		else
 		{
-			LOG4CXX_DEBUG(logger, c->getName() << " is CONCRETE.");
+			LOG4CXX_TRACE(logger, c->getName() << " is CONCRETE.");
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, classString, outClasses);
 			isConcrete	= true;
 		}
@@ -224,6 +234,16 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		  indent << "}\n" <<
 		  packageClose;
 
+		if (!config.getDrawSTD())
+		{
+			removeNSClasses(attrTypes, "std");
+			removeNSClasses(opTypes, "std");
+		}
+		if (!config.getDrawGNUCXX())
+		{
+			removeNSClasses(attrTypes, "__gnu_cxx");
+			removeNSClasses(opTypes, "__gnu_cxx");
+		}
 		generateGeneralizations(c, isConcrete, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 		generateBindingRealizations(attrTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 
@@ -353,6 +373,31 @@ std::tuple<std::string, std::string> UMLExporter::generateClass(const UMLConfig 
 	return std::make_tuple(indent, packageClose);
 }
 
+void UMLExporter::removeNSClasses(std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
+  const std::string & topLevelNS) const
+{
+	for (std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>::iterator t = types.begin(); t != types.end(); )
+	{
+		std::shared_ptr<const UML::CommonStructure::Element>	ns;
+		for (ns = *t; ns->getOwner(); ns = ns->getOwner())
+		{
+			std::shared_ptr<const UML::CommonStructure::NamedElement>	namedNS
+			  (std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(ns->getOwner()));
+
+			if (!namedNS || namedNS->getName().empty())
+				break;
+		}
+
+		std::shared_ptr<const UML::CommonStructure::NamedElement>	namedNS
+		  (std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(ns));
+
+		if (namedNS->getName() == topLevelNS)
+			t = types.erase(t);
+		else
+			t++;
+	}
+}
+
 void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
   bool isConcrete,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
@@ -434,7 +479,7 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
 	std::string	alias(buildAlias(toClass));
 	std::string	writtenTest(fromAlias + " " + alias);
 
-	if (!writtenAssociations.insert(writtenTest).second)
+	if ((fromAlias == alias && associationString == dependencyString) || !writtenAssociations.insert(writtenTest).second)
 		return;
 
 	if (drawnClasses.insert(toClass).second)
@@ -718,14 +763,10 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 	if (c)
 	{
 		if (!isBuiltInType(type->getName()))
-{
-LOG4CXX_ERROR(logger, "A " << type->getName());
 			typeNames.insert(type);
-}
 
 		if (!c->getTemplateBinding().empty())
 		{
-LOG4CXX_ERROR(logger, "Found template binding for " << buildQualifiedName(type) << " with " << c->getTemplateBinding().size() << " bindings. " << (unsigned long long)(type.get()) << " " << (unsigned long long)(c.get()));
 			std::string	nextSeparator;
 
 			typeStream << "<";
@@ -738,10 +779,7 @@ LOG4CXX_ERROR(logger, "Found template binding for " << buildQualifiedName(type) 
 				  tbbe(std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(tb->getBoundElement()));
 
 				if (tbbe && !isBuiltInType(tbbe->getName()))
-{
-LOG4CXX_ERROR(logger, "B " << type->getName());
 					typeNames.insert(tbbe);
-}
 
 				for (const std::shared_ptr<UML::CommonStructure::TemplateParameterSubstitution> tps :
 				  tb->getParameterSubstitution())
@@ -770,10 +808,7 @@ LOG4CXX_ERROR(logger, "B " << type->getName());
 						typeStream << subTypeString;
 
 						if (!isBuiltInType(ownedActualType->getName()))
-{
-LOG4CXX_ERROR(logger, "C " << type->getName());
 							typeNames.insert(ownedActualType);
-}
 						typeNames.insert(subTypes.begin(), subTypes.end());
 					}
 					else
@@ -787,10 +822,7 @@ LOG4CXX_ERROR(logger, "C " << type->getName());
 						typeStream << paramName;
 
 						if (!isBuiltInType(ownedActual->getName()))
-{
-LOG4CXX_ERROR(logger, "D " << type->getName());
 							typeNames.insert(ownedActual);
-}
 					}
 
 					nextSeparator	= ", ";
@@ -813,15 +845,7 @@ LOG4CXX_ERROR(logger, "D " << type->getName());
 				  (tp->getOwnedParameteredElement()));
 
 				if (pe)
-				{
-					if (!isBuiltInType(pe->getName()))
-{
-LOG4CXX_ERROR(logger, "E " << type->getName());
-						typeNames.insert(pe);
-}
-
 					typeStream << nextSeparator << pe->getName();
-				}
 				else
 					typeStream << nextSeparator << "anonymous";
 
@@ -832,10 +856,7 @@ LOG4CXX_ERROR(logger, "E " << type->getName());
 		}
 	}
 	else if (!isBuiltInType(type->getName()))
-{
-LOG4CXX_ERROR(logger, "F " << type->getName());
 		typeNames.insert(type);
-}
 
 	return std::make_tuple(typeStream.str(), typeNames);
 }
@@ -866,7 +887,6 @@ std::string UMLExporter::getTemplateString(const std::shared_ptr<const UML::Comm
 
 	if (!tps.empty())
 		templateStream << ">";
-LOG4CXX_ERROR(logger, "getTemplateString:  '" << templateStream.str() << "'");
 
 	return templateStream.str();
 }

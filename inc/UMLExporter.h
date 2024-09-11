@@ -66,6 +66,10 @@ protected:
 					  const std::string & typeString,
 					  std::stringstream & outClasses) const;
 
+	virtual void			removeNSClasses(std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>& types,
+					  const std::string & topLevelNS)
+					  const;
+
 	virtual void			generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 					  bool isConcrete,
 					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
