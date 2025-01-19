@@ -9,6 +9,7 @@
 #include "UtilityFunctions.h"
 
 #include <Element.h>
+#include <NamedElement.h>
 
 #include <clang/Basic/SourceLocation.h>
 #include <clang/Basic/FileEntry.h>
@@ -47,6 +48,7 @@ const std::string	DRAW_PACKAGES("draw packages");
 const std::string	DRAW_FULLY_QUALIFIED_NAMES("draw fully qualified names");
 const std::string	DRAW_COMMENTS("draw comments");
 const std::string	DRAW_LOCATION_COMMENTS("draw location comments");
+const std::string	DRAW_FUNCTION("draw function");
 
 void UMLConfig::extractLocalFlags(const std::string & filename,
   unsigned startLineNumber,
@@ -127,6 +129,9 @@ void UMLConfig::parseFlag(const std::string flagString,
 	else if (flagString.starts_with(DRAW_LOCATION_COMMENTS))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::DRAW_LOCATION_COMMENTS);
+	else if (flagString.starts_with(DRAW_FUNCTION))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_FUNCTION);
 }
 
 void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> element,
@@ -198,4 +203,16 @@ bool UMLConfig::isDrawLocationComments(const std::shared_ptr<const UML::CommonSt
 		return true;
 	else
 		return m_drawLocationComments;
+}
+
+bool UMLConfig::isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	std::string	functionName(element->getName());
+
+	if (m_targetFunctions.contains(functionName) || m_targetFunctions.contains("<all>") ||
+	  (!m_targetFunctions.contains("<override>") && localFlags.contains(ConfigFlags::DRAW_FUNCTION)))
+		return true;
+
+	return false;
 }

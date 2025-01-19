@@ -45,7 +45,8 @@ enum class ConfigFlags
 	DRAW_PACKAGES,
 	DRAW_FULLY_QUALIFIED_NAMES,
 	DRAW_COMMENTS,
-	DRAW_LOCATION_COMMENTS
+	DRAW_LOCATION_COMMENTS,
+	DRAW_FUNCTION
 };
 
 class UMLConfig
@@ -140,11 +141,6 @@ public:
 	std::set<std::string>::const_iterator	beginExcludeFunctions(void) const		{return m_excludeFunctions.begin();}
 	std::set<std::string>::const_iterator	endExcludeFunctions(void) const			{ return m_excludeFunctions.end(); }
 
-	//
-	// TODO:  Make an alternate version of specifying multiple filenames and classes for each so that the whole
-	// program can be parsed and multiple diagrams generated from that instead of parsing the whole thing over and
-	// over for each diagram.
-	//
 	void				setOutputFilename(const std::string & filename)		{ m_filename = filename; }
 	const std::string &		getOutputFilename(void) const				{ return m_filename; }
 
@@ -196,6 +192,8 @@ public:
 	bool	isDrawComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;
 	bool	isDrawLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;
 };
 

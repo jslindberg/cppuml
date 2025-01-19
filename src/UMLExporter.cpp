@@ -24,6 +24,19 @@
 #include <TemplateParameterSubstitution.h>
 #include <Dependency.h>
 #include <CommonStructureEnumerations.h>
+#include <StringExpression.h>
+#include <Behavior.h>
+#include <Interaction.h>
+#include <CombinedFragment.h>
+#include <InteractionOperand.h>
+#include <GeneralOrdering.h>
+#include <ExecutionOccurrenceSpecification.h>
+#include <MessageOccurrenceSpecification.h>
+#include <DestructionOccurrenceSpecification.h>
+#include <BehaviorExecutionSpecification.h>
+#include <Message.h>
+#include <Lifeline.h>
+#include <InteractionConstraint.h>
 
 #include <log4cxx/logger.h>
 #include <log4cxx/basicconfigurator.h>
@@ -325,6 +338,398 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
   std::stringstream & umlString) const
 {
+	umlString << openDiagram();
+
+	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>		classesToDraw;
+	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>		drawnClasses;
+	std::vector<std::string>							recursionStack;
+	std::stringstream								outClasses;
+	std::stringstream								outMessages;
+
+	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)
+	{
+		if (!c)
+		{
+			LOG4CXX_TRACE(logger, "Found NULL class");
+			continue;
+		}
+
+		if (config.isDrawNamedElement(c, config.getLocalFlags(c)))
+			classesToDraw.insert(c);
+	}
+
+	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classesToDraw)
+	{
+		std::string	className(buildQualifiedName(c));
+		std::string	classAlias(buildAlias(c));
+
+		if (!isSequenceClassDrawn(className, drawnClasses))
+		{
+			drawnClasses.insert(c);
+			drawSequenceClass(outClasses, className, classAlias);
+		}
+
+		for (const std::shared_ptr<const UML::Classification::Operation> op : c->getOwnedOperation())
+		{
+			const std::set<ConfigFlags> &					localFlags(config.getLocalFlags(c));
+
+			if (config.isDrawFunction(op, localFlags))
+			{
+				if (op->getMethod().empty())
+				{
+					LOG4CXX_WARN(logger, "Requested function " << className << "::" << op->getName() <<
+					  " not drawn because no function body is defined.");
+				}
+				else
+					drawFunction(outClasses, outMessages, drawnClasses, recursionStack,
+					  classes, op, className, classAlias,
+					  true);
+			}
+		}
+	}
+
+	umlString <<
+	  "\n" <<
+	  outClasses.str() <<
+	  "\n' ---- Messages ==================================\n" <<
+	  outMessages.str() <<
+	  "\n" <<
+	  closeDiagram();
+}
+
+void UMLExporter::fixReceiverName(std::string & name) const
+{
+	if (name[0] != '<')
+		return;
+
+	if (name == "<utility function>")
+		name	= "UtilityFunctions";
+
+	if (name == "<operator overload>")
+		name	= "OperatorOverload";
+}
+
+void UMLExporter::drawSequenceClass(std::stringstream & outClasses, const std::string & name, const std::string & alias) const
+{
+	outClasses << "participant \"" << name << "\" as " << alias << "\n";
+}
+
+bool UMLExporter::isSequenceClassDrawn(const std::string & name,
+  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const
+{
+	for (std::shared_ptr<const UML::StructuredClassifiers::Class> receiver : drawnClasses)
+		if (buildQualifiedName(receiver) == name)
+			return true;
+
+	return false;
+}
+
+std::tuple<std::shared_ptr<const UML::StructuredClassifiers::Class>, bool /* is new */>
+  UMLExporter::findActualReceiver(const std::string & receiverName,
+  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & allClasses) const
+{
+	for (std::shared_ptr<const UML::StructuredClassifiers::Class> receiver : drawnClasses)
+		if (buildQualifiedName(receiver) == receiverName)
+			return std::make_tuple(receiver, false);
+
+	for (std::shared_ptr<UML::StructuredClassifiers::Class> receiver : allClasses)
+		if (buildQualifiedName(receiver) == receiverName)
+			return std::make_tuple(receiver, true);
+
+	return std::make_tuple(std::shared_ptr<const UML::StructuredClassifiers::Class>(), false);
+}
+
+const std::string UMLExporter::buildAliasFromName(const std::string & name) const
+{
+	std::stringstream	alias;
+	bool			firstColon(true);
+
+	for (auto c : name)
+		if (c == ':')
+		{
+			if (firstColon)
+				alias << '_';
+
+			firstColon	= !firstColon;
+		}
+		else
+			alias << c;
+
+	return alias.str();
+}
+
+void UMLExporter::drawFunction(std::stringstream & outClasses,
+  std::stringstream & outMessages,
+  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+  std::vector<std::string> & recursionStack,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+  const std::shared_ptr<const UML::Classification::Operation> op,
+  const std::string & className,
+  const std::string & classAlias,
+  bool isFirst) const
+{
+	if (op->getMethod().empty())
+		return;
+
+	std::shared_ptr<UML::Interactions::Interaction>				interaction
+	  (std::dynamic_pointer_cast<UML::Interactions::Interaction>(op->getMethod()[0]));
+
+	//
+	// This probably is redundant with the getMethod().empty() test above.
+	//
+	if (!interaction)
+		return;
+
+	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>	beSpec;
+
+	for (std::shared_ptr<UML::Interactions::InteractionFragment> fragment : interaction->getFragment())
+	{
+		beSpec	= std::dynamic_pointer_cast<UML::Interactions::BehaviorExecutionSpecification>(fragment);
+
+		if (beSpec)
+			break;
+	}
+
+	if (!beSpec)
+	{
+		LOG4CXX_WARN(logger, "Requested function " << className << "::" << op->getName() <<
+		  " not drawn because malformed function has no BehaviorExecutionSpecification.");
+		return;
+	}
+
+	recursionStack.emplace_back(buildQualifiedFunctionIdentifier(className, op));
+
+	std::shared_ptr<UML::Interactions::OccurrenceSpecification>		start(beSpec->getStart());
+	std::shared_ptr<UML::Interactions::OccurrenceSpecification>		finish(beSpec->getFinish());
+
+	if (isFirst && start->getToBefore()[0]->getAfter() != finish)
+	{
+		outMessages << "== " << className << "::" << op->getName() << " ==\n";
+		outMessages << "[-> " << classAlias << " : " << op->getName() << "\n";
+	}
+
+	extractStatements(outClasses, outMessages, drawnClasses, recursionStack, classes, classAlias, start, finish);
+
+	if (isFirst && start->getToBefore()[0]->getAfter() != finish)
+		outMessages << "[<-- " << classAlias << " : " << op->getName() << "\n";
+
+	recursionStack.pop_back();
+}
+
+void UMLExporter::extractStatements(std::stringstream & outClasses,
+  std::stringstream & outMessages,
+  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+  std::vector<std::string> & recursionStack,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+  const std::string & classAlias,
+  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
+  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const
+{
+	//
+	// Note:  This implementation expects that each OccurrenceSpecification belongs to
+	// exactly one Interaction.  If that turns out to not be the case then calls
+	// to getAfter will need to be replaced for a seach of the getToBefore vector for the
+	// after that belongs to the current interaction.
+	//
+	for (std::shared_ptr<UML::Interactions::OccurrenceSpecification> occurrence = start->getToBefore()[0]->getAfter();
+	  occurrence != finish;
+	  occurrence = occurrence->getToBefore()[0]->getAfter())
+	{
+		std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> messageOccurrence
+		  (std::dynamic_pointer_cast<UML::Interactions::MessageOccurrenceSpecification>(occurrence));
+
+		if (messageOccurrence)
+		{
+			std::shared_ptr<UML::Interactions::Message>	message(messageOccurrence->getMessage());
+			std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification>
+			  event(std::dynamic_pointer_cast<UML::Interactions::MessageOccurrenceSpecification>
+			  (message->getReceiveEvent()));
+
+			if (event)
+				extractFunction(event, message, outClasses, outMessages, drawnClasses, recursionStack, classes,
+				  classAlias);
+			else
+				extractBlock(message, outClasses, outMessages, drawnClasses, recursionStack, classes, classAlias);
+		}
+	}
+}
+
+void UMLExporter::extractBlock(std::shared_ptr<UML::Interactions::Message> message,
+  std::stringstream & outClasses,
+  std::stringstream & outMessages,
+  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+  std::vector<std::string> & recursionStack,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+  const std::string & classAlias) const
+{
+	std::shared_ptr<UML::Interactions::Interaction>	tmpStmt(message->getInteraction());
+
+	for (std::shared_ptr<UML::Interactions::InteractionFragment> fragment : tmpStmt->getFragment())
+		if (std::shared_ptr<UML::Interactions::CombinedFragment> cf =
+		  std::dynamic_pointer_cast<UML::Interactions::CombinedFragment>(fragment))
+		{
+			std::string	groupType;
+
+			switch(cf->getInteractionOperator())
+			{
+			case UML::Interactions::ALT:
+				groupType	= "alt";
+				break;
+			case UML::Interactions::LOOP:
+				groupType	= "loop";
+				break;
+			case UML::Interactions::SEQ:
+			default:
+				groupType	= "group";
+				break;
+			}
+
+			for (std::shared_ptr<UML::Interactions::InteractionOperand> operand :
+			  cf->getOperand())
+			{
+				if (operand->getGuard() && operand->getGuard()->getSpecification())
+					outMessages << groupType << " " <<
+					  operand->getGuard()->getSpecification()->stringValue() << "\n";
+				else
+					outMessages << groupType << "\n";
+
+				for (const std::shared_ptr<UML::Interactions::InteractionFragment> fragment:
+				  operand->getFragment())
+					if (const std::shared_ptr<UML::Interactions::Interaction> block =
+					  std::dynamic_pointer_cast<UML::Interactions::Interaction>(fragment))
+					{
+						std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>	beSpec;
+
+						for (std::shared_ptr<UML::Interactions::InteractionFragment> fragment :
+						  block->getFragment())
+						{
+							beSpec	= std::dynamic_pointer_cast
+							  <UML::Interactions::BehaviorExecutionSpecification>(fragment);
+
+							if (beSpec)
+								break;
+						}
+
+						if (!beSpec)
+						{
+							LOG4CXX_WARN(logger, "Requested block in " << classAlias <<
+							  " not drawn because malformed interaction has no "
+							  "BehaviorExecutionSpecification.");
+							return;
+						}
+
+						std::shared_ptr<UML::Interactions::OccurrenceSpecification>
+						  start(beSpec->getStart());
+						std::shared_ptr<UML::Interactions::OccurrenceSpecification>
+						  finish(beSpec->getFinish());
+
+						extractStatements(outClasses,
+						  outMessages,
+						  drawnClasses,
+						  recursionStack,
+						  classes,
+						  classAlias,
+						  start,
+						  finish);
+					}
+
+				//
+				// If this is an alt/else, don't close it until after all operands.
+				//
+				if (cf->getInteractionOperator() == UML::Interactions::ALT)
+					groupType	= "else";
+				else
+					outMessages << "end\n";
+			}
+
+			if (cf->getInteractionOperator() == UML::Interactions::ALT)
+				outMessages << "end\n";
+		}
+}
+
+void UMLExporter::extractFunction(std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event,
+  std::shared_ptr<UML::Interactions::Message> message,
+  std::stringstream & outClasses,
+  std::stringstream & outMessages,
+  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+  std::vector<std::string> & recursionStack,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+  const std::string & classAlias) const
+{
+	std::shared_ptr<UML::Interactions::Lifeline>		lifeline(event->getCoveredRedefined());
+	std::shared_ptr<UML::Interactions::Interaction>		dummyReceiverClass(lifeline->getInteraction());
+	std::string						actualReceiverName(dummyReceiverClass->getName());
+	std::shared_ptr<const UML::StructuredClassifiers::Class> actualReceiver;
+	bool							isNew(false);
+
+	std::tie(actualReceiver, isNew)	= findActualReceiver(dummyReceiverClass->getName(), drawnClasses, classes);
+
+	std::string						actualReceiverAlias;
+
+	fixReceiverName(actualReceiverName);
+
+	if (actualReceiver)
+	{
+		actualReceiverAlias	= buildAlias(actualReceiver);
+
+		fixReceiverName(actualReceiverAlias);
+
+		if (isNew)
+		{
+			drawnClasses.insert(actualReceiver);
+			drawSequenceClass(outClasses, actualReceiverName, actualReceiverAlias);
+		}
+	}
+	else
+	{
+		actualReceiverAlias	= buildAliasFromName(actualReceiverName);
+		drawSequenceClass(outClasses, actualReceiverName, actualReceiverAlias);
+	}
+
+	std::string createDestroyFlag
+	  (message->getMessageSort() == UML::Interactions::CREATEMESSAGE ?  " ** " :
+	   (message->getMessageSort() == UML::Interactions::DELETEMESSAGE ? " !! " : ""));
+
+	outMessages << classAlias << " -> " << actualReceiverAlias <<
+	  createDestroyFlag << " : " <<
+	  message->getSignature()->getName() << "\n";
+	// Add comments here, "note right\n\nend note\n", and on the operands,
+	// "note over classAlias\n\nend note".
+
+	if (actualReceiver)
+		for (const std::shared_ptr<const UML::Classification::Operation> subOp :
+		  actualReceiver->getOwnedOperation())
+		{
+			std::string	fullName(buildQualifiedFunctionIdentifier(actualReceiverName, subOp));
+
+			if (subOp->getName() == message->getSignature()->getName() &&
+			  !ifStackContains(recursionStack, fullName))
+			{
+				drawFunction(outClasses, outMessages, drawnClasses, recursionStack,
+				  classes, subOp, actualReceiverName, actualReceiverAlias,
+				  false);
+				break;
+			}
+		}
+
+	outMessages << classAlias << " <-- " << actualReceiverAlias << " : " <<
+	  message->getSignature()->getName() << "\n";
+}
+
+std::string UMLExporter::buildQualifiedFunctionIdentifier(const std::string & className,
+  const std::shared_ptr<const UML::Classification::Operation> op) const
+{
+	return className + "::" + op->getName();
+}
+
+bool UMLExporter::ifStackContains(const std::vector<std::string> & recursionStack, const std::string & name) const
+{
+	for (const std::string & candidate : recursionStack)
+		if (candidate == name)
+			return true;
+
+	return false;
 }
 
 std::tuple<std::string, std::string> UMLExporter::generateClass(const UMLConfig & config,
@@ -431,9 +836,6 @@ void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::Struc
 		else
 			addAssociation(c, generalClass,  drawnClasses, outClasses, outGeneralizations, generalizationString,
 			  writtenGeneralizations);
-		// TODO:  Draw the stereotypes of generalizations to show visibility.
-		// TODO:  Draw cardinalities on associations, but not dependencies.
-		// TODO:  Draw associations to boundElements as dependencies.
 
 		generateGeneralizations(generalClass, generalIsConcrete, drawnClasses, outClasses, outGeneralizations,
 		  writtenGeneralizations);
@@ -666,9 +1068,6 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 
 	for (const std::shared_ptr<const UML::Classification::Parameter> p : o->getOwnedParameterRedefined())
 	{
-		//
-		// TODO:  If RETURN enum is ever set add parameter to return type.  "if (direcction==RETURN){} else {existing code}
-		//
 		parameterStream << parameterSeparator << p->getName();
 
 		if (p->getType())

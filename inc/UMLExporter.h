@@ -36,6 +36,12 @@ namespace UML
 		class Property;
 		class Operation;
 	}
+	namespace Interactions
+	{
+		class OccurrenceSpecification;
+		class MessageOccurrenceSpecification;
+		class Message;
+	}
 }
 
 class UMLConfig;
@@ -138,6 +144,64 @@ protected:
 	virtual void			getTemplateParameterBindingStrings
 					  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
 					  std::vector<std::string> & parameterStrings) const;
+
+	virtual void			drawSequenceClass(std::stringstream & outClasses, const std::string & name,
+					  const std::string & alias) const;
+
+	virtual bool			isSequenceClassDrawn(const std::string & name,
+					  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses)
+					  const;
+
+	virtual std::tuple<std::shared_ptr<const UML::StructuredClassifiers::Class>, bool /* is new */>
+					findActualReceiver(const std::string & receiverName,
+					  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & allClasses) const;
+
+	virtual const std::string	buildAliasFromName(const std::string & name) const;
+
+	virtual void			fixReceiverName(std::string & name) const;
+
+	virtual void			drawFunction(std::stringstream & outClasses,
+					  std::stringstream & outMessages,
+					  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+					  std::vector<std::string> & recursionStack,
+					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+					  const std::shared_ptr<const UML::Classification::Operation> op,
+					  const std::string & className,
+					  const std::string & classAlias,
+					  bool isFirst) const;
+
+	virtual std::string		buildQualifiedFunctionIdentifier(const std::string & className,
+					  const std::shared_ptr<const UML::Classification::Operation> op) const;
+
+	virtual bool			ifStackContains(const std::vector<std::string> & recursionStack, const std::string & name)
+					  const;
+
+	virtual void			extractFunction(std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event,
+					  std::shared_ptr<UML::Interactions::Message> message,
+					  std::stringstream & outClasses,
+					  std::stringstream & outMessages,
+					  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+					  std::vector<std::string> & recursionStack,
+					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+					  const std::string & classAlias) const;
+
+	virtual void			extractStatements(std::stringstream & outClasses,
+					  std::stringstream & outMessages,
+					  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+					  std::vector<std::string> & recursionStack,
+					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+					  const std::string & classAlias,
+					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
+					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const;
+
+	virtual void			extractBlock(std::shared_ptr<UML::Interactions::Message> message,
+					  std::stringstream & outClasses,
+					  std::stringstream & outMessages,
+					  std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses,
+					  std::vector<std::string> & recursionStack,
+					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+					  const std::string & classAlias) const;
 };
 
 #endif // UMLEXPORTER_H
