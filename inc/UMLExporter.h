@@ -52,6 +52,10 @@ struct SequenceDiagram
 	std::stringstream							outMessages;
 	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>	drawnClasses;
 	std::vector<std::string>						recursionStack;
+	std::shared_ptr<const UML::CommonStructure::NamedElement>		initialClass;
+	const UMLConfig &							config;
+
+	SequenceDiagram(const UMLConfig & _config) : config(_config)	{}
 };
 
 class UMLExporter
@@ -106,10 +110,22 @@ protected:
 					  const std::string & associationString,
 					  std::set<std::string> & writtenAssociations) const;
 
-	virtual void			addComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+	virtual void			addClassComments
+					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
 					  bool drawLocationComments,
 					  const std::string & commentOwner,
 					  std::stringstream & outComments) const;
+
+	virtual void			addSequenceComments
+					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+					  bool drawLocationComments,
+					  const std::string classAlias,
+					  std::stringstream & outMessages) const;
+
+	virtual void			addGotoComments
+					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+					  const std::string classAlias,
+					  std::stringstream & outMessages) const;
 
 	virtual const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					  createAttributeList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
@@ -166,10 +182,12 @@ protected:
 
 	virtual void			fixReceiverName(std::string & name) const;
 
-	virtual void			drawFunction(SequenceDiagram & diagram,
+	virtual bool			drawFunction(SequenceDiagram & diagram,
 					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 					  const std::string & className,
 					  const std::string & classAlias,
+					  const std::string & returnAlias,
+					  const std::string & returnOp,
 					  const std::shared_ptr<const UML::Classification::Operation> op,
 					  bool isFirst) const;
 
@@ -189,16 +207,20 @@ protected:
 					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 					  const std::string & classAlias) const;
 
-	virtual void			extractStatements(SequenceDiagram & diagram,
+	virtual bool			extractStatements(SequenceDiagram & diagram,
 					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 					  const std::string & classAlias,
+					  const std::string & returnAlias,
+					  const std::string & returnOp,
 					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
 					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const;
 
-	virtual void			extractBlock(SequenceDiagram & diagram,
+	virtual bool			extractBlock(SequenceDiagram & diagram,
 					  std::shared_ptr<UML::Interactions::Message> message,
 					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
-					  const std::string & classAlias) const;
+					  const std::string & classAlias,
+					  const std::string & returnAlias,
+					  const std::string & returnOp) const;
 };
 
 #endif // UMLEXPORTER_H

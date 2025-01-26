@@ -46,6 +46,8 @@ enum class ConfigFlags
 	DRAW_FULLY_QUALIFIED_NAMES,
 	DRAW_COMMENTS,
 	DRAW_LOCATION_COMMENTS,
+	DRAW_CALL_LOCATION_COMMENTS,
+	DRAW_BLOCK_LOCATION_COMMENTS,
 	DRAW_FUNCTION
 };
 
@@ -68,9 +70,12 @@ private:
 	static bool											m_drawPackages;
 	static bool											m_drawComments;
 	static bool											m_drawLocationComments;
+	static bool											m_drawCallLocationComments;
+	static bool											m_drawBlockLocationComments;
 	static std::string										m_filename;
 	static bool											m_drawSTD;
 	static bool											m_drawGNUCXX;
+	static bool											m_suppressCommentFlags;
 
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
@@ -162,6 +167,15 @@ public:
 	void				setDrawLocationComments(void)				{ m_drawLocationComments = true; }
 	void				clearDrawLocationComments(void)				{ m_drawLocationComments = false; }
 
+	void				setDrawCallLocationComments(void)		{ m_drawCallLocationComments = true; }
+	void				clearDrawCallLocationComments(void)		{ m_drawCallLocationComments = false; }
+
+	void				setDrawBlockLocationComments(void)		{ m_drawBlockLocationComments = true; }
+	void				clearDrawBlockLocationComments(void)		{ m_drawBlockLocationComments = false; }
+
+	void				setCommentFlagSuppression(void)				{ m_suppressCommentFlags = true; }
+	void				clearCommentFlagSuppression(void)			{ m_suppressCommentFlags = false; }
+
 	void				recordLocation
 					  (std::shared_ptr<UML::CommonStructure::Element> element,
 					  const clang::FullSourceLoc & beginLocation,
@@ -192,6 +206,10 @@ public:
 	bool	isDrawComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;
 	bool	isDrawLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isDrawCallLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isDrawBlockLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;
 	bool	isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;

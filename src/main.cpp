@@ -39,6 +39,9 @@ const std::string	DRAW_PACKAGES("--draw-packages");
 const std::string	DRAW_FULLY_QUALIFIED_NAMES("--draw-fully-qualified-names");
 const std::string	DRAW_COMMENTS("--draw-comments");
 const std::string	INCLUDE_LOCATION_COMMENTS("--include-location-comments");
+const std::string	INCLUDE_CALL_LOCATION_COMMENTS("--include-call-location-comments");
+const std::string	INCLUDE_BLOCK_LOCATION_COMMENTS("--include-block-location-comments");
+const std::string	SUPPRESS_COMMENT_FLAGS("--suppress-flags-in-comments");
 const std::string	OUTPUT_FILENAME("-o");
 const std::string	DRAW_STD("--draw_std");
 const std::string	DRAW_GNU_CXX("--draw-gnu-cxx");
@@ -124,10 +127,16 @@ bool process_argument(const std::string & arg)
 		configuration.setDrawComments();
 	else if (INCLUDE_LOCATION_COMMENTS == key)
 		configuration.setDrawLocationComments();
+	else if (INCLUDE_CALL_LOCATION_COMMENTS == key)
+		configuration.setDrawCallLocationComments();
+	else if (INCLUDE_BLOCK_LOCATION_COMMENTS == key)
+		configuration.setDrawBlockLocationComments();
 	else if (DRAW_STD == key)
 		configuration.setDrawSTD();
 	else if (DRAW_GNU_CXX == key)
 		configuration.setDrawGNUCXX();
+	else if (SUPPRESS_COMMENT_FLAGS == key)
+		configuration.setCommentFlagSuppression();
 	else
 		return false;
 

@@ -4287,6 +4287,7 @@ void TreeParserVisitor::buildIfStmt(std::shared_ptr<ClassImpl> owningClass,
 		operand->setGuard(caseConstraint);
 
 		buildStatement(owningClass, function, interactionBody, ifStatement->getThen());
+		(void )appendLocationCommentOnce(operand, m_context->getFullLoc(ifStatement->getBeginLoc()), "");
 	}
 
 	if (ifStatement->getElse())
@@ -4318,6 +4319,8 @@ void TreeParserVisitor::buildIfStmt(std::shared_ptr<ClassImpl> owningClass,
 			operand->setGuard(caseConstraint);
 
 			buildStatement(owningClass, function, interactionBody, ifStatement->getElse());
+			(void )appendLocationCommentOnce(operand, m_context->getFullLoc(ifStatement->getElse()->getBeginLoc()),
+			  "");
 		}
 	}
 }
@@ -4373,6 +4376,7 @@ void TreeParserVisitor::buildSwitchStmt(std::shared_ptr<ClassImpl> owningClass,
 		}
 
 		buildSwitchCase(owningClass, function, interactionBody, switchCaseStatement);
+		(void )appendLocationCommentOnce(operand, m_context->getFullLoc(switchCaseStatement->getBeginLoc()), "");
 	}
 }
 
@@ -4415,6 +4419,7 @@ void TreeParserVisitor::buildWhileStmt(std::shared_ptr<ClassImpl> owningClass,
 	operand->setGuard(caseConstraint);
 
 	buildStatement(owningClass, function, interactionBody, whileStatement->getBody());
+	(void )appendLocationCommentOnce(operand, m_context->getFullLoc(whileStatement->getBeginLoc()), "");
 }
 
 void TreeParserVisitor::buildDoStmt(std::shared_ptr<ClassImpl> owningClass,
@@ -4456,6 +4461,7 @@ void TreeParserVisitor::buildDoStmt(std::shared_ptr<ClassImpl> owningClass,
 	operand->setGuard(caseConstraint);
 
 	buildStatement(owningClass, function, interactionBody, doStatement->getBody());
+	(void )appendLocationCommentOnce(operand, m_context->getFullLoc(doStatement->getBeginLoc()), "");
 }
 
 void TreeParserVisitor::buildForStmt(std::shared_ptr<ClassImpl> owningClass,
@@ -4497,6 +4503,7 @@ void TreeParserVisitor::buildForStmt(std::shared_ptr<ClassImpl> owningClass,
 
 	buildStatement(owningClass, function, interactionBody, forStatement->getBody());
 	buildExpression(owningClass, function, interactionBody, forStatement->getInc());
+	(void )appendLocationCommentOnce(operand, m_context->getFullLoc(forStatement->getBeginLoc()), "");
 }
 
 void TreeParserVisitor::buildCXXForRangeStmt(std::shared_ptr<ClassImpl> owningClass,
@@ -4535,6 +4542,7 @@ void TreeParserVisitor::buildCXXForRangeStmt(std::shared_ptr<ClassImpl> owningCl
 	operand->setGuard(caseConstraint);
 
 	buildStatement(owningClass, function, interactionBody, cxxForRangeStatement->getBody());
+	(void )appendLocationCommentOnce(operand, m_context->getFullLoc(cxxForRangeStatement->getBeginLoc()), "");
 }
 
 void TreeParserVisitor::buildGotoStmt(std::shared_ptr<ClassImpl> owningClass,
@@ -4579,6 +4587,12 @@ void TreeParserVisitor::buildReturnStmt(std::shared_ptr<ClassImpl> owningClass,
   const clang::ReturnStmt * returnStatement)
 {
 	buildExpression(owningClass, function, fragment, returnStatement->getRetValue());
+
+	std::shared_ptr<DummyEndpointTuple>		classTuple(findDummyClass("<return placeholder>"));
+	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);
+
+	appendFunctionCall(fragment, "<return>", otherLifeline, m_context->getFullLoc(returnStatement->getBeginLoc()),
+	  UML::Interactions::REPLY);
 }
 
 std::shared_ptr<InteractionImpl> TreeParserVisitor::buildBlockStatement

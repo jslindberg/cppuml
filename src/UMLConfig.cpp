@@ -32,13 +32,16 @@ const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_T
 	"class",
 	"sequence"
 };
-bool											UMLConfig::m_writeComplexTypes(true);
-bool											UMLConfig::m_drawPackages(false);
-bool											UMLConfig::m_drawComments(false);
-bool											UMLConfig::m_drawLocationComments(false);
-std::string										UMLConfig::m_filename("uml.txt");
-bool											UMLConfig::m_drawSTD(false);
-bool											UMLConfig::m_drawGNUCXX(false);
+bool										UMLConfig::m_writeComplexTypes(true);
+bool										UMLConfig::m_drawPackages(false);
+bool										UMLConfig::m_drawComments(false);
+bool										UMLConfig::m_drawLocationComments(false);
+bool										UMLConfig::m_drawCallLocationComments(false);
+bool										UMLConfig::m_drawBlockLocationComments(false);
+std::string									UMLConfig::m_filename("uml.txt");
+bool										UMLConfig::m_drawSTD(false);
+bool										UMLConfig::m_drawGNUCXX(false);
+bool										UMLConfig::m_suppressCommentFlags;
 
 const std::string	DRAW_CLASS("draw class");
 const std::string	PUBLIC_ONLY("public only");
@@ -48,6 +51,8 @@ const std::string	DRAW_PACKAGES("draw packages");
 const std::string	DRAW_FULLY_QUALIFIED_NAMES("draw fully qualified names");
 const std::string	DRAW_COMMENTS("draw comments");
 const std::string	DRAW_LOCATION_COMMENTS("draw location comments");
+const std::string	DRAW_CALL_LOCATION_COMMENTS("draw call location comments");
+const std::string	DRAW_BLOCK_LOCATION_COMMENTS("draw block location comments");
 const std::string	DRAW_FUNCTION("draw function");
 
 void UMLConfig::extractLocalFlags(const std::string & filename,
@@ -57,6 +62,9 @@ void UMLConfig::extractLocalFlags(const std::string & filename,
   unsigned endColumnNumber,
   const std::string & comment)
 {
+	if (m_suppressCommentFlags)
+		return;
+
 	std::vector<std::string>	flagStrings;
 
 	extractFlagLines(comment, flagStrings);
@@ -129,6 +137,12 @@ void UMLConfig::parseFlag(const std::string flagString,
 	else if (flagString.starts_with(DRAW_LOCATION_COMMENTS))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::DRAW_LOCATION_COMMENTS);
+	else if (flagString.starts_with(DRAW_CALL_LOCATION_COMMENTS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_CALL_LOCATION_COMMENTS);
+	else if (flagString.starts_with(DRAW_BLOCK_LOCATION_COMMENTS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS);
 	else if (flagString.starts_with(DRAW_FUNCTION))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::DRAW_FUNCTION);
@@ -203,6 +217,24 @@ bool UMLConfig::isDrawLocationComments(const std::shared_ptr<const UML::CommonSt
 		return true;
 	else
 		return m_drawLocationComments;
+}
+
+bool UMLConfig::isDrawCallLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::DRAW_CALL_LOCATION_COMMENTS))
+		return true;
+	else
+		return m_drawCallLocationComments;
+}
+
+bool UMLConfig::isDrawBlockLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS))
+		return true;
+	else
+		return m_drawBlockLocationComments;
 }
 
 bool UMLConfig::isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,

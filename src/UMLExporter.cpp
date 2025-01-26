@@ -313,7 +313,8 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 #endif
 
 		if (config.isDrawComments(c, localFlags))
-			addComments(c->getOwnedComment(), config.isDrawLocationComments(c, localFlags), buildAlias(c), outComments);
+			addClassComments(c->getOwnedComment(), config.isDrawLocationComments(c, localFlags), buildAlias(c),
+			  outComments);
 
 		if (config.isDrawPackages(c, localFlags))
 			for (std::shared_ptr<const UML::CommonStructure::Element> owner = c->getOwner();
@@ -330,8 +331,8 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 					std::stringstream ownerName;
 
 					ownerName << "\"" << buildQualifiedName(package) << "\"";
-					addComments(package->getOwnedComment(), config.isDrawLocationComments(package, localFlags),
-					  ownerName.str(), outComments);
+					addClassComments(package->getOwnedComment(), config.isDrawLocationComments(package,
+					  localFlags), ownerName.str(), outComments);
 				}
 			}
 	}
@@ -535,7 +536,7 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
 	outAssociations << fromAlias << associationString << alias << "\n";
 }
 
-void UMLExporter::addComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+void UMLExporter::addClassComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
   bool drawLocationComments,
   const std::string & commentOwner,
   std::stringstream & outComments) const
@@ -1007,7 +1008,7 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 	umlString << openDiagram();
 
 	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>		classesToDraw;
-	SequenceDiagram									diagram;
+	SequenceDiagram									diagram(config);
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)
 	{
@@ -1025,12 +1026,9 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 	{
 		std::string	className(buildQualifiedName(c));
 		std::string	classAlias(buildAlias(c));
+		bool		anyFunctionsDrawn(false);
 
-		if (!isSequenceClassDrawn(className, diagram.drawnClasses))
-		{
-			diagram.drawnClasses.insert(c);
-			drawSequenceClass(diagram.outClasses, className, classAlias);
-		}
+		diagram.initialClass	= c;
 
 		for (const std::shared_ptr<const UML::Classification::Operation> op : c->getOwnedOperation())
 		{
@@ -1044,8 +1042,17 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 					  " not drawn because no function body is defined.");
 				}
 				else
-					drawFunction(diagram, classes, className, classAlias, op, true);
+				{
+					drawFunction(diagram, classes, className, classAlias, "", op->getName(), op, true);
+					anyFunctionsDrawn	= true;
+				}
 			}
+		}
+
+		if (anyFunctionsDrawn && !isSequenceClassDrawn(className, diagram.drawnClasses))
+		{
+			diagram.drawnClasses.insert(c);
+			drawSequenceClass(diagram.outClasses, className, classAlias);
 		}
 	}
 
@@ -1120,15 +1127,19 @@ const std::string UMLExporter::buildAliasFromName(const std::string & name) cons
 	return alias.str();
 }
 
-void UMLExporter::drawFunction(SequenceDiagram & diagram,
+bool UMLExporter::drawFunction(SequenceDiagram & diagram,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
   const std::string & className,
   const std::string & classAlias,
+  const std::string & returnAlias,
+  const std::string & returnOp,
   const std::shared_ptr<const UML::Classification::Operation> op,
   bool isFirst) const
 {
+	bool	explicitReturn(false);
+
 	if (op->getMethod().empty())
-		return;
+		return explicitReturn;
 
 	std::shared_ptr<UML::Interactions::Interaction>				interaction
 	  (std::dynamic_pointer_cast<UML::Interactions::Interaction>(op->getMethod()[0]));
@@ -1137,7 +1148,7 @@ void UMLExporter::drawFunction(SequenceDiagram & diagram,
 	// This probably is redundant with the getMethod().empty() test above.
 	//
 	if (!interaction)
-		return;
+		return explicitReturn;
 
 	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>	beSpec;
 
@@ -1153,7 +1164,7 @@ void UMLExporter::drawFunction(SequenceDiagram & diagram,
 	{
 		LOG4CXX_WARN(logger, "Requested function " << className << "::" << op->getName() <<
 		  " not drawn because malformed function has no BehaviorExecutionSpecification.");
-		return;
+		return explicitReturn;
 	}
 
 	diagram.recursionStack.emplace_back(buildQualifiedFunctionIdentifier(className, op));
@@ -1167,20 +1178,28 @@ void UMLExporter::drawFunction(SequenceDiagram & diagram,
 		diagram.outMessages << "[-> " << classAlias << " : " << op->getName() << "\n";
 	}
 
-	extractStatements(diagram, classes, classAlias, start, finish);
+	addGotoComments(interaction->getOwnedComment(), classAlias, diagram.outMessages);
 
-	if (isFirst && start->getToBefore()[0]->getAfter() != finish)
+	explicitReturn	|= extractStatements(diagram, classes, classAlias, returnAlias, returnOp, start, finish);
+
+	if (isFirst && !explicitReturn && start->getToBefore()[0]->getAfter() != finish)
 		diagram.outMessages << "[<-- " << classAlias << " : " << op->getName() << "\n";
 
 	diagram.recursionStack.pop_back();
+
+	return explicitReturn;
 }
 
-void UMLExporter::extractStatements(SequenceDiagram & diagram,
+bool UMLExporter::extractStatements(SequenceDiagram & diagram,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
   const std::string & classAlias,
+  const std::string & returnAlias,
+  const std::string & returnOp,
   std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
   std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const
 {
+	bool	explicitReturn(false);
+
 	//
 	// Note:  This implementation expects that each OccurrenceSpecification belongs to
 	// exactly one Interaction.  If that turns out to not be the case then calls
@@ -1202,18 +1221,46 @@ void UMLExporter::extractStatements(SequenceDiagram & diagram,
 			  (message->getReceiveEvent()));
 
 			if (event)
-				extractFunction(diagram, event, message, classes, classAlias);
+			{
+				if (message->getMessageSort() == UML::Interactions::REPLY)
+				{
+					if (returnAlias.empty())
+						diagram.outMessages << " [<-- " << classAlias << " : " << returnOp << "\n";
+					else
+						diagram.outMessages << returnAlias << " <-- " << classAlias << " : " <<
+						  returnOp << "\n";
+
+					const std::set<ConfigFlags> &
+					  localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+
+					addSequenceComments(message->getOwnedComment(),
+					  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
+					    diagram.config.isDrawCallLocationComments(diagram.initialClass, localFlags),
+					  "",
+					  diagram.outMessages);
+
+					explicitReturn	= true;
+				}
+				else
+					extractFunction(diagram, event, message, classes, classAlias);
+			}
 			else
-				extractBlock(diagram, message, classes, classAlias);
+				explicitReturn	|= extractBlock(diagram, message, classes, classAlias, returnAlias, returnOp);
 		}
 	}
+
+	return explicitReturn;
 }
 
-void UMLExporter::extractBlock(SequenceDiagram & diagram,
+bool UMLExporter::extractBlock(SequenceDiagram & diagram,
   std::shared_ptr<UML::Interactions::Message> message,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
-  const std::string & classAlias) const
+  const std::string & classAlias,
+  const std::string & returnAlias,
+  const std::string & returnOp) const
 {
+	bool	explicitReturn(false);
+
 	std::shared_ptr<UML::Interactions::Interaction>	tmpStmt(message->getInteraction());
 
 	for (std::shared_ptr<UML::Interactions::InteractionFragment> fragment : tmpStmt->getFragment())
@@ -1239,6 +1286,14 @@ void UMLExporter::extractBlock(SequenceDiagram & diagram,
 			for (std::shared_ptr<UML::Interactions::InteractionOperand> operand :
 			  cf->getOperand())
 			{
+				const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+
+				addSequenceComments(operand->getOwnedComment(),
+				  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
+				    diagram.config.isDrawBlockLocationComments(diagram.initialClass, localFlags),
+				  classAlias,
+				  diagram.outMessages);
+
 				if (operand->getGuard() && operand->getGuard()->getSpecification())
 					diagram.outMessages << groupType << " " <<
 					  operand->getGuard()->getSpecification()->stringValue() << "\n";
@@ -1267,7 +1322,7 @@ void UMLExporter::extractBlock(SequenceDiagram & diagram,
 							LOG4CXX_WARN(logger, "Requested block in " << classAlias <<
 							  " not drawn because malformed interaction has no "
 							  "BehaviorExecutionSpecification.");
-							return;
+							continue;
 						}
 
 						std::shared_ptr<UML::Interactions::OccurrenceSpecification>
@@ -1275,7 +1330,10 @@ void UMLExporter::extractBlock(SequenceDiagram & diagram,
 						std::shared_ptr<UML::Interactions::OccurrenceSpecification>
 						  finish(beSpec->getFinish());
 
-						extractStatements(diagram, classes, classAlias, start, finish);
+						addGotoComments(fragment->getOwnedComment(), classAlias, diagram.outMessages);
+
+						explicitReturn	|= extractStatements(diagram, classes, classAlias,
+						  returnAlias, returnOp, start, finish);
 					}
 
 				//
@@ -1290,6 +1348,8 @@ void UMLExporter::extractBlock(SequenceDiagram & diagram,
 			if (cf->getInteractionOperator() == UML::Interactions::ALT)
 				diagram.outMessages << "end\n";
 		}
+
+	return explicitReturn;
 }
 
 void UMLExporter::extractFunction(SequenceDiagram & diagram,
@@ -1335,8 +1395,16 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 	diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
 	  createDestroyFlag << " : " <<
 	  message->getSignature()->getName() << "\n";
-	// Add comments here, "note right\n\nend note\n", and on the operands,
-	// "note over classAlias\n\nend note".
+
+	const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+
+	addSequenceComments(message->getOwnedComment(),
+	  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
+	    diagram.config.isDrawCallLocationComments(diagram.initialClass, localFlags),
+	  "",
+	  diagram.outMessages);
+
+	bool	explicitReturn(false);
 
 	if (actualReceiver)
 		for (const std::shared_ptr<const UML::Classification::Operation> subOp :
@@ -1347,13 +1415,15 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 			if (subOp->getName() == message->getSignature()->getName() &&
 			  !ifStackContains(diagram.recursionStack, fullName))
 			{
-				drawFunction(diagram, classes, actualReceiverName, actualReceiverAlias, subOp, false);
+				explicitReturn	= drawFunction(diagram, classes, actualReceiverName, actualReceiverAlias,
+				  classAlias, message->getSignature()->getName(), subOp, false);
 				break;
 			}
 		}
 
-	diagram.outMessages << classAlias << " <-- " << actualReceiverAlias << " : " <<
-	  message->getSignature()->getName() << "\n";
+	if (!explicitReturn)
+		diagram.outMessages << classAlias << " <-- " << actualReceiverAlias << " : " <<
+		  message->getSignature()->getName() << "\n";
 }
 
 std::string UMLExporter::buildQualifiedFunctionIdentifier(const std::string & className,
@@ -1369,6 +1439,36 @@ bool UMLExporter::ifStackContains(const std::vector<std::string> & recursionStac
 			return true;
 
 	return false;
+}
+
+void UMLExporter::addSequenceComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+  bool drawLocationComments,
+  const std::string classAlias,
+  std::stringstream & outMessages) const
+{
+	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
+	{
+		if (drawLocationComments || !comment->getBody().starts_with(COMMENT_START))
+		{
+			if (classAlias.empty())
+				outMessages << "note right\n" << comment->getBody() << "\nend note\n";
+			else
+				outMessages << "note over " << classAlias << "\n" << comment->getBody() << "\nend note\n";
+		}
+	}
+}
+
+void UMLExporter::addGotoComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+  const std::string classAlias,
+  std::stringstream & outMessages) const
+{
+	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
+	{
+		if (!comment->getBody().starts_with("Goto:  "))
+		{
+			outMessages << "note over " << classAlias << "\n" << comment->getBody() << "\nend note\n";
+		}
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
