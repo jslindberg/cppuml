@@ -33,6 +33,9 @@ enum class DiagramTypes
 {
 	CLASS,
 	SEQUENCE,
+	ANCESTOR,
+	DESCENDANT,
+	PARENTCHILD,
 	NUM_TYPES
 };
 
@@ -48,6 +51,7 @@ enum class ConfigFlags
 	DRAW_LOCATION_COMMENTS,
 	DRAW_CALL_LOCATION_COMMENTS,
 	DRAW_BLOCK_LOCATION_COMMENTS,
+	DRAW_TYPEDEF_COMMENTS,
 	DRAW_FUNCTION
 };
 
@@ -72,6 +76,7 @@ private:
 	static bool											m_drawLocationComments;
 	static bool											m_drawCallLocationComments;
 	static bool											m_drawBlockLocationComments;
+	static bool											m_drawTypedefComments;
 	static std::string										m_filename;
 	static bool											m_drawSTD;
 	static bool											m_drawGNUCXX;
@@ -173,6 +178,9 @@ public:
 	void				setDrawBlockLocationComments(void)		{ m_drawBlockLocationComments = true; }
 	void				clearDrawBlockLocationComments(void)		{ m_drawBlockLocationComments = false; }
 
+	void				setDrawTypedefComments(void)				{ m_drawTypedefComments = true; }
+	void				clearDrawTypedefComments(void)				{ m_drawTypedefComments = false; }
+
 	void				setCommentFlagSuppression(void)				{ m_suppressCommentFlags = true; }
 	void				clearCommentFlagSuppression(void)			{ m_suppressCommentFlags = false; }
 
@@ -210,6 +218,8 @@ public:
 	bool	isDrawCallLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;
 	bool	isDrawBlockLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+		  const std::set<ConfigFlags> & localFlags) const;
+	bool	isDrawTypedefComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;
 	bool	isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 		  const std::set<ConfigFlags> & localFlags) const;

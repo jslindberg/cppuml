@@ -30,7 +30,10 @@ std::map<std::shared_ptr<const UML::CommonStructure::Element>,
 const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	UMLConfig::m_dtNames =
 {
 	"class",
-	"sequence"
+	"sequence",
+	"ancestor",
+	"descendant",
+	"parentchild"
 };
 bool										UMLConfig::m_writeComplexTypes(true);
 bool										UMLConfig::m_drawPackages(false);
@@ -38,6 +41,7 @@ bool										UMLConfig::m_drawComments(false);
 bool										UMLConfig::m_drawLocationComments(false);
 bool										UMLConfig::m_drawCallLocationComments(false);
 bool										UMLConfig::m_drawBlockLocationComments(false);
+bool										UMLConfig::m_drawTypedefComments(false);
 std::string									UMLConfig::m_filename("uml.txt");
 bool										UMLConfig::m_drawSTD(false);
 bool										UMLConfig::m_drawGNUCXX(false);
@@ -53,6 +57,7 @@ const std::string	DRAW_COMMENTS("draw comments");
 const std::string	DRAW_LOCATION_COMMENTS("draw location comments");
 const std::string	DRAW_CALL_LOCATION_COMMENTS("draw call location comments");
 const std::string	DRAW_BLOCK_LOCATION_COMMENTS("draw block location comments");
+const std::string	DRAW_TYPEDEF_COMMENTS("draw typedef comments");
 const std::string	DRAW_FUNCTION("draw function");
 
 void UMLConfig::extractLocalFlags(const std::string & filename,
@@ -143,6 +148,9 @@ void UMLConfig::parseFlag(const std::string flagString,
 	else if (flagString.starts_with(DRAW_BLOCK_LOCATION_COMMENTS))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS);
+	else if (flagString.starts_with(DRAW_TYPEDEF_COMMENTS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::DRAW_TYPEDEF_COMMENTS);
 	else if (flagString.starts_with(DRAW_FUNCTION))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::DRAW_FUNCTION);
@@ -235,6 +243,15 @@ bool UMLConfig::isDrawBlockLocationComments(const std::shared_ptr<const UML::Com
 		return true;
 	else
 		return m_drawBlockLocationComments;
+}
+
+bool UMLConfig::isDrawTypedefComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::DRAW_TYPEDEF_COMMENTS))
+		return true;
+	else
+		return m_drawTypedefComments;
 }
 
 bool UMLConfig::isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,

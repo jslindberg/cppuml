@@ -66,13 +66,22 @@ public:
 	  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) const;
 protected:
 	virtual void	generateClassDiagram(const UMLConfig & config,
-	  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
-	  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
-	  std::stringstream & umlString) const;
+			  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
+			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+			  std::stringstream & umlString) const;
 	virtual void	generateSequenceDiagram(const UMLConfig & config,
-	  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
-	  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
-	  std::stringstream & umlString) const;
+			  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
+			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+			  std::stringstream & umlString) const;
+	virtual void	gatherAncestors(const UMLConfig & config,
+			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+			  std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & ancestors) const;
+	virtual void	gatherDescendants(const UMLConfig & config,
+			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+			  std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & descendants) const;
+	virtual void	generateGeneralizationDiagram(const UMLConfig & config,
+			  const std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+			  std::stringstream & umlString) const;
 
 	virtual const std::string &	openDiagram(void) const;
 	virtual const std::string &	closeDiagram(void) const;
@@ -116,6 +125,11 @@ protected:
 					  const std::string & commentOwner,
 					  std::stringstream & outComments) const;
 
+	virtual void			addTypedefComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
+					  bool drawTypedefComments,
+					  const std::string & commentOwner,
+					  std::stringstream & outComments) const;
+
 	virtual void			addSequenceComments
 					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
 					  bool drawLocationComments,
@@ -146,10 +160,24 @@ protected:
 	virtual const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					  addOperation(const std::shared_ptr<const UML::Classification::Operation> o) const;
 
+	virtual std::string		buildOperationSignature(const std::shared_ptr<const UML::Classification::Operation> op,
+					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & allTypeNames,
+					  bool includeClass,
+					  bool fullyQualifyClass,
+					  bool includeTemplates,
+					  bool useTemplateBinding,
+					  bool includeParameters,
+					  bool includeParameterNames,
+					  bool fullyQualifyParameterTypes,
+					  bool includeDefaults) const;
+
 	virtual const std::string	getVisibilityString(UML::CommonStructure::VisibilityKind vk) const;
 
 	virtual const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
-					rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type) const;
+					rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type,
+					  bool qualifyType,
+					  bool includeTemplates,
+					  bool useTemplateBinding) const;
 
 	virtual bool			isBuiltInType(const std::string & t) const;
 
@@ -193,7 +221,8 @@ protected:
 
 	virtual void			drawSequenceClass(std::stringstream & outClasses,
 					  const std::string & name,
-					  const std::string & alias) const;
+					  const std::string & alias,
+					  const std::string & typedefs) const;
 
 	virtual std::string		buildQualifiedFunctionIdentifier(const std::string & className,
 					  const std::shared_ptr<const UML::Classification::Operation> op) const;
