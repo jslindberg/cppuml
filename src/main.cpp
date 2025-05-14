@@ -47,6 +47,11 @@ const std::string	OUTPUT_FILENAME("-o");
 const std::string	DRAW_STD("--draw_std");
 const std::string	DRAW_GNU_CXX("--draw-gnu-cxx");
 const std::string	VERSION("1.0");
+const std::string	CANONICAL_LOCATION("--canonicalize-locations");
+const std::string	FILE_LOCATION("--file-only-locations");
+const std::string	GENERALIZATION_VISIBILITY("--generalization-visibility");
+const std::string	ONLY_FULL_DEFINITION_LOC("--only-full-def-loc");	// Not yet implemented, see addLocationComments.
+const std::string	OMIT_LOCATION_LINE("--omit-location-line");
 
 
 //
@@ -108,6 +113,11 @@ bool process_argument(const std::string & arg)
 
 			std::cout << "Excluding function \"" << v << "\" from sequence diagrams." << std::endl;
 		} );
+	else if (GENERALIZATION_VISIBILITY == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.setGeneralizationVisibility(v);
+		} );
 	else if (OUTPUT_FILENAME == key)
 		configuration.setOutputFilename(value);
 	else if (IGNORE_DEFAULT_LOG == key)
@@ -140,6 +150,14 @@ bool process_argument(const std::string & arg)
 		configuration.setDrawGNUCXX();
 	else if (SUPPRESS_COMMENT_FLAGS == key)
 		configuration.setCommentFlagSuppression();
+	else if (CANONICAL_LOCATION == key)
+		configuration.setCanonicalLocations();
+	else if (FILE_LOCATION == key)
+		configuration.setFileOnlyLocations();
+	else if (ONLY_FULL_DEFINITION_LOC == key)
+		configuration.setFullDefinitionLocation();
+	else if (OMIT_LOCATION_LINE == key)
+		configuration.setOmitLocationLine();
 	else
 		return false;
 

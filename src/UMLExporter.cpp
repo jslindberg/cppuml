@@ -7,6 +7,7 @@
 
 #include "UMLExporter.h"
 #include "UtilityFunctions.h"
+#include "CPPStereotypes.h"
 
 #include <Namespace.h>
 #include <Class.h>
@@ -136,15 +137,13 @@ void UMLExporter::writeUML(const UMLConfig & config,
 
 		outputGenerated	= true;
 	}
-
-	if (config.hasDiagram(DiagramTypes::SEQUENCE))
+	else if (config.hasDiagram(DiagramTypes::SEQUENCE))
 	{
 		generateSequenceDiagram(config, namespaces, classes, umlString);
 
 		outputGenerated	= true;
 	}
-
-	if (config.hasDiagram(DiagramTypes::ANCESTOR))
+	else if (config.hasDiagram(DiagramTypes::ANCESTOR))
 	{
 		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	ancestors;
 
@@ -154,8 +153,7 @@ void UMLExporter::writeUML(const UMLConfig & config,
 
 		outputGenerated	= true;
 	}
-
-	if (config.hasDiagram(DiagramTypes::DESCENDANT))
+	else if (config.hasDiagram(DiagramTypes::DESCENDANT))
 	{
 		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	descendants;
 
@@ -164,8 +162,7 @@ void UMLExporter::writeUML(const UMLConfig & config,
 
 		outputGenerated	= true;
 	}
-
-	if (config.hasDiagram(DiagramTypes::PARENTCHILD))
+	else if (config.hasDiagram(DiagramTypes::PARENTCHILD))
 	{
 		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	relatives;
 
@@ -311,15 +308,29 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 			removeNSClasses(attrTypes, "__gnu_cxx");
 			removeNSClasses(opTypes, "__gnu_cxx");
 		}
-		generateGeneralizations(c, isConcrete, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
+		generateGeneralizations(c, isConcrete, config.isGeneralizationVisibility(localFlags),
+		  drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 		generateBindingRealizations(attrTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 
 		for (const std::shared_ptr<const UML::Classification::Classifier> nc : c->getNestedClassifier())
 			addAssociation(c, nc, drawnClasses, outClasses, outNestedClassifiers, nestedString, writtenNested);
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> attrType : attrTypes)
+		{
+			std::stringstream	stereotypes;
+			std::string		attrName(buildQualifiedName(attrType));
+
+			for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
+				for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
+					if (attrName == buildQualifiedName(supplier))
+					{
+						stereotypes << makeAssociationStereotypeString(dep);
+						break;
+					}
+
 			addAssociation(c, attrType, drawnClasses, outClasses, outAssociations, associationString,
-			  writtenAssociations);
+			  writtenAssociations, stereotypes.str());
+		}
 
 		std::for_each(attrTypes.begin(), attrTypes.end(),
 		  [& opTypes] (const std::shared_ptr<const UML::CommonStructure::NamedElement> a) { opTypes.erase(a); });
@@ -330,9 +341,22 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		generateBindingRealizations(opTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> opType : opTypes)
-			addAssociation(c, opType, drawnClasses, outClasses, outDependencies, dependencyString, writtenAssociations);
+		{
+			std::stringstream	stereotypes;
+			std::string		attrName(buildQualifiedName(opType));
 
-#if (0)
+			for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
+				for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
+					if (attrName == buildQualifiedName(supplier))
+					{
+						stereotypes << makeAssociationStereotypeString(dep);
+						break;
+					}
+
+			addAssociation(c, opType, drawnClasses, outClasses, outDependencies, dependencyString, writtenAssociations,
+			  stereotypes.str());
+		}
+
 		//
 		// A future refactoring might be to ensure that the clientDependency field of each class is
 		// populated in TreeParserVisitor during the initialization of each Property, or that the
@@ -341,16 +365,21 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		// AssociationKind flags on each end.
 		//
 		for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
+		{
+			std::string	stereotypes(makeAssociationStereotypeString(dep));
+
 			for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
-				addAssociation(c, supplier, drawnClasses, outClasses, outDependencies, dependencyString,
-				  writtenAssociations);
-#endif
+				if (writtenAssociations.find(buildQualifiedName(supplier)) == writtenAssociations.end())
+					addAssociation(c, supplier, drawnClasses, outClasses, outDependencies, dependencyString,
+					  writtenAssociations, stereotypes);
+		}
 
 		if (config.isDrawComments(c, localFlags))
 		{
 			addClassComments(c->getOwnedComment(), config.isDrawLocationComments(c, localFlags), buildAlias(c),
 			  outComments);
 			addTypedefComments(c, config.isDrawTypedefComments(c, localFlags), buildAlias(c), outComments);
+			addStereotypeComments(c, buildAlias(c), outComments);
 		}
 
 		if (config.isDrawPackages(c, localFlags))
@@ -464,6 +493,7 @@ void UMLExporter::removeNSClasses(std::set<std::shared_ptr<const UML::CommonStru
 
 void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
   bool isConcrete,
+  GenVisFlags genVisFlag,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
   std::stringstream & outClasses,
   std::stringstream & outGeneralizations,
@@ -491,12 +521,12 @@ void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::Struc
 		bool	generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
 		if (isConcrete && generalIsConcrete)
 			addAssociation(c, generalClass, drawnClasses, outClasses, outGeneralizations, realizationString,
-			  writtenGeneralizations);
+			  writtenGeneralizations, makeAssociationStereotypeString(generalization, genVisFlag));
 		else
 			addAssociation(c, generalClass,  drawnClasses, outClasses, outGeneralizations, generalizationString,
-			  writtenGeneralizations);
+			  writtenGeneralizations, makeAssociationStereotypeString(generalization, genVisFlag));
 
-		generateGeneralizations(generalClass, generalIsConcrete, drawnClasses, outClasses, outGeneralizations,
+		generateGeneralizations(generalClass, generalIsConcrete, genVisFlag, drawnClasses, outClasses, outGeneralizations,
 		  writtenGeneralizations);
 	}
 }
@@ -528,19 +558,83 @@ void UMLExporter::generateBindingRealizations(std::set<std::shared_ptr<const UML
 	}
 }
 
+std::string UMLExporter::makeAssociationStereotypeString(const std::shared_ptr<const UML::CommonStructure::Element> assoc,
+  GenVisFlags genVisFlag) const
+{
+	std::stringstream	stereotypes;
+	std::string		stseparator;
+
+	for (const std::shared_ptr<UML::Packages::Stereotype> st : assoc->getStereotype())
+	{
+		std::string	stName(getStereotypeString(st, genVisFlag));
+
+		if (!stName.empty())
+		{
+			stereotypes << stseparator << "<<" << stName << ">>";
+
+			stseparator = "\\n";
+		}
+	}
+
+	return stereotypes.str();
+
+}
+
+std::string UMLExporter::getStereotypeString(const std::shared_ptr<UML::Packages::Stereotype> st, GenVisFlags genVisFlag) const
+{
+	if (dynamic_cast<StereotypeFriend *>(st.get()))
+		return "friend";
+	else if (dynamic_cast<StereotypeVirtual *>(st.get()))
+		return "virtual";
+	else if (dynamic_cast<StereotypeUnion *>(st.get()))
+		return "union";
+	else if (dynamic_cast<StereotypeImplicit *>(st.get()))
+		return "implicit";
+	else if (dynamic_cast<StereotypeMutable *>(st.get()))
+		return "mutable";
+	else if (StereotypeVisibility * visibility = dynamic_cast<StereotypeVisibility *>(st.get()))
+	{
+		switch(visibility->getVisibility())
+		{
+		case UML::CommonStructure::PUBLIC:
+			if (genVisFlag == GenVisFlags::ALL)
+				return "public";
+			break;
+		case UML::CommonStructure::PRIVATE:
+			if (genVisFlag == GenVisFlags::ALL || genVisFlag == GenVisFlags::NONPUBLIC)
+				return "private";
+			break;
+		case UML::CommonStructure::PROTECTED:
+			if (genVisFlag == GenVisFlags::ALL || genVisFlag == GenVisFlags::NONPUBLIC)
+				return "protected";
+			break;
+		case UML::CommonStructure::PACKAGE:
+			if (genVisFlag == GenVisFlags::ALL || genVisFlag == GenVisFlags::NONPUBLIC)
+				return "package";
+			break;
+		}
+
+		return "";
+	}
+	else
+		return "unknown";
+}
+
 void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
   std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
   std::stringstream & outClasses,
   std::stringstream & outAssociations,
   const std::string & associationString,
-  std::set<std::string> & writtenAssociations) const
+  std::set<std::string> & writtenAssociations,
+  const std::string & stereotypes) const
 {
 	std::string	fromAlias(buildAlias(fromClass));
 	std::string	alias(buildAlias(toClass));
 	std::string	writtenTest(fromAlias + " " + alias);
 
-	if ((fromAlias == alias && associationString == dependencyString) || !writtenAssociations.insert(writtenTest).second)
+	if (stereotypes.empty() &&
+	  ((fromAlias == alias && associationString == dependencyString) || !writtenAssociations.insert(writtenTest).second))
 		return;
 
 	if (drawnClasses.insert(toClass).second)
@@ -573,7 +667,7 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
 		}
 	}
 
-	outAssociations << fromAlias << associationString << alias << "\n";
+	outAssociations << fromAlias << associationString << alias << (stereotypes.empty() ? "" : " : ") << stereotypes << "\n";
 }
 
 void UMLExporter::addClassComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
@@ -600,6 +694,21 @@ void UMLExporter::addTypedefComments(const std::shared_ptr<const UML::Structured
 	if (drawTypedefComments && c->getNameExpression())
 		outComments << "note left of " << commentOwner << "\n" <<
 		  "Type aliases:\n" << c->getNameExpression()->stringValue() << "\nendnote\n";
+}
+
+void UMLExporter::addStereotypeComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
+  const std::string & commentOwner,
+  std::stringstream & outComments) const
+{
+	std::stringstream							operationList;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
+
+	for (const std::shared_ptr<const UML::Classification::Operation> o : c->getOwnedOperation())
+		if (!o->getStereotype().empty())
+		{
+			outComments << "note left of " << commentOwner << "::" << o->getName() << "\n" <<
+			  "<< implicit >> " << "\nendnote\n";
+		}
 }
 
 const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
@@ -663,7 +772,7 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 
 	for (const std::shared_ptr<UML::Packages::Stereotype> s : a->getStereotype())
 	{
-		properties << propertySeparator << s->getName();
+		properties << propertySeparator << getStereotypeString(s);
 		propertySeparator	= ", ";
 	}
 
@@ -724,7 +833,6 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 				  false,	// includeClass
 				  false,	// fullyQualifyClass
 				  true,		// includeTemplates
-				  false,	// useTemplateBinding
 				  true,		// includeParameters
 				  true,		// includeParameterNames
 				  true,		// fullyQualifyParameterTypes
@@ -740,7 +848,6 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
   bool includeClass,
   bool fullyQualifyClass,
   bool includeTemplates,
-  bool useTemplateBinding,
   bool includeParameters,
   bool includeParameterNames,
   bool fullyQualifyParameterTypes,
@@ -754,7 +861,7 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
 		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
 		std::tie(typeString, typeNames)	=
-		  rebuildTypeString(op->getClassKW(), fullyQualifyClass, includeTemplates, useTemplateBinding);
+		  rebuildTypeString(op->getClassKW(), fullyQualifyClass, true, true);
 		allTypeNames.merge(typeNames);
 
 		signature << typeString << "::";
@@ -780,7 +887,7 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
 				std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
 				std::tie(typeString, typeNames)	=
-				  rebuildTypeString(p->getType(), fullyQualifyParameterTypes, includeTemplates, useTemplateBinding);
+				  rebuildTypeString(p->getType(), fullyQualifyParameterTypes, true, true);
 				returnAsParameter << typeString;
 				allTypeNames.merge(typeNames);
 				continue;
@@ -813,11 +920,11 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
 			std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
 			std::tie(typeString, typeNames)	=
-			  rebuildTypeString(p->getType(), fullyQualifyParameterTypes, includeTemplates, useTemplateBinding);
+			  rebuildTypeString(p->getType(), fullyQualifyParameterTypes, true, true);
 			signature << typeString;
 			allTypeNames.merge(typeNames);
 
-			if (includeDefaults)
+			if (includeDefaults && !p->getDefaultKW().empty())
 				signature << " = " << p->getDefaultKW();
 		}
 
@@ -832,7 +939,7 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
 			std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
 			std::tie(typeString, typeNames)	=
-			  rebuildTypeString(op->getType(), fullyQualifyParameterTypes, includeTemplates, useTemplateBinding);
+			  rebuildTypeString(op->getType(), fullyQualifyParameterTypes, true, true);
 			signature << " : " << (typeString.empty() ? "void" : typeString);
 			allTypeNames.merge(typeNames);
 		}
@@ -981,6 +1088,8 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 
 			typeStream << ">";
 		}
+		else
+			typeStream << (qualifyType ? buildQualifiedName(type) : type->getName());
 	}
 	else if (!isBuiltInType(type->getName()))
 	{
@@ -988,6 +1097,8 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 
 		typeNames.insert(type);
 	}
+	else
+		typeStream << type->getName();
 
 	return std::make_tuple(typeStream.str(), typeNames);
 }
@@ -1535,7 +1646,7 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 
 	diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
 	  createDestroyFlag << " : " <<
-	  buildOperationSignature(op, allTypeNames, false, false, true, true, true, true, true, false) << "\n";
+	  buildOperationSignature(op, allTypeNames, false, false, true, true, true, true, false) << "\n";
 
 	const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
 
@@ -1767,10 +1878,12 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 			bool	generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
 			if (isConcrete && generalIsConcrete)
 				addAssociation(c, generalClass, unusedDrawnClasses, outClasses, outGeneralizations,
-				  realizationString, unusedWrittenGeneralizations);
+				  realizationString, unusedWrittenGeneralizations,
+				  makeAssociationStereotypeString(generalization, config.isGeneralizationVisibility(localFlags)));
 			else
 				addAssociation(c, generalClass,  unusedDrawnClasses, outClasses, outGeneralizations,
-				  generalizationString, unusedWrittenGeneralizations);
+				  generalizationString, unusedWrittenGeneralizations,
+				  makeAssociationStereotypeString(generalization, config.isGeneralizationVisibility(localFlags)));
 		}
 
 		if (config.isDrawComments(c, localFlags))
@@ -1778,6 +1891,7 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 			addClassComments(c->getOwnedComment(), config.isDrawLocationComments(c, localFlags), buildAlias(c),
 			  outComments);
 			addTypedefComments(c, config.isDrawTypedefComments(c, localFlags), buildAlias(c), outComments);
+			addStereotypeComments(c, buildAlias(c), outComments);
 		}
 
 		if (config.isDrawPackages(c, localFlags))

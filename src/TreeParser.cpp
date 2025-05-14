@@ -8,10 +8,10 @@
 #include "TreeParser.h"
 #include "UMLConfig.h"
 #include "UtilityFunctions.h"
+#include "CPPStereotypes.h"
 
 #include <Package.h>
 #include <Namespace.h>
-#include <Stereotype.h>
 #include <Interface.h>
 #include <DataType.h>
 #include <Type.h>
@@ -65,6 +65,7 @@
 #include <cassert>
 #include <cstring>
 #include <tuple>
+#include <filesystem>
 
 using namespace log4cxx;
 
@@ -220,19 +221,6 @@ public:
 
 	virtual std::string	stringValue(void)				{ return m_value; }
 };
-
-class StereotypeVirtual : public UML::Packages::Stereotype {};
-// Used for Generalizations and other concepts that are not NamedElements.
-class StereotypeVisibility : public UML::Packages::Stereotype
-{
-public:
-	StereotypeVisibility(UML::CommonStructure::VisibilityKind v) : m_visibility(v)	{}
-
-	virtual UML::CommonStructure::VisibilityKind	getVisibility(void)		{ return m_visibility; }
-private:
-	UML::CommonStructure::VisibilityKind	m_visibility;
-};
-class StereotypeUnion : public UML::Packages::Stereotype {};
 
 TreeParserVisitor::TreeParserVisitor(void)
 {
@@ -454,12 +442,17 @@ void TreeParserVisitor::VisitTextComment(const clang::comments::Comment *C, cons
 
 void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declaration)
 {
+	if (m_commentedFiles.find(m_context->getFullLoc(declaration->getBeginLoc()).getFileID()) != m_commentedFiles.end())
+		return;
+
 	clang::ASTContext &	localContext(declaration->getASTContext());
 
 	if (const std::map<unsigned, clang::RawComment *> * rcl =
 	  localContext.Comments.getCommentsInFile(m_context->getFullLoc(declaration->getBeginLoc()).getFileID()))
 	{
 		UMLConfig	config;
+
+		m_commentedFiles.insert(m_context->getFullLoc(declaration->getBeginLoc()).getFileID());
 
 		for (const std::pair<unsigned, clang::RawComment *> & comment : *rcl)
 		{
@@ -753,7 +746,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 
 	std::shared_ptr<ClassTuple>	classTuple(findClass(fullyQualifiedName));
 
-	LOG4CXX_DEBUG(logger, "Class " << name << " is " << fullyQualifiedName);
+	LOG4CXX_TRACE(logger, "Class " << name << " is " << fullyQualifiedName);
 
 #if (0)	// Full Location Example
 	clang::FullSourceLoc		fullLocation(m_context->getFullLoc(declaration->getBeginLoc()));
@@ -1200,16 +1193,31 @@ void TreeParserVisitor::addFriends(std::shared_ptr<ClassImpl> newClass, clang::C
 			//
 			auto [friendClass, friendClassName]	= getClassFromType(friendType->getType());
 
-			LOG4CXX_TRACE(logger, "\t\tFriend declaration with type " << friendClassName);
+			LOG4CXX_TRACE(logger, __FUNCTION__ << ":  Friend declaration with type " << friendClassName);
 
 			if (friendClass)
-				addDependencyToClass(newClass, friendClass);
+				addDependencyToClass(newClass, friendClass, std::make_shared<StereotypeFriend>());
 			else
-				m_pendingFriends.insert( { friendClassName, newClass } );
+				m_pendingFriends.insert( { friendClassName, { newClass, std::make_shared<StereotypeFriend>() } } );
 		}
 		else if (clang::NamedDecl * friendDecl = frnd->getFriendDecl())
 		{
-			LOG4CXX_TRACE(logger, "\t\tFriend declaration " << friendDecl->getNameAsString());
+#if (0)  // Uncomment this in the future for parsing out function friends, but not now since there isn't a ready way to show this in PlantUML.
+			if (clang::CXXMethodDecl * funcDecl = dyn_cast<clang::CXXMethodDecl>(friendDecl))
+			{
+			}
+			else if (clang::FunctionDecl * funcDecl = dyn_cast<clang::FunctionDecl>(friendDecl))
+			{
+			}
+			else if (clang::FunctionTemplateDecl * funcDecl = dyn_cast<clang::FunctionTemplateDecl>(friendDecl))
+			{
+				// Use addTemplateParameters here.
+				clang::FunctionDecl *	templateDecl(funcDecl->getTemplatedDecl());
+				clang::FunctionDecl *	specialization(funcDecl->findSpecialization());
+			}
+			else
+				LOG4CXX_TRACE(logger, __FUNCTION__ << ":  Unknown friend declaration " << friendDecl->getNameAsString());
+#endif
 		}
 		else if (frnd->getFriendTypeNumTemplateParameterLists() > 0)
 		{
@@ -1221,7 +1229,8 @@ void TreeParserVisitor::addFriends(std::shared_ptr<ClassImpl> newClass, clang::C
 }
 
 void TreeParserVisitor::addDependencyToClass(std::shared_ptr<UML::CommonStructure::Type> containerType,
-  std::shared_ptr<UML::CommonStructure::Type> dependentType)
+  std::shared_ptr<UML::CommonStructure::Type> dependentType,
+  std::shared_ptr<UML::Packages::Stereotype> stereotype)
 {
 	//
 	// Exclude trivial self-dependency.
@@ -1242,6 +1251,9 @@ void TreeParserVisitor::addDependencyToClass(std::shared_ptr<UML::CommonStructur
 	dependency->addClient(containerType);
 	dependency->addSupplier(dependentType);
 
+	if (stereotype)
+		dependency->addStereotype(stereotype);
+
 	if (std::shared_ptr<ClassImpl> c = std::dynamic_pointer_cast<ClassImpl>(containerType))
 		c->addClientDependency(dependency);
 	else if (std::shared_ptr<TypeImpl> c = std::dynamic_pointer_cast<TypeImpl>(containerType))
@@ -1252,10 +1264,13 @@ void TreeParserVisitor::addPendingFriends(std::shared_ptr<ClassTuple> oldFriend)
 {
 	auto	multimapRange(m_pendingFriends.equal_range(std::get<0>(*oldFriend)));
 
-	for (std::multimap<std::string, std::shared_ptr<ClassImpl>>::iterator i=multimapRange.first; i!=multimapRange.second; i++)
+	for (std::multimap<std::string, std::pair<std::shared_ptr<ClassImpl>, std::shared_ptr<UML::Packages::Stereotype>>>::iterator
+	  i=multimapRange.first;
+	  i!=multimapRange.second;
+	  i++)
 	{
-		LOG4CXX_TRACE(logger, "\t\tRestoring " << std::get<0>(*oldFriend) << " as friend to " << i->second->getName());
-		addDependencyToClass(i->second, std::get<2>(*oldFriend));
+		LOG4CXX_TRACE(logger, "\t\tRestoring " << std::get<0>(*oldFriend) << " as friend to " <<i->second.first->getName());
+		addDependencyToClass(i->second.first, std::get<2>(*oldFriend), i->second.second);
 	}
 
 	m_pendingFriends.erase(multimapRange.first, multimapRange.second);
@@ -1269,7 +1284,8 @@ void TreeParserVisitor::addAttributes(std::shared_ptr<ClassImpl> newClass, clang
 	for (clang::FieldDecl * attrDecl : declaration->fields())
 	{
 		attrDecl				= attrDecl->getCanonicalDecl();
-		std::string				name(attrDecl->getNameAsString());
+		std::string				name((attrDecl->isBitField() && attrDecl->isUnnamedBitfield()) ?
+							  "<unnamed>" : attrDecl->getNameAsString());
 		UML::CommonStructure::VisibilityKind	visibility(getVisibilityFromAccessSpecifier(attrDecl->getAccess()));
 		clang::QualType				fieldQualType(attrDecl->getType());
 		auto [fieldType, fullTypeName, cardinality]	= buildType(fieldQualType, newClass);
@@ -1287,10 +1303,20 @@ void TreeParserVisitor::addAttributes(std::shared_ptr<ClassImpl> newClass, clang
 
 		if (attrDecl->isMutable())
 		{
+			attribute->addStereotype(std::make_shared<StereotypeMutable>());
 		}
 
 		if (attrDecl->isBitField())
 		{
+			std::stringstream	expression;
+
+			expression << " : ";
+			buildExpression(newClass, expression, attrDecl->getBitWidth());
+
+			if (std::dynamic_pointer_cast<ClassImpl>(fieldType))
+				assert(false && ("Attempt to make bitfield out of class type " + fullTypeName).c_str());
+			else
+				fieldType->setName(fieldType->getName() + expression.str());
 		}
 
 		attribute->setName(name);
@@ -1301,6 +1327,14 @@ void TreeParserVisitor::addAttributes(std::shared_ptr<ClassImpl> newClass, clang
 		}
 		else
 			attribute->setType(makeSimpleType("<anonymous_type>"));
+
+		if (attrDecl->hasInClassInitializer())
+		{
+			std::stringstream	expression;
+
+			buildExpression(newClass, expression, attrDecl->getInClassInitializer());
+			attribute->setDefaultValue(std::make_shared<StringValueSpecification>(expression.str()));
+		}
 
 		attribute->setVisibility(visibility);
 		attribute->setClassKW(newClass);
@@ -1348,6 +1382,13 @@ void TreeParserVisitor::addOperations(std::shared_ptr<ClassImpl> newClass, clang
 		op->setIsAbstract(isVirtual);
 		op->setUpper
 		  (resultCardinality == "*" ? std::numeric_limits<unsigned>::max() : std::atoi(resultCardinality.c_str()));
+
+		//
+		// Someday if there are more stereotypes than this, modify UMLExporter::addStereotypeComments to
+		// examine all of them and tell them apart and generate a single, more complex comment for all of them.
+		//
+		if (declaration->isImplicit())
+			op->addStereotype(std::make_shared<StereotypeImplicit>());
 
 		buildFunctionBody(newClass, op, methodDecl);
 //		addExpressions(methodDecl (??), std::string());
@@ -1467,7 +1508,10 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		if (pType->isPointerType())
 		{
 			prefix			+= buildQualifierString(baseType) + "*";
-			isMaxCardinality	= true;
+			//
+			// Uncomment this to assume that pointers are pointing to C-style arrays with '*' cardinality.
+			//
+			// isMaxCardinality	= true;
 
 			baseType= pType->castAs<clang::PointerType>()->getPointeeType();
 			pType	= baseType.getTypePtr();
@@ -1476,7 +1520,6 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		else if (pType->isReferenceType())
 		{
 			prefix			+= buildQualifierString(baseType) + "&";
-			isMaxCardinality	= true;
 
 			baseType= pType->castAs<clang::ReferenceType>()->getPointeeType();
 			pType	= baseType.getTypePtr();
@@ -1485,7 +1528,10 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		else if (pType->isMemberPointerType())
 		{
 			prefix			+= buildQualifierString(baseType) + "*";
-			isMaxCardinality	= true;
+			//
+			// Uncomment this to assume that pointers are pointing to C-style arrays with '*' cardinality.
+			//
+			// isMaxCardinality	= true;
 
 			baseType= pType->castAs<clang::MemberPointerType>()->getPointeeType();
 			pType	= baseType.getTypePtr();
@@ -1833,9 +1879,10 @@ void TreeParserVisitor::mergeAliasIntoType(std::shared_ptr<TypedefStringExpressi
 		if (addAlias)
 			type->getNameExpression()->addSubExpression(alias);
 
-		LOG4CXX_ERROR(logger, __FUNCTION__ << ":  " << type->getName() << " (" << (unsigned long long)(std::dynamic_pointer_cast<ClassImpl>(type).get()) <<
+		LOG4CXX_TRACE(logger, __FUNCTION__ << ":  " <<
+		  type->getName() << " (" << (unsigned long long)(std::dynamic_pointer_cast<ClassImpl>(type).get()) <<
 		  ") has " << type->getNameExpression()->getSubExpression().size() << " aliases.");
-		LOG4CXX_ERROR(logger, __FUNCTION__ << "        " << type->getNameExpression()->stringValue());
+		LOG4CXX_TRACE(logger, __FUNCTION__ << "        " << type->getNameExpression()->stringValue());
 	}
 }
 
@@ -2144,7 +2191,7 @@ std::shared_ptr<UML::CommonStructure::Type>
 	newGeneralization->setGeneral(baseTemplateClassifier);
 	newGeneralization->setSpecific(instantiation);
 	newGeneralization->setIsSubstitutable(true);
-	baseTemplateClassifier->addGeneralization(newGeneralization);
+	instantiation->addGeneralization(newGeneralization);
 
 	return instantiation;
 }
@@ -2436,21 +2483,40 @@ bool TreeParserVisitor::appendLocationCommentOnce(std::shared_ptr<UML::CommonStr
   const clang::FullSourceLoc & fullLocation,
   const std::string & label)
 {
-	std::shared_ptr<CommentImpl>	locationComment;
+	std::shared_ptr<CommentImpl>	locationComment(dynamic_pointer_cast<CommentImpl>(getLocationComment(element)));
+	std::string			filepath;
 
-	locationComment	= dynamic_pointer_cast<CommentImpl>(getLocationComment(element));
+#if (0)
+//
+// Something like this _should_ just block non-complete definitions from being included in the locations, but
+// it causes unlikely side-effects in the type definitions perhaps related to the way that the return value is
+// used by VisitCXXRecordDecl.
+//
+	if (UMLConfig().isFullDefinitionLocation() && label.empty()) // i.e., if only including full definition and this is not...
+		return !locationComment; // i.e., return true if we have not previously encountered this element's definition.
+#endif
+
+	if (fullLocation.getFileEntry())
+	{
+		if (UMLConfig().isCanonicalLocations())
+			filepath = std::filesystem::canonical(fullLocation.getFileEntry()->getName().str()).string();
+		else if (UMLConfig().isFileOnlyLocations())
+			filepath = std::filesystem::path(fullLocation.getFileEntry()->getName().str()).filename().string();
+		else
+			filepath = fullLocation.getFileEntry()->getName().str();
+	}
+	else
+		filepath	= "<unspecified>";
 
 	if (locationComment)
 	{
 		std::stringstream		ss;
 		std::stringstream		newComment;
 
-		newComment <<
-//		  ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
-//		    fullLocation.getFileEntry()->getDir()->getName() : "<unspecified>").str() << "/" <<
-		  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName() : "<unspecified>").str() << ":" <<
-		  fullLocation.getSpellingLineNumber() << ":" <<
-		  fullLocation.getSpellingColumnNumber();
+		newComment << filepath;
+
+		if (!UMLConfig().isOmitLocationLine())
+			newComment << ":" << fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber();
 
 		if (locationComment->getBody().contains(newComment.str()))
 			return false;
@@ -2465,12 +2531,10 @@ bool TreeParserVisitor::appendLocationCommentOnce(std::shared_ptr<UML::CommonStr
 
 		std::stringstream		ss;
 
-		ss << COMMENT_START << "\n  " <<
-//		  ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
-//		    fullLocation.getFileEntry()->getDir()->getName() : "<unspecified>").str() << "/" <<
-		  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName() : "<unspecified>").str() << ":" <<
-		  fullLocation.getSpellingLineNumber() << ":" <<
-		  fullLocation.getSpellingColumnNumber() << label;
+		ss << COMMENT_START << "\n  " << filepath;
+
+		if (!UMLConfig().isOmitLocationLine())
+			ss << ":" << fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber() << label;
 
 		locationComment->setBody(ss.str());
 		element->addOwnedComment(locationComment);

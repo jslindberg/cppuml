@@ -92,9 +92,14 @@ std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedEl
 			}
 	}
 
-	cache[element.get()]	= stream.str();
+	std::string &	modString(cache[element.get()]);
 
-	return stream.str();
+	modString.reserve(stream.str().size() + 1);
+
+	for (std::string::value_type c : stream.str())
+		modString += ((std::isalnum(c) || c == '_') ? c : '_');
+
+	return modString;
 }
 
 std::string buildEnclosingPackagesRecursion(std::stringstream & stream,

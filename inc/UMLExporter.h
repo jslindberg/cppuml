@@ -42,6 +42,10 @@ namespace UML
 		class MessageOccurrenceSpecification;
 		class Message;
 	}
+	namespace Packages
+	{
+		class Stereotype;
+	}
 }
 
 class UMLConfig;
@@ -99,6 +103,7 @@ protected:
 
 	virtual void			generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 					  bool isConcrete,
+					  GenVisFlags genVisFlag,
 					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
 					  std::stringstream & outClasses,
 					  std::stringstream & outGeneralizations,
@@ -111,13 +116,21 @@ protected:
 					  std::stringstream & outGeneralizations,
 					  std::set<std::string> & writtenGeneralizations) const;
 
+	virtual std::string		makeAssociationStereotypeString
+					  (const std::shared_ptr<const UML::CommonStructure::Element> assoc,
+					  GenVisFlags genVisFlag = GenVisFlags::ALL) const;
+
+	virtual std::string		getStereotypeString(const std::shared_ptr<UML::Packages::Stereotype> st,
+					  GenVisFlags genVisFlag = GenVisFlags::ALL) const;
+
 	virtual void			addAssociation(std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
 					  std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
 					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
 					  std::stringstream & outClasses,
 					  std::stringstream & outAssociations,
 					  const std::string & associationString,
-					  std::set<std::string> & writtenAssociations) const;
+					  std::set<std::string> & writtenAssociations,
+					  const std::string & stereotypes = "") const;
 
 	virtual void			addClassComments
 					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
@@ -127,6 +140,10 @@ protected:
 
 	virtual void			addTypedefComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
 					  bool drawTypedefComments,
+					  const std::string & commentOwner,
+					  std::stringstream & outComments) const;
+
+	virtual void			addStereotypeComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
 					  const std::string & commentOwner,
 					  std::stringstream & outComments) const;
 
@@ -165,7 +182,6 @@ protected:
 					  bool includeClass,
 					  bool fullyQualifyClass,
 					  bool includeTemplates,
-					  bool useTemplateBinding,
 					  bool includeParameters,
 					  bool includeParameterNames,
 					  bool fullyQualifyParameterTypes,

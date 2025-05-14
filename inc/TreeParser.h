@@ -106,11 +106,13 @@ private:
 	  std::shared_ptr<UML::Interactions::Interaction>>						DummyEndpointTuple;
 	std::vector<std::shared_ptr<DummyEndpointTuple>>						m_dummyEndpoints;
 
-	std::multimap<std::string, std::shared_ptr<ClassImpl>>						m_pendingFriends;
+	std::multimap<std::string,
+	  std::pair<std::shared_ptr<ClassImpl>, std::shared_ptr<UML::Packages::Stereotype>>>		m_pendingFriends;
 
 	clang::ASTContext *										m_context;
 	clang::Preprocessor *										m_preprocessor;
 
+	std::set<clang::FileID>										m_commentedFiles;
 	std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string>		m_comments;
 
 	std::vector<std::tuple<std::string /* fully qualified name */, std::shared_ptr<GeneralizationImpl>>>
@@ -185,7 +187,8 @@ protected:
 
 	virtual void						addDependencyToClass
 								  (std::shared_ptr<UML::CommonStructure::Type> containerType,
-								  std::shared_ptr<UML::CommonStructure::Type> dependentType);
+								  std::shared_ptr<UML::CommonStructure::Type> dependentType,
+								  std::shared_ptr<UML::Packages::Stereotype> stereotype = nullptr);
 
 	virtual void						addAttributes
 								  (std::shared_ptr<ClassImpl> newClass,
