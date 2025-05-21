@@ -126,12 +126,6 @@ public:
 	bool							VisitNamespaceDecl(clang::NamespaceDecl * declaration);
 	bool							VisitCXXRecordDecl(clang::CXXRecordDecl * declaration);
 	virtual void						extractConfigurationFromComments(clang::Decl* declaration);
-#if (0)	// Maybe this will work in clang 19?
-	void							Visit(const clang::comments::Comment *C,
-								  const clang::comments::FullComment *FC);
-	void							VisitTextComment(const clang::comments::Comment *C,
-								  const clang::comments::FullComment *FC);
-#endif
 
 	virtual void						listNamespaces(void) const;
 
@@ -153,9 +147,6 @@ protected:
 	  getLocationComment(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
 	virtual bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
 	  const clang::FullSourceLoc & fullLocation, const std::string & label);
-#if (0)	// See the comment at the definition of TreeParserVisitor::declIsDefedOut.
-	virtual bool						declIsDefedOut(const clang::Decl * decl) const;
-#endif
 
 	virtual void						listNamespaces
 								  (std::shared_ptr<const UML::CommonStructure::Namespace> package,
@@ -1198,20 +1189,6 @@ extern TreeParserVisitor *	getGlobalVisitor(void);
 class TreeParserAction : public clang::ASTFrontendAction
 {
 public:
-#if (0) // See the comment at the definition of TreeParserVisitor::declIsDefedOut.
-	bool BeginSourceFileAction(clang::CompilerInstance & compiler)
-	{
-		clang::Preprocessor &	pp(compiler.getPreprocessor());
-
-		compiler.getPreprocessorOpts().DetailedRecord	= true;
-
-		if (!pp.getPreprocessingRecord())
-			pp.createPreprocessingRecord();
-
-		return true;
-	}
-#endif
-
 	virtual std::unique_ptr<clang::ASTConsumer> CreateASTConsumer(clang::CompilerInstance & compiler, llvm::StringRef inFile)
 	{
 		assert(getGlobalVisitor() && "No TreeParserVisitor provided to TreeParserAction.");

@@ -373,53 +373,6 @@ std::shared_ptr<UML::CommonStructure::Comment>
 	return std::shared_ptr<UML::CommonStructure::Comment>();
 }
 
-#if (0)
-//
-// Can't seem to get this to run with valud PreprocessingRecord values.  They are always null
-// despite the initialization in TreeParserAction::BeginSourceFileAction and the use of -frecord-preprocessing
-// or -gen-cdb-fragment-path=<filename>.  Clang 14 doesn't recognize either argument.  Maybe it will work in clang 19.
-// If it does work then remove the work around that checks for the location already written into the location comment.
-//
-bool TreeParserVisitor::declIsDefedOut(const clang::Decl * decl) const
-{
-#if (0)	// Revert to this simpler form in clang 19 and remove the preprocessor variable initialization in TreeParserConsumer.
-	clang::SourceManager &			sm(m_context->getSourceManager());
-	const clang::PreprocessorOptions &	ppOpts(m_context->getLangOpts().PPOpts);
-	clang::SourceLocation			location(decl->getLocation());
-
-	if (location.isInvalid())
-		return false;
-
-	clang::FileID	fid(sm.getFileID(location));
-
-	for (const clang::SourceRange & range : ppOpts.SkippedRanges(fid))
-		if (sm.isBeforeInTranslationUnit(range.getBegin(), location) &&
-		  sm.isBeforeInTranslationUnit(location, range.getEnd()))
-			return true;
-
-	return false;
-#else
-	clang::SourceManager &			sm(m_context->getSourceManager());
-	clang::SourceLocation			location(decl->getLocation());
-
-	if (location.isInvalid())
-		return false;
-
-	clang::PreprocessingRecord *		record(m_preprocessor->getPreprocessingRecord());
-
-	if (!record)
-		return false;
-
-	for (const clang::SourceRange & range : record->getSkippedRanges())
-		if (sm.isBeforeInTranslationUnit(range.getBegin(), location) &&
-		  sm.isBeforeInTranslationUnit(location, range.getEnd()))
-			return true;
-
-	return false;
-#endif
-}
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Utilities
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -427,18 +380,6 @@ bool TreeParserVisitor::declIsDefedOut(const clang::Decl * decl) const
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Comment Parsing
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-#if (0) // Maybe this will work in clang 19?
-void TreeParserVisitor::Visit(const clang::comments::Comment *C, const clang::comments::FullComment *FC)
-{
-	LOG4CXX_ERROR(logger, "Visit");
-}
-
-void TreeParserVisitor::VisitTextComment(const clang::comments::Comment *C, const clang::comments::FullComment *FC)
-{
-	LOG4CXX_ERROR(logger, "VisitTextComment");
-}
-#endif
 
 void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declaration)
 {
@@ -471,7 +412,9 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 				  // ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
 				  //   fullLocation.getFileEntry()->getDir()->getName().str() : "<unspecified>") << "/" <<
 				  // This is the relative directory with the filename.
-				  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName().str() : "<unspecified>") <<
+				  (fullLocation.getFileEntryRef() ?
+				    fullLocation.getFileEntryRef()->getName().str() :
+				    "<unspecified>") <<
 				  ":" <<
 				  // This pair of values appears to be the same in all examples I've encountered...
 				  // fullLocation.getSpellingLineNumber() << ":" <<
@@ -484,14 +427,14 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 				  "):  " << rc->getRawText(localContext.getSourceManager()).str());
 
 				recordComment
-				  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName().str() : "<unspecified>",
+				  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
 				  fullLocation.getLineNumber(),
 				  fullLocation.getColumnNumber(),
 				  endLocation.getLineNumber(),
 				  endLocation.getColumnNumber(),
 				  rc->getRawText(localContext.getSourceManager()).str());
 				config.extractLocalFlags
-				  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName().str() : "<unspecified>",
+				  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
 				  fullLocation.getLineNumber(),
 				  fullLocation.getColumnNumber(),
 				  endLocation.getLineNumber(),
@@ -584,11 +527,6 @@ void TreeParserVisitor::recordComment(const std::string & filename,
 
 bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 {
-#if (0)
-	if (declIsDefedOut(declaration))
-		return true;
-#endif
-
 	std::string	name(declaration->getNameAsString());
 	std::string	fullyQualifiedName(declaration->getQualifiedNameAsString());
 
@@ -722,11 +660,6 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 
 bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 {
-#if (0)
-	if (declIsDefedOut(declaration))
-		return true;
-#endif
-
 	extractConfigurationFromComments(declaration);
 
 	std::string	name(declaration->getNameAsString());
@@ -1357,7 +1290,7 @@ void TreeParserVisitor::addOperations(std::shared_ptr<ClassImpl> newClass, clang
 		bool	isInstance(methodDecl->isInstance());
 		bool	isConst(methodDecl->isConst());
 		bool	isVolatile(methodDecl->isVolatile());
-		bool	isVirtual(methodDecl->isPure());	// isPureVirtual in clang 19
+		bool	isVirtual(methodDecl->isPureVirtual());
 		bool	isDefined(methodDecl->isDefined());
 
 		methodDecl	= methodDecl->getCanonicalDecl();
@@ -1602,6 +1535,12 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 				isFirstArg	= false;
 			}
+		}
+		else if (baseType->getTypeClass() == clang::Type::Elaborated)
+		{
+			const clang::ElaboratedType *	elaboratedType(baseType->castAs<clang::ElaboratedType>());
+
+			return buildType(elaboratedType->getNamedType(), containerType);
 		}
 		else if (baseType->getTypeClass() != clang::Type::FunctionNoProto)
 		{
@@ -2074,33 +2013,11 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 	}
 	case clang::TemplateName::QualifiedTemplate:
 	{
-#if (0) // Do this in clang 19
 		const clang::QualifiedTemplateName *	qualifiedTemplate(templateName.getAsQualifiedTemplateName());
 
 		LOG4CXX_TRACE(logger, "\t\t\t\tOverloaded template name");
 
 		return getTemplateFromName(qualifiedTemplate->getUnderlyingTemplate());
-#else
-		const clang::QualifiedTemplateName *	qualifiedTemplate(templateName.getAsQualifiedTemplateName());
-		const clang::TemplateDecl *	templateDecl(qualifiedTemplate->getTemplateDecl());
-		const clang::ClassTemplateDecl *templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
-		const clang::CXXRecordDecl *	templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
-		const std::string		fullyQualifiedName(templateClass->getQualifiedNameAsString());
-		std::shared_ptr<ClassTuple>	rootClass(findClass(fullyQualifiedName));
-
-		//
-		// If we've found a template instantiation with this name get the reference to the bound template instead.
-		//
-		if (std::get<2>(*rootClass) &&
-		  !std::get<2>(*rootClass)->getTemplateBinding().empty() &&
-		  std::dynamic_pointer_cast<ClassImpl>(std::get<2>(*rootClass)->getTemplateBinding()[0]->getBoundElement()))
-			std::get<2>(*rootClass)	=
-			  std::dynamic_pointer_cast<ClassImpl>(std::get<2>(*rootClass)->getTemplateBinding()[0]->getBoundElement());
-
-		LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
-
-		return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
-#endif
 	}
 	case clang::TemplateName::OverloadedTemplate:
 	case clang::TemplateName::AssumedTemplate:
@@ -2113,7 +2030,6 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 		LOG4CXX_TRACE(logger, "\t\t\t\tOther template name");
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
-#if (0) // Do this in clang 19
 	case clang::TemplateName::UsingTemplate:
 		const clang::UsingShadowDecl *	usingDecl(templateName.getAsUsingShadowDecl()->getCanonicalDecl());
 		const clang::TemplateDecl *	templateDecl(dynamic_cast<clang::TemplateDecl *>(usingDecl->getTargetDecl()));
@@ -2124,18 +2040,17 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 			  templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 			const clang::CXXRecordDecl *
 			 templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
-			const std::string		fullyQualifiedName(templateClass->getQualifiednameAsString());
+			const std::string		fullyQualifiedName(templateClass->getQualifiedNameAsString());
 			std::shared_ptr<ClassTuple>	rootClass(findClass(fullyQualifiedName));
 
 			LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
 
-			return std::make_tuple(rootClass, fullyQualifiedName);
+			return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
 		}
 
 		LOG4CXX_TRACE(logger, "\t\t\t\tIncomplete using template name");
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
-#endif
 	}
 }
 
@@ -2243,8 +2158,17 @@ void TreeParserVisitor::unpackTemplateArguments(std::shared_ptr<UML::CommonStruc
 			std::tie(parameterType, parameterName)	= getTemplateFromName(arg.getAsTemplate());
 			break;
 		case clang::TemplateArgument::Expression:
-			parameterName	= "TBD_Expression";
+		case clang::TemplateArgument::StructuralValue:
+		{
+			std::stringstream	paramStream;
+
+			(void )buildExpression(std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(baseTemplate),
+			  paramStream,
+			  arg.getAsExpr());
+
+			parameterName	= paramStream.str();
 			break;
+		}
 		case clang::TemplateArgument::Declaration:
 			LOG4CXX_ERROR(logger, "A " << __FUNCTION__);
 			break;
@@ -2254,14 +2178,12 @@ void TreeParserVisitor::unpackTemplateArguments(std::shared_ptr<UML::CommonStruc
 		case clang::TemplateArgument::Integral:
 			parameterName = "TBD_Integer";
 			break;
-#if (0) // Do this in clang 19
-		case clang::TemplateArgument::StructuralValue:
-#endif
 		case clang::TemplateArgument::TemplateExpansion:
 			LOG4CXX_ERROR(logger, "D " << __FUNCTION__);
 			break;
 		case clang::TemplateArgument::Pack:
 			LOG4CXX_ERROR(logger, "E " << __FUNCTION__);
+			break;
 		}
 
 		binding->addParameterSubstitution(parameter);
@@ -2356,7 +2278,6 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 		dt->setTemplateParameter(parameter->getFormal());
 		parameter->setOwnedActual(dt);
 	}
-#if (0) // Do this in clang 19
 	case clang::TemplateArgument::StructuralValue:
 	{
 		auto [returnUMLType, returnTypeName, returnCardinality] =
@@ -2366,7 +2287,6 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 		parameter->setOwnedActual(returnUMLType);
 		break;
 	}
-#endif
 	case clang::TemplateArgument::Template:
 	{
 		std::shared_ptr<TypeImpl>	nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("TBDTemplateTemplateArgument")));
@@ -2496,14 +2416,14 @@ bool TreeParserVisitor::appendLocationCommentOnce(std::shared_ptr<UML::CommonStr
 		return !locationComment; // i.e., return true if we have not previously encountered this element's definition.
 #endif
 
-	if (fullLocation.getFileEntry())
+	if (fullLocation.getFileEntryRef())
 	{
 		if (UMLConfig().isCanonicalLocations())
-			filepath = std::filesystem::canonical(fullLocation.getFileEntry()->getName().str()).string();
+			filepath = std::filesystem::canonical(fullLocation.getFileEntryRef()->getName().str()).string();
 		else if (UMLConfig().isFileOnlyLocations())
-			filepath = std::filesystem::path(fullLocation.getFileEntry()->getName().str()).filename().string();
+			filepath = std::filesystem::path(fullLocation.getFileEntryRef()->getName().str()).filename().string();
 		else
-			filepath = fullLocation.getFileEntry()->getName().str();
+			filepath = fullLocation.getFileEntryRef()->getName().str();
 	}
 	else
 		filepath	= "<unspecified>";
@@ -2547,8 +2467,8 @@ bool TreeParserVisitor::appendLocationCommentOnce(std::shared_ptr<UML::CommonStr
 void TreeParserVisitor::addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element,
   const clang::FullSourceLoc & fullLocation)
 {
-	std::string		filename(fullLocation.getFileEntry() ?
-				  fullLocation.getFileEntry()->getName().str() :
+	std::string		filename(fullLocation.getFileEntryRef() ?
+				  fullLocation.getFileEntryRef()->getName().str() :
 				  "<unspecified>");
 	unsigned		lineNumber(fullLocation.getLineNumber());
 	std::stringstream	headerComment;
@@ -4923,7 +4843,7 @@ void TreeParserVisitor::buildCoroutineBodyStmt(std::shared_ptr<UML::StructuredCl
 	buildExpression(owningClass, function, fragment, coroutineBodyStatement->getDeallocate());
 	buildStatement(owningClass, function, fragment, coroutineBodyStatement->getResultDecl());
 	buildExpression(owningClass, function, fragment, coroutineBodyStatement->getReturnValueInit());
-	// buildExpression(owningClass, function, fragment, coroutineBodyStatement->getReturnValue());	// Restore this in clang 19?
+	buildExpression(owningClass, function, fragment, coroutineBodyStatement->getReturnValue());
 	buildStatement(owningClass, function, fragment, coroutineBodyStatement->getReturnStmt());
 	buildStatement(owningClass, function, fragment, coroutineBodyStatement->getReturnStmtOnAllocFailure());
 
@@ -5484,16 +5404,14 @@ std::string TreeParserVisitor::getConstructorName(const clang::FunctionDecl * co
 		// constructor->getTemplateSpecializationArgs()
 		break;
 	case clang::FunctionDecl::TK_DependentFunctionTemplateSpecialization:
-//			for (const clang::FunctionTemplateDecl * decl :
-//			  constructor->getDependentSpecializationInfo()->getCandidates())
-		for (unsigned i = 0;
-		  i < constructor->getDependentSpecializationInfo()->getNumTemplates();
-		  i++)
+		for (const clang::FunctionTemplateDecl * decl : constructor->getDependentSpecializationInfo()->getCandidates())
 		{
-			functionName	= constructor->getDependentSpecializationInfo()->getTemplate(i)->getNameAsString();
+			functionName	= decl->getNameAsString();
 			break;
 		}
-		LOG4CXX_ERROR(logger, __FUNCTION__ << ":  5 ");
+		break;
+	case clang::FunctionDecl::TK_DependentNonTemplate:
+		functionName	= constructor->getNameAsString();
 		break;
 	}
 
@@ -5599,7 +5517,12 @@ std::stringstream & TreeParserVisitor::buildCXXTypeidExpr(std::shared_ptr<UML::S
 	if (!cxxTypeidExpr->isTypeOperand())
 		buildExpression(owningClass, sstream, cxxTypeidExpr->getExprOperand());
 	else
-		sstream << "Extract Type from CXXTypeidExpr";
+	{
+		auto [operandType, operandTypeName, operandCardinality]	=
+		  buildType(cxxTypeidExpr->getTypeOperand(*m_context), owningClass);
+
+		sstream << operandTypeName;
+	}
 
 	sstream << ")";
 
@@ -6186,9 +6109,8 @@ void TreeParserVisitor::buildCoroutineSuspendExpr(std::shared_ptr<UML::Structure
 		buildExpression(owningClass, function, fragment, coroutineSuspendExpr->getSuspendExpr());
 	if (coroutineSuspendExpr->getResumeExpr())
 		buildExpression(owningClass, function, fragment, coroutineSuspendExpr->getResumeExpr());
-// Restore with clang 19
-//	if (coroutineSuspendExpr->getOperand())
-//		buildExpression(owningClass, function, fragment, coroutineSuspendExpr->getOperand());
+	if (coroutineSuspendExpr->getOperand())
+		buildExpression(owningClass, function, fragment, coroutineSuspendExpr->getOperand());
 }
 
 std::stringstream & TreeParserVisitor::buildCoroutineSuspendExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -6203,9 +6125,8 @@ std::stringstream & TreeParserVisitor::buildCoroutineSuspendExpr(std::shared_ptr
 		buildExpression(owningClass, sstream, coroutineSuspendExpr->getSuspendExpr());
 	if (coroutineSuspendExpr->getResumeExpr())
 		buildExpression(owningClass, sstream, coroutineSuspendExpr->getResumeExpr());
-// Restore with clang 19
-//	if (coroutineSuspendExpr->getOperand())
-//		buildExpression(owningClass, sstream, coroutineSuspendExpr->getOperand());
+	if (coroutineSuspendExpr->getOperand())
+		buildExpression(owningClass, sstream, coroutineSuspendExpr->getOperand());
 
 	return sstream;
 }
@@ -6332,23 +6253,23 @@ std::stringstream & TreeParserVisitor::buildCharacterLiteral(std::shared_ptr<UML
 {
 	switch (characterLiteral->getKind())
 	{
-	case clang::CharacterLiteral::Ascii:
+	case clang::CharacterLiteralKind::Ascii:
 		if (std::isprint(char(characterLiteral->getValue())))
 			sstream << char(characterLiteral->getValue());
 		else
 			sstream << characterLiteral->getValue();
 		break;
-	case clang::CharacterLiteral::Wide:
+	case clang::CharacterLiteralKind::Wide:
 		if (std::iswprint(wchar_t(characterLiteral->getValue())))
 			sstream << "&#x" << std::hex << uint16_t(characterLiteral->getValue());
 		else
 			sstream << characterLiteral->getValue();
 		break;
-	case clang::CharacterLiteral::UTF8:
+	case clang::CharacterLiteralKind::UTF8:
 		sstream << "&#x" << std::hex << uint8_t(characterLiteral->getValue());
-	case clang::CharacterLiteral::UTF16:
+	case clang::CharacterLiteralKind::UTF16:
 		sstream << "&#x" << std::hex << uint16_t(characterLiteral->getValue());
-	case clang::CharacterLiteral::UTF32:
+	case clang::CharacterLiteralKind::UTF32:
 		sstream << "&#x" << std::hex << uint32_t(characterLiteral->getValue());
 	}
 
@@ -6556,7 +6477,12 @@ std::stringstream & TreeParserVisitor::buildUnaryExprOrTypeTraitExpr(std::shared
 	if (!unaryExprOrTypeTraitExpr->isArgumentType())
 		buildExpression(owningClass, sstream, unaryExprOrTypeTraitExpr->getArgumentExpr());
 	else
-		sstream << "Extract Type from UnaryExprOrTypeTraitExpr";
+	{
+		auto [argumentType, argumentTypeName, argumentCardinality]	=
+		  buildType(unaryExprOrTypeTraitExpr->getArgumentType(), owningClass);
+
+		sstream << argumentTypeName;
+	}
 
 	sstream << ")";
 
@@ -6638,13 +6564,24 @@ void TreeParserVisitor::buildCallExpr(std::shared_ptr<UML::StructuredClassifiers
 				classTuple	= findDummyClass(methodDecl->getParent(),
 				  methodDecl->getParent()->getQualifiedNameAsString());
 			else
-				classTuple	= findDummyClass(nullptr, "<operator overload>");
+				classTuple	= findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
 		}
 		else
-			classTuple	= findDummyClass(nullptr, "<operator overload>");
+			classTuple	= findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
+	}
+	else if (const clang::UserDefinedLiteral * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
+	{
+		classTuple	= findDummyClass(nullptr, UTILITY_CLASS_LABEL);
+
+		if (udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Raw ||
+		  udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Template)
+		{
+		}
+		else
+			buildExpression(owningClass, function, fragment, udLiteral->getCookedLiteral());
 	}
 	else // free function
-		classTuple	= findDummyClass(nullptr, "<utility function>");
+		classTuple	= findDummyClass(nullptr, UTILITY_CLASS_LABEL);
 
 	std::shared_ptr<UML::Interactions::Interaction>	dummyClass(std::get<1>(*classTuple));
 	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(dummyClass->getLifeline()[0]);
@@ -6689,6 +6626,28 @@ void TreeParserVisitor::buildCallExpr(std::shared_ptr<UML::StructuredClassifiers
 			dummyClass->addOwnedOperation(op);
 		}
 	}
+	else if (const clang::UserDefinedLiteral * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
+	{
+		functionName	= udLiteral->getUDSuffix()->getName();
+
+		if (udLiteral->getDirectCallee())
+		{
+			auto [resultType, resultTypeName, resultCardinality]	=
+			  buildType(udLiteral->getDirectCallee()->getReturnType(), dummyClass);
+
+			op		= buildOperation(functionName, resultType, dummyClass, udLiteral->getDirectCallee());
+		}
+		else
+		{
+			if (udLiteral->getCallee())
+				buildExpression(owningClass, function, fragment, udLiteral->getCallee());
+
+			op		= std::make_shared<OperationImpl>();
+			op->setName(functionName);
+			op->setClassKW(dummyClass);
+			dummyClass->addOwnedOperation(op);
+		}
+	}
 	else
 	{
 		functionName	= "<unnamed function>";
@@ -6720,6 +6679,8 @@ std::stringstream & TreeParserVisitor::buildCallExpr(std::shared_ptr<UML::Struct
 		isInfixBinaryOp	= operatorExpr->isInfixBinaryOp();
 		functionName	= getOverloadedOperatorString(operatorExpr->getOperator());
 	}
+	else if (const clang::UserDefinedLiteral * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
+		functionName	= udLiteral->getUDSuffix()->getName();
 	else
 		functionName	= "<unnamed function>";
 
@@ -6737,10 +6698,25 @@ std::stringstream & TreeParserVisitor::buildCallExpr(std::shared_ptr<UML::Struct
 
 		buildExpression(owningClass, sstream, callExpr->getArg(0));
 	}
+	else if (const clang::UserDefinedLiteral * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
+	{
+		if (udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Raw ||
+		  udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Template)
+			sstream << functionName << " ";
+		else
+			buildExpression(owningClass, sstream, udLiteral->getCookedLiteral());
+	}
 	else
 	{
-		if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
-			sstream << memberExpr->getMethodDecl()->getQualifiedNameAsString() << "::";
+		if (UMLConfig().isQualifyExprCallees())
+			if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
+			{
+				auto dummyClass(std::make_shared<ClassImpl>());
+				auto [calleeType, calleeTypeName, calleeCardinality]	=
+				  buildType(memberExpr->getObjectType(), dummyClass);
+
+				sstream << calleeTypeName << "::";
+			}
 
 		sstream << functionName << "(";
 
@@ -6776,7 +6752,54 @@ std::stringstream & TreeParserVisitor::buildMemberExpr(std::shared_ptr<UML::Stru
 {
 	buildExpression(owningClass, sstream, memberExpr->getBase());
 
-	sstream << "->" << memberExpr->getMemberDecl()->getNameAsString();
+	std::string	memberQualifier;
+
+	if (memberExpr->hasQualifier())
+	{
+		clang::NestedNameSpecifier *	qualifier(memberExpr->getQualifier());
+
+		switch(qualifier->getKind())
+		{
+		case clang::NestedNameSpecifier::Identifier:
+			memberQualifier	= qualifier->getAsIdentifier()->getName();
+			memberQualifier	+= "::";
+			break;
+		case clang::NestedNameSpecifier::Namespace:
+			memberQualifier	= qualifier->getAsNamespace()->getQualifiedNameAsString();
+			memberQualifier	+= "::";
+			break;
+		case clang::NestedNameSpecifier::NamespaceAlias:
+			memberQualifier	= qualifier->getAsNamespaceAlias()->getQualifiedNameAsString() + "::";
+			break;
+		case clang::NestedNameSpecifier::TypeSpec:
+		case clang::NestedNameSpecifier::TypeSpecWithTemplate:
+		{
+			std::shared_ptr<clang::QualType>
+			  tempQualType(std::make_shared<clang::QualType>(qualifier->getAsType(), 0));
+			auto dummyClass(std::make_shared<ClassImpl>());
+			auto [nestedType, memberQualifier, nestedCardinality]	= buildType(*tempQualType, dummyClass);
+
+			memberQualifier	+= "::";
+			break;
+		}
+		case clang::NestedNameSpecifier::Global:
+		case clang::NestedNameSpecifier::Super:
+			break;
+		}
+	}
+
+	std::string	deref;
+
+	if (memberExpr->getBase()->getType()->isPointerType())
+		deref	= "->";
+	else if (memberExpr->getBase()->getType()->isReferenceType())
+		deref	= ".";
+	else if (memberExpr->getBase()->getType()->isMemberPointerType())
+		deref	= "->";
+	else
+		deref	= ".";
+
+	sstream << deref << memberQualifier << memberExpr->getMemberDecl()->getNameAsString();
 
 	return sstream;
 }
@@ -6814,7 +6837,10 @@ std::stringstream & TreeParserVisitor::buildCastExpr(std::shared_ptr<UML::Struct
   std::stringstream & sstream,
   const clang::CastExpr * castExpr)
 {
-	sstream << "cast(";
+	auto					dummyClass(std::make_shared<ClassImpl>());
+	auto [castType, castTypeName, castCardinality]	= buildType(castExpr->getType(), dummyClass);
+
+	sstream << "(" << castTypeName << ")(";
 
 	buildExpression(owningClass, sstream, castExpr->getSubExpr());
 
@@ -7172,7 +7198,34 @@ void TreeParserVisitor::buildArrayInitLoopExpr(std::shared_ptr<UML::StructuredCl
   const clang::ArrayInitLoopExpr * arrayInitLoopExpr)
 {
 	buildExpression(owningClass, function, fragment, arrayInitLoopExpr->getCommonExpr());
-	buildExpression(owningClass, function, fragment, arrayInitLoopExpr->getSubExpr());
+
+	std::shared_ptr<InteractionImpl>			interaction(new InteractionImpl);
+	std::shared_ptr<UML::Interactions::CombinedFragment>	cf(new UML::Interactions::CombinedFragment);
+
+	cf->setInteractionOperator(UML::Interactions::LOOP);
+
+	appendFragment(fragment, interaction, cf);
+
+	llvm::SmallVector<char>				llvmString(1 + arrayInitLoopExpr->getArraySize().getBitWidth() *3 / 10);
+
+	arrayInitLoopExpr->getArraySize().toStringUnsigned(llvmString);
+
+	std::string							cString(llvmString.begin(), llvmString.end());
+	std::shared_ptr<UML::Interactions::InteractionConstraint>	caseConstraint(new UML::Interactions::InteractionConstraint);
+	std::shared_ptr<StringValueSpecification>			caseValue(new StringValueSpecification(cString));
+
+	caseConstraint->setSpecification(caseValue);
+
+	std::shared_ptr<UML::Interactions::InteractionOperand>		operand(new UML::Interactions::InteractionOperand);
+	std::shared_ptr<InteractionImpl>				interactionBody(new InteractionImpl);
+
+	initializeOperand(cf, operand, interaction, interactionBody, fragment);
+	initializeInteraction(interactionBody, interaction->getLifeline()[0]);
+
+	caseConstraint->addConstrainedElement(operand);
+	operand->setGuard(caseConstraint);
+
+	buildExpression(owningClass, function, interactionBody, arrayInitLoopExpr->getSubExpr());
 }
 
 std::stringstream & TreeParserVisitor::buildArrayInitLoopExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,

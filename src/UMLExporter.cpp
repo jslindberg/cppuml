@@ -197,7 +197,8 @@ void UMLExporter::writeUML(const UMLConfig & config,
 
 const std::string & UMLExporter::openDiagram(void) const
 {
-	static const std::string	beginning("@startuml\n");
+	static const std::string	beginning
+	  ("@startuml\n" + (UMLConfig().getScale() < 1.0 ? ("\nscale " + std::to_string(UMLConfig().getScale()) + "\n\n") : ""));
 
 	return beginning;
 }
@@ -290,7 +291,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		}
 
 		std::tie(attributes, attrTypes)	= createAttributeList(c, config.isWriteComplexTypes(c, localFlags), indent + "\t");
-		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t");
+		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t", localFlags);
 
 		outClasses << attributes <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<
@@ -411,7 +412,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 	  "\n' ---- Associations ==============================\n" <<
 	  outAssociations.str() <<
 	  "\n' ---- Dependencies ==============================\n" <<
-	  outDependencies.str() <<
+	  (config.isHideDependencies() ? "" : outDependencies.str()) <<
 	  "\n' ---- Nested Classifiers ========================\n" <<
 	  outNestedClassifiers.str() <<
 	  "\n' ---- Comments ==================================\n" <<
@@ -625,7 +626,7 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
   std::stringstream & outClasses,
   std::stringstream & outAssociations,
-  const std::string & associationString,
+  const std::string & arrowType,
   std::set<std::string> & writtenAssociations,
   const std::string & stereotypes) const
 {
@@ -634,7 +635,7 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
 	std::string	writtenTest(fromAlias + " " + alias);
 
 	if (stereotypes.empty() &&
-	  ((fromAlias == alias && associationString == dependencyString) || !writtenAssociations.insert(writtenTest).second))
+	  ((fromAlias == alias && arrowType == dependencyString) || !writtenAssociations.insert(writtenTest).second))
 		return;
 
 	if (drawnClasses.insert(toClass).second)
@@ -667,7 +668,8 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
 		}
 	}
 
-	outAssociations << fromAlias << associationString << alias << (stereotypes.empty() ? "" : " : ") << stereotypes << "\n";
+	outAssociations << fromAlias << arrowType << cardinality << alias <<
+	  (stereotypes.empty() ? "" : " : ") << stereotypes << "\n";
 }
 
 void UMLExporter::addClassComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
@@ -754,6 +756,14 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 // Add association/attribute/both flag.  If association and !isBasicType then return from here with empty values.
 // Create association function similar to this that does the opposite.
 
+	//
+	// Note:  These multiplicity values cannot be drawn as cardinalities on association arrows because
+	// the diagram generator only draws one association from the fromClass to the toClass, while there
+	// often are multiple such associations each with a different name and cardinality.  The way to address
+	// this, maybe as a future option, is to remove the attributes with class type from the attribute list
+	// and draw those separately as named associations.  For now it is a conscious design decision to only
+	// show that kind of named and counted association information in the attribute list.
+	//
 	if (a->getLower() == 0 && a->getUpper() == 0)
 	{
 	}
@@ -804,7 +814,8 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 }
 
 const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
-  UMLExporter::createOperationList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c, const std::string & indent)
+  UMLExporter::createOperationList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c, const std::string & indent,
+  const std::set<ConfigFlags> & localFlags)
   const
 {
 	std::stringstream							operationList;
@@ -812,7 +823,7 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 
 	for (const std::shared_ptr<const UML::Classification::Operation> o : c->getOwnedOperation())
 	{
-		auto [operation, typeNames]	= addOperation(o);
+		auto [operation, typeNames]	= addOperation(o, localFlags);
 
 		operationList << indent << operation;
 
@@ -823,20 +834,23 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 }
 
 const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
-  UMLExporter::addOperation(const std::shared_ptr<const UML::Classification::Operation> o) const
+  UMLExporter::addOperation(const std::shared_ptr<const UML::Classification::Operation> o,
+  const std::set<ConfigFlags> & localFlags) const
 {
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
+	std::shared_ptr<UML::CommonStructure::NamedElement>			emptyElement;
 
 	std::stringstream	operationStream;
+	UMLConfig		config;
 	std::string		signature(buildOperationSignature(o,
 				  allTypeNames,
-				  false,	// includeClass
-				  false,	// fullyQualifyClass
-				  true,		// includeTemplates
-				  true,		// includeParameters
-				  true,		// includeParameterNames
-				  true,		// fullyQualifyParameterTypes
-				  true));	// includeDefaults
+				  false,								// includeClass
+				  false,								// fullyQualifyClass
+				  config.isOperationTemplates(emptyElement, localFlags),		// includeTemplates
+				  config.isOperationParameters(emptyElement, localFlags),		// includeParameters
+				  config.isOperationNames(emptyElement, localFlags),			// includeParameterNames
+				  config.isOperationQualifyParameters(emptyElement, localFlags),	// fullyQualifyParameterTypes
+				  true));								// includeDefaults
 
 	operationStream << "{method} " << getVisibilityString(o->getVisibility()) << signature << std::string("\n");
 
@@ -1242,6 +1256,9 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 {
 	umlString << openDiagram();
 
+	if (UMLConfig().isEnableAutonumber())
+		umlString << "\nautonumber\n\n";
+
 	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>		classesToDraw;
 	SequenceDiagram									diagram(config);
 
@@ -1289,11 +1306,26 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 			}
 		}
 
-		if (anyFunctionsDrawn && !isSequenceClassDrawn(className, diagram.drawnClasses))
+		if (anyFunctionsDrawn && !isSequenceClassDrawn(classAlias, diagram.drawnClasses))
 		{
 			diagram.drawnClasses.insert(c);
-			drawSequenceClass(mainOutClasses, className, classAlias,
-			  c->getNameExpression() ? c->getNameExpression()->stringValue() : "");
+
+			std::stringstream	nameStream;
+
+			nameStream << (UMLConfig().isSimpleSequenceObjects() ? c->getName() : className);
+
+			if (UMLConfig().isSequenceObjectTemplates())
+			{
+				std::string	templateString(getTemplateBindingString(c));
+
+				if (templateString.empty())
+					templateString	= getTemplateString(c);
+
+				nameStream << templateString;
+			}
+
+			drawSequenceClass(mainOutClasses, nameStream.str(),
+			  classAlias, c->getNameExpression() ? c->getNameExpression()->stringValue() : "");
 		}
 	}
 
@@ -1313,11 +1345,11 @@ void UMLExporter::fixReceiverName(std::string & name) const
 	if (name[0] != '<')
 		return;
 
-	if (name == "<utility function>")
-		name	= "UtilityFunctions";
+	if (name == UTILITY_CLASS_LABEL)
+		name	= UMLConfig().getUtilityPseudoclass();
 
-	if (name == "<operator overload>")
-		name	= "OperatorOverload";
+	if (name == OPERATOR_CLASS_LABEL)
+		name	= UMLConfig().getOperatorPseudoclass();
 }
 
 void UMLExporter::drawSequenceClass(std::stringstream & outClasses, const std::string & name, const std::string & alias,
@@ -1333,7 +1365,7 @@ bool UMLExporter::isSequenceClassDrawn(const std::string & name,
   const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const
 {
 	for (std::shared_ptr<const UML::StructuredClassifiers::Class> receiver : drawnClasses)
-		if (buildQualifiedName(receiver) == name)
+		if (buildAlias(receiver) == name)
 			return true;
 
 	return false;
@@ -1620,12 +1652,30 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 	{
 		actualReceiverAlias	= buildAlias(actualReceiver);
 
+		if (diagram.config.isSkipSTDObjects() && actualReceiverName.starts_with("std::"))
+			return;
+
 		fixReceiverName(actualReceiverAlias);
 
 		if (isNew)
 		{
 			diagram.drawnClasses.insert(actualReceiver);
-			drawSequenceClass(diagram.outClasses, actualReceiverName, actualReceiverAlias,
+
+			std::stringstream	nameStream;
+
+			nameStream << (UMLConfig().isSimpleSequenceObjects() ? actualReceiver->getName() : actualReceiverName);
+
+			if (UMLConfig().isSequenceObjectTemplates())
+			{
+				std::string	templateString(getTemplateBindingString(actualReceiver));
+
+				if (templateString.empty())
+					templateString	= getTemplateString(actualReceiver);
+
+				nameStream << templateString;
+			}
+
+			drawSequenceClass(diagram.outClasses, nameStream.str(), actualReceiverAlias,
 			  actualReceiver->getNameExpression() ? actualReceiver->getNameExpression()->stringValue() : "");
 		}
 	}
@@ -1644,11 +1694,19 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 
 	assert(op && "Message found containing something other than an operation.");
 
+	const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+
 	diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
 	  createDestroyFlag << " : " <<
-	  buildOperationSignature(op, allTypeNames, false, false, true, true, true, true, false) << "\n";
-
-	const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+	  buildOperationSignature(op,
+	  allTypeNames,
+	  false,
+	  false,
+	  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
+	  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
+	  diagram.config.isOperationNames(diagram.initialClass, localFlags),
+	  diagram.config.isOperationQualifyParameters(diagram.initialClass, localFlags),
+	  false) << "\n";
 
 	addSequenceComments(message->getOwnedComment(),
 	  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
@@ -1855,7 +1913,7 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 		}
 
 		std::tie(attributes, attrTypes)	= createAttributeList(c, config.isWriteComplexTypes(c, localFlags), indent + "\t");
-		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t");
+		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t", localFlags);
 
 		outClasses << attributes <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<

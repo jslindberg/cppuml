@@ -21,6 +21,7 @@
 #include <clang/Tooling/Tooling.h>		// for ClangTool
 #include <llvm/Support/CommandLine.h>		// for OptionCategory
 #include <clang/Frontend/FrontendActions.h>	// for SyntaxOnlyAction
+#include <llvm/Support/InitLLVM.h>		// for InitLLVM
 
 #include <iostream>
 #include <cstring>
@@ -52,7 +53,19 @@ const std::string	FILE_LOCATION("--file-only-locations");
 const std::string	GENERALIZATION_VISIBILITY("--generalization-visibility");
 const std::string	ONLY_FULL_DEFINITION_LOC("--only-full-def-loc");	// Not yet implemented, see addLocationComments.
 const std::string	OMIT_LOCATION_LINE("--omit-location-line");
-
+const std::string	QUALIFY_EXPR_CALLEES("--qualify-expr-callees");
+const std::string	SIMPLE_SEQUENCE_OBJECTS("--simple-sequence-objects");
+const std::string	SEQUENCE_OBJECT_TEMPLATES("--sequence-object-templates");
+const std::string	UTILITY_PSEUDOCLASS("--utility-pseudoclass");
+const std::string	OPERATOR_PSEUDOCLASS("--operator-pseudoclass");
+const std::string	ENABLE_AUTONUMBER("--enable-autonumber");
+const std::string	SCALE_DIAGRAM("--scale-diagram");
+const std::string	HIDE_DEPENDENCIES("--hide-dependencies");
+const std::string	OPERATION_TEMPLATES("--operation-templates");
+const std::string	OPERATION_PARAMETERS("--operation-parameters");
+const std::string	OPERATION_NAMES("--operation-names");
+const std::string	OPERATION_QUALIFY_PARAMETERS("--operation-qualify-parameters");
+const std::string	SKIP_STD_OBJECTS("--skip-std-objects");
 
 //
 // Interprets arguments of the form -<key>=<value>
@@ -118,6 +131,21 @@ bool process_argument(const std::string & arg)
 		{
 			configuration.setGeneralizationVisibility(v);
 		} );
+	else if (UTILITY_PSEUDOCLASS == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.setUtilityPseudoclass(v);
+		} );
+	else if (OPERATOR_PSEUDOCLASS == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.setOperatorPseudoclass(v);
+		} );
+	else if (SCALE_DIAGRAM == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.setScale(v);
+		} );
 	else if (OUTPUT_FILENAME == key)
 		configuration.setOutputFilename(value);
 	else if (IGNORE_DEFAULT_LOG == key)
@@ -158,6 +186,26 @@ bool process_argument(const std::string & arg)
 		configuration.setFullDefinitionLocation();
 	else if (OMIT_LOCATION_LINE == key)
 		configuration.setOmitLocationLine();
+	else if (QUALIFY_EXPR_CALLEES == key)
+		configuration.setQualifyExprCallees();
+	else if (SIMPLE_SEQUENCE_OBJECTS == key)
+		configuration.setSimpleSequenceObjects();
+	else if (SEQUENCE_OBJECT_TEMPLATES == key)
+		configuration.setSequenceObjectTemplates();
+	else if (ENABLE_AUTONUMBER == key)
+		configuration.setEnableAutonumber();
+	else if (HIDE_DEPENDENCIES == key)
+		configuration.setHideDependencies();
+	else if (OPERATION_TEMPLATES == key)
+		configuration.setOperationTemplates();
+	else if (OPERATION_PARAMETERS == key)
+		configuration.setOperationParameters();
+	else if (OPERATION_NAMES == key)
+		configuration.setOperationNames();
+	else if (OPERATION_QUALIFY_PARAMETERS == key)
+		configuration.setOperationQualifyParameters();
+	else if (SKIP_STD_OBJECTS == key)
+		configuration.setSkipSTDObjects();
 	else
 		return false;
 
@@ -215,7 +263,8 @@ int main(int argc, const char **argv)
 	//
 	argc	-= i - 1;
 
-	llvm::cl::OptionCategory		category("");
+	llvm::InitLLVM				myLLVM(argc, argv);
+	llvm::cl::OptionCategory		category("cppuml options");
 	llvm::Expected<clang::tooling::CommonOptionsParser>
 	  clangOptions(clang::tooling::CommonOptionsParser::create(argc, argv, category));
 	clang::tooling::ClangTool		tool(clangOptions->getCompilations(), clangOptions->getSourcePathList());

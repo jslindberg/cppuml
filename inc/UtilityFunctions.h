@@ -23,6 +23,9 @@ namespace UML
 	}
 }
 
+const std::string	UTILITY_CLASS_LABEL("<utility function>");
+const std::string	OPERATOR_CLASS_LABEL("<operator overload>");
+
 template <class ArgFunc>
 void iterateArgString(const std::string & s, const std::string & delim, ArgFunc func)
 {

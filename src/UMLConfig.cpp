@@ -57,6 +57,19 @@ bool								UMLConfig::m_fileOnlyLocations(false);
 GenVisFlags							UMLConfig::m_generalizationVisibility(GenVisFlags::NONPUBLIC);
 bool								UMLConfig::m_fullDefinitionLocation(false);
 bool								UMLConfig::m_omitLocationLine(false);
+bool								UMLConfig::m_qualifyExprCallees(false);
+bool								UMLConfig::m_simpleSequenceObjects(false);
+bool								UMLConfig::m_sequenceObjectTemplates(false);
+std::string							UMLConfig::m_utilityPseudoclass("UtilityFunctions");
+std::string							UMLConfig::m_operatorPseudoclass("OperatorOverload");
+float								UMLConfig::m_scale(1.0);
+bool								UMLConfig::m_enableAutonumber(false);
+bool								UMLConfig::m_hideDependencies(false);
+bool								UMLConfig::m_operationTemplates(false);
+bool								UMLConfig::m_operationParameters(false);
+bool								UMLConfig::m_operationNames(false);
+bool								UMLConfig::m_operationQualifyParams(false);
+bool								UMLConfig::m_skipSTDObjects(false);
 
 const std::string	DRAW_CLASS("draw class");
 const std::string	PUBLIC_ONLY("public only");
@@ -73,6 +86,10 @@ const std::string	DRAW_FUNCTION("draw function");
 const std::string	GENVIS_NONE("generalization visibility none");
 const std::string	GENVIS_NONPUBLIC("generalization visibility nonpublic");
 const std::string	GENVIS_ALL("generalization visibility all");
+const std::string	OPERATION_TEMPLATES("draw operation templates");
+const std::string	OPERATION_PARAMETERS("draw operation parameters");
+const std::string	OPERATION_NAMES("draw operation names");
+const std::string	OPERATION_QUALIFY_PARAMETERS("draw operation parameters qualified");
 
 void UMLConfig::extractLocalFlags(const std::string & filename,
   unsigned startLineNumber,
@@ -177,14 +194,26 @@ void UMLConfig::parseFlag(const std::string flagString,
 	else if (flagString.starts_with(GENVIS_ALL))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::GENVIS_ALL);
+	else if (flagString.starts_with(OPERATION_TEMPLATES))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::OPERATION_TEMPLATES);
+	else if (flagString.starts_with(OPERATION_PARAMETERS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::OPERATION_PARAMETERS);
+	else if (flagString.starts_with(OPERATION_NAMES))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::OPERATION_NAMES);
+	else if (flagString.starts_with(OPERATION_QUALIFY_PARAMETERS))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::OPERATION_QUALIFY_PARAMETERS);
 }
 
 void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> element,
   const clang::FullSourceLoc & beginLocation,
   const clang::FullSourceLoc & endLocation)
 {
-	m_classLocations[element]	= std::make_tuple(beginLocation.getFileEntry() ?
-	    beginLocation.getFileEntry()->getName().str() : "<unspecified>",
+	m_classLocations[element]	= std::make_tuple(beginLocation.getFileEntryRef() ?
+	    beginLocation.getFileEntryRef()->getName().str() : "<unspecified>",
 	  beginLocation.getLineNumber(),
 	  beginLocation.getColumnNumber(),
 	  endLocation.getLineNumber(),
@@ -304,4 +333,48 @@ GenVisFlags UMLConfig::isGeneralizationVisibility(const std::set<ConfigFlags> & 
 		return GenVisFlags::ALL;
 	else
 		return m_generalizationVisibility;
+}
+
+void UMLConfig::setScale(const std::string & s)
+{
+	float	tempScale(std::stof(s));
+
+	if (tempScale > 0.0 && tempScale <= 1.0)
+		m_scale	= tempScale;
+}
+
+bool UMLConfig::isOperationTemplates(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::OPERATION_TEMPLATES))
+		return true;
+	else
+		return m_operationTemplates;
+}
+
+bool UMLConfig::isOperationParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::OPERATION_PARAMETERS))
+		return true;
+	else
+		return m_operationParameters;
+}
+
+bool UMLConfig::isOperationNames(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::OPERATION_NAMES))
+		return true;
+	else
+		return m_operationNames;
+}
+
+bool UMLConfig::isOperationQualifyParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::OPERATION_QUALIFY_PARAMETERS))
+		return true;
+	else
+		return m_operationQualifyParams;
 }

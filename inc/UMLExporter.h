@@ -171,11 +171,13 @@ protected:
 
 	virtual const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					  createOperationList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
-					  const std::string & indent)
+					  const std::string & indent,
+					  const std::set<ConfigFlags> & localFlags)
 					  const;
 
 	virtual const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
-					  addOperation(const std::shared_ptr<const UML::Classification::Operation> o) const;
+					  addOperation(const std::shared_ptr<const UML::Classification::Operation> o,
+					  const std::set<ConfigFlags> & localFlags) const;
 
 	virtual std::string		buildOperationSignature(const std::shared_ptr<const UML::Classification::Operation> op,
 					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & allTypeNames,

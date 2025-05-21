@@ -8,6 +8,8 @@
 #define UMLCONFIG_H
 
 #include <set>
+#include <vector>
+#include <array>
 #include <map>
 #include <tuple>
 #include <string>
@@ -55,7 +57,11 @@ enum class ConfigFlags
 	DRAW_FUNCTION,
 	GENVIS_NONE,
 	GENVIS_NONPUBLIC,
-	GENVIS_ALL
+	GENVIS_ALL,
+	OPERATION_TEMPLATES,
+	OPERATION_PARAMETERS,
+	OPERATION_NAMES,
+	OPERATION_QUALIFY_PARAMETERS
 };
 
 enum class GenVisFlags
@@ -98,6 +104,19 @@ private:
 	static GenVisFlags										m_generalizationVisibility;
 	static bool											m_fullDefinitionLocation;
 	static bool											m_omitLocationLine;
+	static bool											m_qualifyExprCallees;
+	static bool											m_simpleSequenceObjects;
+	static bool											m_sequenceObjectTemplates;
+	static std::string										m_utilityPseudoclass;
+	static std::string										m_operatorPseudoclass;
+	static float											m_scale;
+	static bool											m_enableAutonumber;
+	static bool											m_hideDependencies;
+	static bool											m_operationTemplates;
+	static bool											m_operationParameters;
+	static bool											m_operationNames;
+	static bool											m_operationQualifyParams;
+	static bool											m_skipSTDObjects;
 
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
@@ -210,10 +229,49 @@ public:
 	void				setGeneralizationVisibility(const std::string & vis);
 
 	void				setFullDefinitionLocation(void)				{ m_fullDefinitionLocation = true; }
-	void				clearFullDefinitionLocation(void)			{ m_fullDefinitionLocation = true; }
+	void				clearFullDefinitionLocation(void)			{ m_fullDefinitionLocation = false; }
 
 	void				setOmitLocationLine(void)				{ m_omitLocationLine = true; }
-	void				clearOmitLocationLine(void)				{ m_omitLocationLine = true; }
+	void				clearOmitLocationLine(void)				{ m_omitLocationLine = false; }
+
+	void				setQualifyExprCallees(void)				{ m_qualifyExprCallees = true; }
+	void				clearQualifyExprCallees(void)				{ m_qualifyExprCallees = false; }
+
+	void				setSimpleSequenceObjects(void)				{ m_simpleSequenceObjects = true; }
+	void				clearSimpleSequenceObjects(void)			{ m_simpleSequenceObjects = false; }
+
+	void				setSequenceObjectTemplates(void)			{ m_sequenceObjectTemplates = true;}
+	void				clearSequenceObjectTemplates(void)			{ m_sequenceObjectTemplates =false;}
+
+	void				setUtilityPseudoclass(const std::string & c)		{ m_utilityPseudoclass = c; }
+	const std::string &		getUtilityPseudoclass(void) const			{ return m_utilityPseudoclass; }
+
+	void				setOperatorPseudoclass(const std::string & c)		{ m_operatorPseudoclass = c; }
+	const std::string &		getOperatorPseudoclass(void) const			{ return m_operatorPseudoclass; }
+
+	void				setScale(const std::string & s);
+	float				getScale(void) const					{ return m_scale; }
+
+	void				setEnableAutonumber(void)				{ m_enableAutonumber = true; }
+	void				clearEnableAutonumber(void)				{ m_enableAutonumber = false; }
+
+	void				setHideDependencies(void)				{ m_hideDependencies = true; }
+	void				clearHideDependencies(void)				{ m_hideDependencies = false; }
+
+	void				setOperationTemplates(void)				{ m_operationTemplates = true; }
+	void				clearOperationTemplates(void)				{ m_operationTemplates = false; }
+
+	void				setOperationParameters(void)				{ m_operationParameters = true; }
+	void				clearOperationParameters(void)				{ m_operationParameters = false; }
+
+	void				setOperationNames(void)					{ m_operationNames = true; }
+	void				clearOperationNames(void)				{ m_operationNames = false; }
+
+	void				setOperationQualifyParameters(void)			{ m_operationQualifyParams = true; }
+	void				clearOperationQualifyParameters(void)			{ m_operationQualifyParams = false;}
+
+	void				setSkipSTDObjects(void)					{ m_skipSTDObjects = true; }
+	void				clearSkipSTDObjects(void)				{ m_skipSTDObjects = false; }
 
 	void				recordLocation
 					  (std::shared_ptr<UML::CommonStructure::Element> element,
@@ -254,11 +312,25 @@ public:
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
-	bool		isCanonicalLocations(void)	{ return m_canonicalizeLocations; }
-	bool		isFileOnlyLocations(void)	{ return m_fileOnlyLocations; }
+	bool		isCanonicalLocations(void) const	{ return m_canonicalizeLocations; }
+	bool		isFileOnlyLocations(void) const		{ return m_fileOnlyLocations; }
 	GenVisFlags	isGeneralizationVisibility(const std::set<ConfigFlags> & localFlags) const;
-	bool		isFullDefinitionLocation(void)	{ return m_fullDefinitionLocation; }
-	bool		isOmitLocationLine(void)	{ return m_omitLocationLine; }
+	bool		isFullDefinitionLocation(void) const	{ return m_fullDefinitionLocation; }
+	bool		isOmitLocationLine(void) const		{ return m_omitLocationLine; }
+	bool		isQualifyExprCallees(void) const	{ return m_qualifyExprCallees; }
+	bool		isSimpleSequenceObjects(void) const	{ return m_simpleSequenceObjects; }
+	bool		isSequenceObjectTemplates(void) const	{ return m_sequenceObjectTemplates; }
+	bool		isEnableAutonumber(void) const		{ return m_enableAutonumber; }
+	bool		isHideDependencies(void) const		{ return m_hideDependencies; }
+	bool		isOperationTemplates(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isOperationParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isOperationNames(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isOperationQualifyParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isSkipSTDObjects(void) const		{ return m_skipSTDObjects; }
 };
 
 #endif // UMLCONFIG_H

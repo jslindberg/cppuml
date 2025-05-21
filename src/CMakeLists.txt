@@ -1,10 +1,18 @@
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.28)
 project(cppuml)
 
 find_package(LLVM REQUIRED CONFIG)
 
+find_package(Clang REQUIRED CONFIG)
+
+set(CMAKE_SKIP_BUILD_RPATH FALSE)
+set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+set(CMAKE_INSTALL_RPATH "/usr/lib/llvm-18/lib")
+
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
 message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
+message(STATUS "Using ClangConfig.cmake in: ${CLANG_DIR}")
 
 set(CMAKE_BUILD_TYPE Debug)
 set(CMAKE_CXX_STANDARD 23)
@@ -27,6 +35,8 @@ add_definitions(${LLVM_DEFINITIONS_LIST})
 # Set the library directory
 link_directories(${LIBRARY_DIR})
 
+message(STATUS "Adding link directory:  ${LIBRARY_DIR}")
+
 # Build the library
 #add_subdirectory(${LIBRARY_DIR}) # Include the library's CMakeLists.txt file
 
@@ -39,32 +49,23 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME ${PROJECT_NAME})
 set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
 set_target_properties(${PROJECT_NAME} PROPERTIES C_STANDARD 23)
+set_target_properties(${PROJECT_NAME} PROPERTIES
+	BUILD_RPATH ${CMAKE_PREFIX_PATH}
+	INSTALL_RPATH ${CMAKE_PREFIX_PATH}
+)
 
 set(LLVM_LINK_COMPONENTS Support)
 
 # Link with the library
-llvm_map_components_to_libnames(llvm_libs1 option core)
-llvm_map_components_to_libnames(llvm_libs2 profiledata)
-llvm_map_components_to_libnames(llvm_libs3 frontendopenmp)
 message(STATUS "Using libraries:  ${llvm_libs}")
-target_link_libraries(${PROJECT_NAME} PUBLIC
+target_link_libraries(${PROJECT_NAME} PRIVATE
 	uml
 	log4cxx
 	clangTooling
-	clangSerialization
-	clangBasic
 	clangFrontend
-	clangDriver
-	${llvm_libs1}
 	clangAST
-	clangLex
-	clangSema
-	clangSerialization
-	${llvm_libs2}
-	clangParse
-	clangEdit
-	${llvm_libs3}
-	clangAnalysis
+	clangBasic
+	LLVM
 	)
 
 # Specify the installation directory
