@@ -391,13 +391,13 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 				std::shared_ptr<const UML::Packages::Package>
 				  package(std::dynamic_pointer_cast<const UML::Packages::Package>(owner));
 
-				if (package && !drawnNamespaces.contains(package))
+				if (package && !package->getName().empty() && !drawnNamespaces.contains(package))
 				{
 					drawnNamespaces.insert(package);
 
 					std::stringstream ownerName;
 
-					ownerName << "\"" << buildQualifiedName(package) << "\"";
+					ownerName << "\"" << buildAlias(package) << "\"";
 					addClassComments(package->getOwnedComment(), config.isDrawLocationComments(package,
 					  localFlags), ownerName.str(), outComments);
 				}
@@ -433,13 +433,13 @@ std::tuple<std::string, std::string> UMLExporter::generateClass(const UMLConfig 
 	std::string	packageClose;
 
 	if (config.isDrawPackages(c, localFlags))
-		name	= buildQualifiedName(c);
-	else
 	{
 		name				= c->getName();
 		std::tie(packageOpen, indent)	= buildEnclosingPackages(c);
 		packageClose			= buildPackageClose(c);
 	}
+	else
+		name	= buildQualifiedName(c);
 
 	std::string	templateString(getTemplateBindingString(c));
 
@@ -668,7 +668,7 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
 		}
 	}
 
-	outAssociations << fromAlias << arrowType << cardinality << alias <<
+	outAssociations << fromAlias << arrowType << alias <<
 	  (stereotypes.empty() ? "" : " : ") << stereotypes << "\n";
 }
 
@@ -1960,13 +1960,13 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 				std::shared_ptr<const UML::Packages::Package>
 				  package(std::dynamic_pointer_cast<const UML::Packages::Package>(owner));
 
-				if (package && !drawnNamespaces.contains(package))
+				if (package && !package->getName().empty() && !drawnNamespaces.contains(package))
 				{
 					drawnNamespaces.insert(package);
 
 					std::stringstream ownerName;
 
-					ownerName << "\"" << buildQualifiedName(package) << "\"";
+					ownerName << "\"" << buildAlias(package) << "\"";
 					addClassComments(package->getOwnedComment(), config.isDrawLocationComments(package,
 					  localFlags), ownerName.str(), outComments);
 				}

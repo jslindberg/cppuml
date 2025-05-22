@@ -42,7 +42,7 @@ const std::array<std::string, static_cast<unsigned long int>(GenVisFlags::NUM_TY
 	"all"
 };
 bool								UMLConfig::m_writeComplexTypes(true);
-bool								UMLConfig::m_drawPackages(false);
+bool								UMLConfig::m_drawPackages(true);
 bool								UMLConfig::m_drawComments(false);
 bool								UMLConfig::m_drawLocationComments(false);
 bool								UMLConfig::m_drawCallLocationComments(false);
