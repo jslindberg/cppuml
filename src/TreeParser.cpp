@@ -41,6 +41,7 @@
 #include <GeneralOrdering.h>
 #include <InteractionOperand.h>
 #include <ValueSpecification.h>
+#include <Substitution.h>
 
 
 #include <log4cxx/logger.h>
@@ -105,6 +106,11 @@ public:
 	using UML::CommonStructure::NamedElement::setNamespaceKW;
 	using UML::CommonStructure::NamedElement::addClientDependency;
 	using UML::StructuredClassifiers::Class::addOwnedOperation;
+
+	virtual std::vector<std::shared_ptr<UML::Classification::Operation>> & getOwnedOperationMutable(void) const
+	{
+		return _ownedOperation;
+	}
 };
 class GeneralizationImpl : public virtual UML::Classification::Generalization
 {
@@ -122,7 +128,7 @@ class TemplateParameterImpl : public virtual UML::CommonStructure::TemplateParam
 {
 public:
 };
-class TypeImpl : public virtual UML::CommonStructure::Type
+class ClassifierImpl : public virtual UML::Classification::Classifier
 {
 public:
 	using UML::CommonStructure::NamedElement::addClientDependency;
@@ -147,6 +153,7 @@ public:
 class OperationImpl : public virtual UML::Classification::Operation
 {
 public:
+	using UML::CommonStructure::Element::setOwner;
 	using UML::Classification::Operation::setType;
 	using UML::Classification::Operation::setLower;
 	using UML::Classification::Operation::clearLower;
@@ -285,53 +292,157 @@ std::vector<std::string> TreeParserVisitor::buildNameStringVector(const std::str
 //
 // Return the namespace identified by the next-to-last identifier in the fully qualified name.
 //
-std::shared_ptr<UML::CommonStructure::Namespace> TreeParserVisitor::findContainingNamespace(const std::string & fullyQualifiedName)
-  const
+std::shared_ptr<UML::CommonStructure::Namespace>
+  TreeParserVisitor::findContainingNamespace(const std::vector<std::string> & fullyQualifiedName)
 {
-	std::string::size_type	pos(fullyQualifiedName.rfind("::"));
+	std::shared_ptr<PackageImpl>	parentNamespace(std::dynamic_pointer_cast<PackageImpl>(getGlobalNamespace()));
 
-	if (pos == std::string::npos)
-		return getGlobalNamespace();
+	for (std::vector<std::string>::size_type namePartIndex = 0; namePartIndex < (fullyQualifiedName.size()-1); namePartIndex++)
+	{
+		const std::string &		namePart(fullyQualifiedName[namePartIndex]);
+		std::shared_ptr<PackageImpl>	nextPart;
 
-	std::string	parentName(fullyQualifiedName.substr(0, pos));
+		for (const std::shared_ptr<UML::Packages::Package> & package : parentNamespace->getNestedPackage())
+			if (package->getName() == namePart)
+			{
+				nextPart	= std::dynamic_pointer_cast<PackageImpl>(package);
+				break;
+			}
 
-	for (const std::shared_ptr<NamespaceTuple> nst : m_namespaces)
-		if (parentName == std::get<0>(*nst))
-			return std::get<2>(*nst);
+		if (nextPart)
+			parentNamespace	= nextPart;
+		else if (namePart.find("()") != std::string::npos)
+		{
+			std::stringstream		intermediateName;
+			std::string			separator;
 
-	return std::shared_ptr<UML::CommonStructure::Namespace>();	// Must be a containing class
+			for (std::vector<std::string>::size_type i = 0; i <= namePartIndex; i++)
+			{
+				intermediateName << separator << fullyQualifiedName[i];
+				separator	= "::";
+			}
+
+			std::shared_ptr<PackageImpl>	newPackage(std::make_shared<PackageImpl>());
+			std::vector<std::string>
+			  nameParts(fullyQualifiedName.begin(), fullyQualifiedName.begin() + (namePartIndex + 1));
+			std::shared_ptr<NamespaceTuple>
+			  namespaceTuple(new NamespaceTuple(intermediateName.str(), nameParts, newPackage));
+
+			m_namespaces.push_back(namespaceTuple);
+			newPackage->setName(namePart);
+			newPackage->setNestingPackage(parentNamespace);
+			newPackage->setOwner(parentNamespace);
+			parentNamespace->addNestedPackage(newPackage);
+
+			parentNamespace	= newPackage;
+		}
+		else
+		{
+			return std::shared_ptr<UML::CommonStructure::Namespace>();	// Must be a containing class
+		}
+	}
+
+	return parentNamespace;
 }
 
-std::shared_ptr<UML::StructuredClassifiers::Class> TreeParserVisitor::findContainingClass(const std::string & fullyQualifiedName)
-  const
+std::shared_ptr<UML::StructuredClassifiers::Class>
+  TreeParserVisitor::findContainingClass(const std::vector<std::string> & fullyQualifiedName)
 {
-	std::string::size_type	pos(fullyQualifiedName.rfind("::"));
-
-	if (pos == std::string::npos)
+	if (fullyQualifiedName.size() == 1)
 	{
 		assert((false && "Attempted to find class in global namespace without first checking findContainingNamespace."));
 	}
 
-	std::string	parentName(fullyQualifiedName.substr(0, pos));
+	std::shared_ptr<UML::Packages::Package>			parentNamespace(getGlobalNamespace());
+	std::shared_ptr<UML::StructuredClassifiers::Class>	parentClass;
+	std::vector<std::string>::size_type			namePartIndex(0);
 
-	//
-	// This is a kludgy fix until processing of templated types is implemented.
-	// It assumes that there is just one containing parameterized type and strips its template parameters.
-	// Add -Wall -Wextra [-pedantic] to compile line, too.
-	//
-	pos	= parentName.find("<");
-
-	if (pos != std::string::npos)
+	for (namePartIndex = 0; namePartIndex < (fullyQualifiedName.size()-1); namePartIndex++)
 	{
-		LOG4CXX_WARN(logger, "Stripping template parameters from containing class:  " << parentName);
-		parentName	= parentName.substr(0, pos);
+		const std::string &			namePart(fullyQualifiedName[namePartIndex]);
+		std::shared_ptr<UML::Packages::Package>	nextPart;
+
+		for (const std::shared_ptr<UML::Packages::Package> & package : parentNamespace->getNestedPackage())
+			if (package->getName() == namePart)
+			{
+				nextPart	= package;
+				break;
+			}
+
+		if (nextPart)
+			parentNamespace	= nextPart;
+		else
+		{
+			for (const std::shared_ptr<UML::CommonStructure::Type> & type : parentNamespace->getOwnedType())
+				if (type->getName() == namePart)
+				{
+					parentClass	= std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(type);
+					break;
+				}
+
+			break;
+		}
 	}
 
-	for (const std::shared_ptr<ClassTuple> cst : m_classList)
-		if (parentName == std::get<0>(*cst))
-			return std::get<2>(*cst);
+	//
+	// It's not clear why this should be necessary since the first time it was encountered was in parsing
+	// a typedef within a class definition that could only be encountered after that class has been
+	// processed...but it wasn't encountered.  This was std::queue::value_type being encountered before
+	// std::queue was processed.
+	//
+	if (!parentClass)
+	{
+		std::stringstream	intermediateFQN;
+		std::string		separator;
 
-	assert((false && "Containing class not found."));
+		for (std::vector<std::string>::size_type npi = 0; npi <= namePartIndex; npi++)
+		{
+			intermediateFQN << separator << fullyQualifiedName[npi];
+			separator	= "::";
+		}
+
+		std::shared_ptr<ClassTuple>	intermediateType(findClass(intermediateFQN.str()));
+
+		assert(!std::get<2>(*intermediateType) &&
+		  "Class was not found in its namespace, but was found in the total class list.");
+
+		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+		std::get<2>(*intermediateType)	= newClass;
+		parentClass			= newClass;
+		newClass->setName(std::get<1>(*intermediateType).back());
+
+		std::shared_ptr<PackageImpl>
+		  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(std::get<1>(*intermediateType))));
+
+		
+		assert(containingNS && "Unable to find namespace for despite having just done that.");
+
+		newClass->setOwner(containingNS);
+		newClass->setNamespaceKW(containingNS);
+		containingNS->addOwnedType(newClass);
+	}
+
+	for (++namePartIndex; namePartIndex < (fullyQualifiedName.size()-1); namePartIndex++)
+	{
+		const std::string &					namePart(fullyQualifiedName[namePartIndex]);
+		std::shared_ptr<UML::Classification::Classifier>	nextPart;
+
+		for (const std::shared_ptr<UML::Classification::Classifier> & nestedClass : parentClass->getNestedClassifier())
+			if (nestedClass->getName() == namePart)
+			{
+				nextPart	= nestedClass;
+				break;
+			}
+
+		if (nextPart)
+			parentClass	= std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(nextPart);
+		else
+			assert(parentClass && "Containing class not found.");
+	}
+
+	assert(parentClass && "Containing class not found.  Is namespace instead of class.");
+
+	return parentClass;
 }
 
 std::shared_ptr<UML::CommonStructure::Namespace> TreeParserVisitor::findNamespace(const std::string & fullyQualifiedName) const
@@ -368,6 +479,16 @@ std::shared_ptr<UML::CommonStructure::Comment>
 {
 	for (const std::shared_ptr<UML::CommonStructure::Comment> c : element->getOwnedComment())
 		if (c->getBody().starts_with(COMMENT_START))
+			return c;
+
+	return std::shared_ptr<UML::CommonStructure::Comment>();
+}
+
+std::shared_ptr<UML::CommonStructure::Comment>
+  TreeParserVisitor::getTypedefComment(const std::shared_ptr<UML::CommonStructure::Element> element)
+{
+	for (const std::shared_ptr<UML::CommonStructure::Comment> c : element->getOwnedComment())
+		if (c->getBody().starts_with(TYPEDEF_COMMENT_START))
 			return c;
 
 	return std::shared_ptr<UML::CommonStructure::Comment>();
@@ -528,7 +649,7 @@ void TreeParserVisitor::recordComment(const std::string & filename,
 bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 {
 	std::string	name(declaration->getNameAsString());
-	std::string	fullyQualifiedName(declaration->getQualifiedNameAsString());
+	std::string	fullyQualifiedName(getPseudoQualifiedName(declaration));	// in place of getQualifiedNameAsString
 
 	LOG4CXX_TRACE(logger, "Namespace " << name << " is " << fullyQualifiedName);
 
@@ -560,7 +681,7 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 	newPackage->setName(name);
 
 	std::shared_ptr<PackageImpl>
-	  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(fullyQualifiedName)));
+	  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(nameParts)));
 
 	if (containingNS)
 	{
@@ -650,6 +771,55 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 	return classes;
 }
 
+//
+// This function is necessary to consistently develop reference qualified names for "normal" class definitions
+// and also class definitions that appear inside of function definitions.  The latter are not referencible outside
+// of those functions, but need to be consistently managed in this documentary context.
+//
+std::string TreeParserVisitor::getPseudoQualifiedName(const clang::NamedDecl * decl) const
+{
+	std::vector<std::string> parts;
+
+	const clang::DeclContext *	ctx = decl->getDeclContext();
+
+	while (ctx)
+	{
+		if (const auto * named = dyn_cast<clang::NamedDecl>(ctx))
+		{
+			std::string name = named->getNameAsString();
+
+			if (!name.empty())
+			{
+				if (const auto * function = dyn_cast<clang::FunctionDecl>(ctx))
+					parts.push_back(name + "()");
+				else
+					parts.push_back(name);
+
+			}
+			else if (isa<clang::FunctionDecl>(named))
+			{
+				// Anonymous or unnamed function context
+				parts.push_back("<anonymous func>");
+			}
+		}
+
+		ctx = ctx->getParent();
+	}
+
+	std::reverse(parts.begin(), parts.end());
+
+	std::string	fullName;
+
+	for (const auto & p : parts)
+	{
+		fullName	+= p + "::";
+	}
+
+	fullName	+= decl->getNameAsString();
+
+	return fullName;
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Namespace Parsing
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -663,18 +833,29 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	extractConfigurationFromComments(declaration);
 
 	std::string	name(declaration->getNameAsString());
-	std::string	fullyQualifiedName(declaration->getQualifiedNameAsString());
+	std::string			fullyQualifiedName(getPseudoQualifiedName(declaration));
 
 	if (name.empty())
 	{
-		LOG4CXX_WARN(logger, "Found anonymous Class " << fullyQualifiedName);
+		if (declaration->isAnonymousStructOrUnion() && declaration->getTypedefNameForAnonDecl())
+		{
+			name	= declaration->getTypedefNameForAnonDecl()->getNameAsString();
+		}
+		else
+		{
+			name	= declaration->getQualifiedNameAsString();
+		}
 
-		std::shared_ptr<ClassTuple>	classTuple
-		  (new ClassTuple(fullyQualifiedName, buildNameStringVector(fullyQualifiedName), std::make_shared<ClassImpl>()));
-		std::get<2>(*classTuple)->setName("(anonymous)");
-		m_classList.push_back(classTuple);
+		std::size_t qLoc(name.rfind("::"));
 
-		return true;
+		if (qLoc != std::string::npos)
+			name	= name.substr(qLoc + 2);
+
+		if (name.starts_with("(anonymous ") || name.starts_with("(unnamed "))
+			name	= "<anonymous_" + std::to_string(anonymousClassCount++) + ">";
+
+		if (fullyQualifiedName.empty() || fullyQualifiedName.back() == ':')
+			fullyQualifiedName.append(name);
 	}
 
 	std::shared_ptr<ClassTuple>	classTuple(findClass(fullyQualifiedName));
@@ -685,8 +866,8 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	clang::FullSourceLoc		fullLocation(m_context->getFullLoc(declaration->getBeginLoc()));
 
 	if (fullLocation.isValid())
-//		llvm::outs() << "Found declaration of " << declaration->getQualifiedNameAsString() << " at " <<
-		LOG4CXX_ERROR(logger, "Found declaration of " << declaration->getQualifiedNameAsString().data() << " at " <<
+//		llvm::outs() << "Found declaration of " << getPseudoQualifiedName(declaration) << " at " <<
+		LOG4CXX_ERROR(logger, "Found declaration of " << getPseudoQualifiedName(declaration).data() << " at " <<
 		  ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
 		    fullLocation.getFileEntry()->getDir()->getName().data() : "<unspecified>") << "/" <<
 		  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName().data() : "<unspecified>") << ":" <<
@@ -726,27 +907,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	if (!declaration->isCompleteDefinition())
 		return true;
 
-	std::shared_ptr<PackageImpl>
-	  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(fullyQualifiedName)));
-
-	if (containingNS)
-	{
-		newClass->setOwner(containingNS);
-		newClass->setNamespaceKW(containingNS);
-		containingNS->addOwnedType(newClass);
-	}
-	else
-	{
-		std::shared_ptr<ClassImpl>
-		  containingClass(std::dynamic_pointer_cast<ClassImpl>(findContainingClass(fullyQualifiedName)));
-
-		if (containingClass)
-		{
-			newClass->setOwner(containingClass);
-			newClass->setNamespaceKW(containingClass);
-			containingClass->addNestedClassifier(newClass);
-		}
-	}
+	initializeClassOwnership(newClass, std::get<1>(*classTuple));
 
 	if (declaration->isUnion())
 		newClass->addStereotype(std::make_shared<StereotypeUnion>());
@@ -784,6 +945,46 @@ void TreeParserVisitor::addGeneralizations(std::shared_ptr<ClassImpl> newClass, 
 		if (!baseClass)
 			m_unresolvedGeneralizations.emplace_back(baseClassName,
 			  std::dynamic_pointer_cast<GeneralizationImpl>(newClass->getGeneralization().back()));
+	}
+}
+
+void TreeParserVisitor::initializeClassOwnership(std::shared_ptr<ClassImpl> newClass, const std::vector<std::string> & fqn,
+  bool imagineLocation)
+{
+	std::shared_ptr<PackageImpl>	containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(fqn)));
+
+	if (containingNS)
+	{
+		newClass->setOwner(containingNS);
+		newClass->setNamespaceKW(containingNS);
+		containingNS->addOwnedType(newClass);
+
+		//
+		// The imagineLocation blocks are for use of this function in imagineClass, which has an integrated
+		// and abbreviated form of location comment initialization from the more complete class creators.
+		//
+		if (imagineLocation)
+		{
+			std::shared_ptr<UML::CommonStructure::Comment>	ownerComment(getLocationComment(containingNS));
+			ownerComment->addAnnotatedElement(newClass);
+		}
+	}
+	else
+	{
+		std::shared_ptr<ClassImpl>	containingClass(std::dynamic_pointer_cast<ClassImpl>(findContainingClass(fqn)));
+
+		if (containingClass)
+		{
+			newClass->setOwner(containingClass);
+			newClass->setNamespaceKW(containingClass);
+			containingClass->addNestedClassifier(newClass);
+
+			if (imagineLocation)
+			{
+				std::shared_ptr<UML::CommonStructure::Comment>	ownerComment(getLocationComment(containingClass));
+				ownerComment->addAnnotatedElement(newClass);
+			}
+		}
 	}
 }
 
@@ -886,7 +1087,7 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 			  canonicalType->isStructureType())
 			{
 				clang::CXXRecordDecl *	decl(canonicalType->getAsCXXRecordDecl());
-				return std::make_tuple(decl->getQualifiedNameAsString(), decl);
+				return std::make_tuple(getPseudoQualifiedName(decl), decl);
 			}
 			else if (canonicalType->getTypeClass() == clang::Type::TemplateSpecialization)
 			{
@@ -898,7 +1099,7 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 				clang::CXXRecordDecl *	templateClass(templateClassDecl ?
 				  templateClassDecl->getTemplatedDecl() : nullptr);
 
-				return std::make_tuple(templateClass->getQualifiedNameAsString(), templateClass);
+				return std::make_tuple(getPseudoQualifiedName(templateClass), templateClass);
 			}
 			else
 				return std::make_tuple(std::string("Undeclared typedef ") + nnSpec->getAsType()->getTypeClassName(),
@@ -954,7 +1155,7 @@ const std::string TreeParserVisitor::getTypeQualifiedName(const clang::TemplateS
 		//
 		// This string needs to be copied for some reason.  It doesn't persist, even though the object returning it does(?).
 		//
-		return templateClass->getQualifiedNameAsString();
+		return getPseudoQualifiedName(templateClass);
 	}
 }
 
@@ -1189,7 +1390,7 @@ void TreeParserVisitor::addDependencyToClass(std::shared_ptr<UML::CommonStructur
 
 	if (std::shared_ptr<ClassImpl> c = std::dynamic_pointer_cast<ClassImpl>(containerType))
 		c->addClientDependency(dependency);
-	else if (std::shared_ptr<TypeImpl> c = std::dynamic_pointer_cast<TypeImpl>(containerType))
+	else if (std::shared_ptr<ClassifierImpl> c = std::dynamic_pointer_cast<ClassifierImpl>(containerType))
 		c->addClientDependency(dependency);
 }
 
@@ -1246,10 +1447,7 @@ void TreeParserVisitor::addAttributes(std::shared_ptr<ClassImpl> newClass, clang
 			expression << " : ";
 			buildExpression(newClass, expression, attrDecl->getBitWidth());
 
-			if (std::dynamic_pointer_cast<ClassImpl>(fieldType))
-				assert(false && ("Attempt to make bitfield out of class type " + fullTypeName).c_str());
-			else
-				fieldType->setName(fieldType->getName() + expression.str());
+			fieldType->setName(fieldType->getName() + expression.str());
 		}
 
 		attribute->setName(name);
@@ -1323,7 +1521,7 @@ void TreeParserVisitor::addOperations(std::shared_ptr<ClassImpl> newClass, clang
 		if (declaration->isImplicit())
 			op->addStereotype(std::make_shared<StereotypeImplicit>());
 
-		buildFunctionBody(newClass, op, methodDecl);
+//		buildFunctionBody(newClass, op, methodDecl);
 //		addExpressions(methodDecl (??), std::string());
 	}
 }
@@ -1352,6 +1550,7 @@ std::shared_ptr<OperationImpl> TreeParserVisitor::buildOperation(const std::stri
 	if (functionDecl->getTemplateSpecializationInfo())
 		addTemplateArguments(op, functionDecl->getTemplateSpecializationInfo()->TemplateArguments);
 
+	op->setOwner(parentClass);
 	op->setClassKW(parentClass);
 	parentClass->addOwnedOperation(op);
 
@@ -1421,7 +1620,7 @@ const std::string & TreeParserVisitor::buildQualifierString(const clang::QualTyp
 
 std::shared_ptr<UML::CommonStructure::Type> TreeParserVisitor::makeSimpleType(const std::string & typeName) const
 {
-	std::shared_ptr<TypeImpl>	newType(std::make_shared<TypeImpl>());
+	std::shared_ptr<ClassifierImpl>	newType(std::make_shared<ClassifierImpl>());
 
 	newType->setName(typeName);
 	return newType;
@@ -1495,13 +1694,36 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else if (baseType->getTypeClass() == clang::Type::Typedef)
 	{
-		LOG4CXX_TRACE(logger, "Descending typedef around function pointer.");
+		LOG4CXX_TRACE(logger, "Descending typedef around because of getTypeClass.");
 		clang::QualType	tdType(baseType->castAs<clang::TypedefType>()->getDecl()->getCanonicalDecl()->getUnderlyingType());
 		auto		tdTuple(buildType(tdType, containerType));
-		std::shared_ptr<TypedefStringExpression>
-		  alias(new TypedefStringExpression(baseType->castAs<clang::TypedefType>()->getDecl()->getQualifiedNameAsString()));
+		std::string	alias(getPseudoQualifiedName(baseType->castAs<clang::TypedefType>()->getDecl()));
 
-		mergeAliasIntoType(alias, std::get<0>(tdTuple));
+		std::shared_ptr<ClassTuple>	aliasTuple(mergeAliasIntoType(alias, std::get<0>(tdTuple),
+						  baseType->castAs<clang::TypedefType>()->getDecl()));
+
+		std::get<0>(tdTuple)	= std::get<2>(*aliasTuple);
+		std::get<1>(tdTuple)	= std::get<0>(*aliasTuple);
+
+		return tdTuple;
+	}
+	else if (const clang::TypedefType * tdt = baseType->getAs<clang::TypedefType>())
+	{
+		LOG4CXX_TRACE(logger, "Descending typedef around because of dyn_cast<TypedefType>.");
+		clang::QualType	tdType(tdt->getDecl()->getUnderlyingType());
+		auto		tdTuple(buildType(tdType, containerType));
+		std::string	alias(getPseudoQualifiedName(tdt->getDecl()));
+
+		if (!std::get<0>(tdTuple))
+		{
+			std::get<0>(tdTuple)	= std::make_shared<ClassImpl>();
+			std::get<0>(tdTuple)->setName("(anonymous)");
+		}
+
+		std::shared_ptr<ClassTuple>	aliasTuple(mergeAliasIntoType(alias, std::get<0>(tdTuple), tdt->getDecl()));
+
+		std::get<0>(tdTuple)	= std::get<2>(*aliasTuple);
+		std::get<1>(tdTuple)	= std::get<0>(*aliasTuple);
 
 		return tdTuple;
 	}
@@ -1592,7 +1814,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		assert(baseClass && "Record/class/struct type has no CXXRecordDecl.");
 
-		fullyQualifiedName	= baseClass->getQualifiedNameAsString();
+		fullyQualifiedName	= getPseudoQualifiedName(baseClass);
 
 		LOG4CXX_TRACE(logger, "Descending class/record/union/struct " << fullyQualifiedName);
 
@@ -1634,6 +1856,13 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 					LOG4CXX_TRACE(logger,
 					  "Class Template Specialization without parameters???  " << fullyQualifiedName);
 				}
+			}
+			else
+			{
+				LOG4CXX_TRACE(logger, "Unknown template specialization " << baseType->getTypeClassName());
+
+				fullyQualifiedName	= baseType->getTypeClassName();
+				umlType			= makeSimpleType(fullyQualifiedName);
 			}
 		}
 		else
@@ -1744,7 +1973,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		const clang::CXXRecordDecl *	baseClass(icnType->getDecl());
 
-		fullyQualifiedName	= baseClass->getQualifiedNameAsString();
+		fullyQualifiedName	= getPseudoQualifiedName(baseClass);
 
 		std::shared_ptr<TreeParserVisitor::ClassTuple> existingType(findClass(fullyQualifiedName));
 
@@ -1791,38 +2020,50 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 			else
 				LOG4CXX_TRACE(logger, "Template Specialization without parameters???  " << fullyQualifiedName);
 		}
+		else
+		{
+			LOG4CXX_TRACE(logger, "Unknown template specialization " << baseType->getTypeClassName());
+
+			fullyQualifiedName	= baseType->getTypeClassName();
+			umlType			= makeSimpleType(fullyQualifiedName);
+		}
 	}
 	else
+	{
 		LOG4CXX_TRACE(logger, "Unknown attribute type " << baseType->getTypeClassName());
+
+		fullyQualifiedName	= baseType->getTypeClassName();
+		umlType			= makeSimpleType(fullyQualifiedName);
+	}
 
 	return {umlType, prefix + fullyQualifiedName + suffix, isMaxCardinality ? "*" : std::to_string(upperCardinality)};
 } // buildType
 
-void TreeParserVisitor::mergeAliasIntoType(std::shared_ptr<TypedefStringExpression> alias,
-  std::shared_ptr<UML::CommonStructure::Type> type) const
+std::shared_ptr<TreeParserVisitor::ClassTuple> TreeParserVisitor::mergeAliasIntoType(std::string alias,
+  std::shared_ptr<UML::CommonStructure::Type> type,
+  clang::TypedefNameDecl * declaration)
 {
-	if (alias && type)
+	std::shared_ptr<ClassTuple>	aliasType(findClass(alias));
+
+	if (!std::get<2>(*aliasType))
 	{
-		if (!type->getNameExpression())
-			type->setNameExpression(std::make_shared<MasterTypedefStringExpression>());
+		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+		std::get<2>(*aliasType)		= newClass;
+		newClass->setName(std::get<1>(*aliasType).back());
 
-		bool	addAlias(true);
+		std::shared_ptr<UML::Classification::Substitution>
+		  substitution(std::make_shared<UML::Classification::Substitution>());
 
-		for (std::shared_ptr<UML::Values::StringExpression> previousAlias : type->getNameExpression()->getSubExpression())
-			if (previousAlias->stringValue() == alias->stringValue())
-			{
-				addAlias	= false;
-				break;
-			}
-
-		if (addAlias)
-			type->getNameExpression()->addSubExpression(alias);
-
-		LOG4CXX_TRACE(logger, __FUNCTION__ << ":  " <<
-		  type->getName() << " (" << (unsigned long long)(std::dynamic_pointer_cast<ClassImpl>(type).get()) <<
-		  ") has " << type->getNameExpression()->getSubExpression().size() << " aliases.");
-		LOG4CXX_TRACE(logger, __FUNCTION__ << "        " << type->getNameExpression()->stringValue());
+		substitution->setContract(std::dynamic_pointer_cast<UML::Classification::Classifier>(type));
+		substitution->setSubstitutingClassifier(newClass);
+		newClass->addSubstitution(substitution);
+		initializeClassOwnership(newClass, std::get<1>(*aliasType));
+		appendLocationCommentOnce(newClass, m_context->getFullLoc(declaration->getBeginLoc()), "");
 	}
+
+	mergeTypedefComment(aliasType, declaration);
+
+	return aliasType;
 }
 
 std::string TreeParserVisitor::computeBuiltinTypeName(const clang::BuiltinType * builtinType) const
@@ -1995,7 +2236,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 		const clang::ClassTemplateDecl *templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 		const clang::CXXRecordDecl *	templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 		const std::string
-		  fullyQualifiedName(templateClass ? templateClass->getQualifiedNameAsString() : "UNNAMED");
+		  fullyQualifiedName(templateClass ? getPseudoQualifiedName(templateClass) : "UNNAMED");
 		std::shared_ptr<ClassTuple>	rootClass(findClass(fullyQualifiedName));
 
 		//
@@ -2040,7 +2281,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 			  templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 			const clang::CXXRecordDecl *
 			 templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
-			const std::string		fullyQualifiedName(templateClass->getQualifiedNameAsString());
+			const std::string		fullyQualifiedName(getPseudoQualifiedName(templateClass));
 			std::shared_ptr<ClassTuple>	rootClass(findClass(fullyQualifiedName));
 
 			LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
@@ -2209,7 +2450,7 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 	{
 	case clang::TemplateArgument::Null:
 	{
-		std::shared_ptr<TypeImpl>	nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("NullArgument")));
+		std::shared_ptr<ClassifierImpl>	nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("NullArgument")));
 
 		nullType->setTemplateParameter(parameter->getFormal());
 		parameter->setOwnedActual(nullType);
@@ -2228,8 +2469,8 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 		else
 		{
 			LOG4CXX_WARN(logger, "Unable to find parameter type for template argument " << returnTypeName << ".");
-			std::shared_ptr<TypeImpl>
-			  nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("UnknownArgument_" + returnTypeName)));
+			std::shared_ptr<ClassifierImpl>
+			  nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("UnknownArgument_" + returnTypeName)));
 
 			nullType->setTemplateParameter(parameter->getFormal());
 			parameter->setOwnedActual(nullType);
@@ -2250,7 +2491,8 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 		}
 		else
 		{
-			std::shared_ptr<TypeImpl> nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("NullArgument")));
+			std::shared_ptr<ClassifierImpl>
+			  nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("NullArgument")));
 
 			nullType->setTemplateParameter(parameter->getFormal());
 			parameter->setOwnedActual(nullType);
@@ -2258,11 +2500,14 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 	}
 	case clang::TemplateArgument::NullPtr:
 	{
-		auto [returnUMLType, returnTypeName, returnCardinality]	=
-		  buildType(arg.getNullPtrType(), std::shared_ptr<UML::CommonStructure::Type>());
+		//
+		// Ideally you should call arg.getAsNullPtr(), but there are indetereminate circumstances where this
+		// function will raise an assertion, and there is no way to test for this so just skip it entirely.
+		//
+		std::shared_ptr<ClassifierImpl> nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("NullArgument")));
 
-		returnUMLType->setTemplateParameter(parameter->getFormal());
-		parameter->setOwnedActual(returnUMLType);
+		nullType->setTemplateParameter(parameter->getFormal());
+		parameter->setOwnedActual(nullType);
 		break;
 	}
 	case clang::TemplateArgument::Integral:
@@ -2289,7 +2534,8 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 	}
 	case clang::TemplateArgument::Template:
 	{
-		std::shared_ptr<TypeImpl>	nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("TBDTemplateTemplateArgument")));
+		std::shared_ptr<ClassifierImpl>
+		  nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("TBDTemplateTemplateArgument")));
 
 		nullType->setTemplateParameter(parameter->getFormal());
 		parameter->setOwnedActual(nullType);
@@ -2306,7 +2552,7 @@ void TreeParserVisitor::setTemplateArgument(std::shared_ptr<UML::CommonStructure
 		break;
 	case clang::TemplateArgument::Expression:
 	{
-		std::shared_ptr<TypeImpl>	nullType(std::dynamic_pointer_cast<TypeImpl>(makeSimpleType("TBDExpression")));
+		std::shared_ptr<ClassifierImpl>	nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("TBDExpression")));
 
 		nullType->setTemplateParameter(parameter->getFormal());
 		parameter->setOwnedActual(nullType);
@@ -2361,34 +2607,7 @@ void TreeParserVisitor::imagineClass(std::shared_ptr<ClassTuple> imaginedClass)
 	std::shared_ptr<ClassImpl>	newClass(new ClassImpl);
 	std::get<2>(*imaginedClass)	= newClass;
 	newClass->setName(std::get<1>(*imaginedClass).back());
-
-	std::shared_ptr<PackageImpl>	containingNS
-	  (std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(std::get<0>(*imaginedClass))));
-
-	if (containingNS)
-	{
-		newClass->setOwner(containingNS);
-		newClass->setNamespaceKW(containingNS);
-		containingNS->addOwnedType(newClass);
-
-		std::shared_ptr<UML::CommonStructure::Comment>	ownerComment(getLocationComment(containingNS));
-		ownerComment->addAnnotatedElement(newClass);
-	}
-	else
-	{
-		std::shared_ptr<ClassImpl>	containingClass
-		  (std::dynamic_pointer_cast<ClassImpl>(findContainingClass(std::get<0>(*imaginedClass))));
-
-		if (containingClass)
-		{
-			newClass->setOwner(containingClass);
-			newClass->setNamespaceKW(containingClass);
-			containingClass->addNestedClassifier(newClass);
-
-			std::shared_ptr<UML::CommonStructure::Comment>	ownerComment(getLocationComment(containingClass));
-			ownerComment->addAnnotatedElement(newClass);
-		}
-	}
+	initializeClassOwnership(newClass, std::get<1>(*imaginedClass));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -2462,6 +2681,72 @@ bool TreeParserVisitor::appendLocationCommentOnce(std::shared_ptr<UML::CommonStr
 	}
 
 	return true;	// Comment added, i.e., the first time we've passed this location.
+}
+
+void TreeParserVisitor::mergeTypedefComment(std::shared_ptr<ClassTuple> tdClass, clang::TypedefNameDecl * declaration)
+{
+	std::stringstream		tdEntry;
+	std::shared_ptr<ClassImpl>	c(std::get<2>(*tdClass));
+
+	tdEntry << std::get<0>(*tdClass);
+
+	const clang::FullSourceLoc &	fullLocation(m_context->getFullLoc(declaration->getBeginLoc()));
+	std::string			filepath;
+
+	if (fullLocation.getFileEntryRef())
+	{
+		if (UMLConfig().isCanonicalLocations())
+			filepath = std::filesystem::canonical(fullLocation.getFileEntryRef()->getName().str()).string();
+		else if (UMLConfig().isFileOnlyLocations())
+			filepath = std::filesystem::path(fullLocation.getFileEntryRef()->getName().str()).filename().string();
+		else
+			filepath = fullLocation.getFileEntryRef()->getName().str();
+	}
+
+	if (UMLConfig().isOmitLocationLine())
+	{
+		if (!filepath.empty())
+			tdEntry << " - " << filepath;
+	}
+	else
+	{
+		if (filepath.empty())
+			tdEntry << " - " <<
+			  fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber();
+		else
+			tdEntry << " - " <<
+			  filepath << ":" << fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber();
+	}
+
+	mergeTypedefComment(c, tdEntry.str(), true);
+}
+
+void TreeParserVisitor::mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c, const std::string & tdString,
+  bool isDirect)
+{
+	if (c->getSubstitution().empty())
+		return;
+
+	for (std::shared_ptr<UML::Classification::Substitution> substitution = c->getSubstitution()[0];
+	  substitution;
+	  substitution = substitution->getContract()->getSubstitution().empty() ?
+	    std::shared_ptr<UML::Classification::Substitution>() : substitution->getContract()->getSubstitution()[0])
+	{
+		std::shared_ptr<UML::Classification::Classifier>
+		  contract(std::dynamic_pointer_cast<UML::Classification::Classifier>(substitution->getContract()));
+		std::shared_ptr<CommentImpl>	typedefComment(dynamic_pointer_cast<CommentImpl>(getTypedefComment(c)));
+
+		if (!typedefComment)
+		{
+			typedefComment	= std::make_shared<CommentImpl>();
+			contract->addOwnedComment(typedefComment);
+			typedefComment->setBody(TYPEDEF_COMMENT_START + "\n" + tdString + (isDirect ? "" : " (indirect)"));
+		}
+		else if (!typedefComment->getBody().contains(tdString))
+			typedefComment->setBody(typedefComment->getBody() + "\n" + tdString + (isDirect ? "" : " (indirect)"));
+
+		mergeTypedefComment(contract, tdString, false);
+	}
 }
 
 void TreeParserVisitor::addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element,
@@ -3589,10 +3874,93 @@ void TreeParserVisitor::addAttributeComment(std::shared_ptr<UML::CommonStructure
 // Function Parsiong
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
+{
+	std::shared_ptr<ClassImpl>						methodClass;
+	std::shared_ptr<OperationImpl>						op;
+
+	if (clang::CXXMethodDecl * methodDecl = clang::dyn_cast<clang::CXXMethodDecl>(functionDecl))
+	{
+		clang::CXXRecordDecl *	parentClassDecl(methodDecl->getParent());
+		std::string		fullyQualifiedName(getPseudoQualifiedName(parentClassDecl));
+		ClassList::iterator	parentClass(std::find_if(m_classList.begin(), m_classList.end(),
+					  [ & fullyQualifiedName ] (auto & c) { return std::get<0>(*c) == fullyQualifiedName; }));
+
+		assert(parentClass != m_classList.end() && "Class not found when visiting function decl.");
+
+		methodClass	= std::get<2>(**parentClass);
+
+		std::vector<std::shared_ptr<UML::Classification::Operation>>::iterator
+		  opIter(std::find_if(methodClass->getOwnedOperationMutable().begin(), methodClass->getOwnedOperationMutable().end(),
+		  [ & functionDecl ] ( auto & o ) { return o->getName() == functionDecl->getNameAsString(); }));
+
+		if (opIter == methodClass->getOwnedOperationMutable().end())
+		{
+			LOG4CXX_WARN(logger, __FUNCTION__ << ":  " <<
+			  "No function definition found for " << methodClass->getName() << "::" << functionDecl->getNameAsString());
+
+			return true;
+		}
+		else
+			op	= std::dynamic_pointer_cast<OperationImpl>(*opIter);
+	}
+	else
+	{
+		std::shared_ptr<ClassTuple>		classTuple(findClass(UTILITY_CLASS_LABEL));
+
+		if (!std::get<2>(*classTuple))
+		{
+			std::get<2>(*classTuple)	= std::make_shared<ClassImpl>();
+			std::get<2>(*classTuple)->setName(UTILITY_CLASS_LABEL);
+		}
+
+		methodClass	= std::get<2>(*classTuple);
+
+		std::vector<std::shared_ptr<UML::Classification::Operation>>::iterator
+		  opIter(std::find_if(methodClass->getOwnedOperationMutable().begin(), methodClass->getOwnedOperationMutable().end(),
+		  [ & functionDecl ] ( auto & o ) { return o->getName() == functionDecl->getNameAsString(); }));
+
+		if (opIter == methodClass->getOwnedOperationMutable().end())
+		{
+			extractConfigurationFromComments(functionDecl);
+
+			std::string	functionName(functionDecl->getNameAsString());
+			size_t		templateStart(functionName.find('<'));
+
+			if (templateStart != std::string::npos)
+				functionName	= functionName.substr(0, templateStart);
+
+			auto [resultType, resultTypeName, resultCardinality]=buildType(functionDecl->getReturnType(), methodClass);
+
+			op	= buildOperation(functionName, resultType, methodClass, functionDecl);
+
+			op->setVisibility(UML::CommonStructure::PUBLIC);
+			op->setLower(resultCardinality == "*" ? 0 : 1);
+			op->setIsAbstract(false);
+			op->setUpper
+			  (resultCardinality == "*" ? std::numeric_limits<unsigned>::max() : std::atoi(resultCardinality.c_str()));
+		}
+		else
+			op	= std::dynamic_pointer_cast<OperationImpl>(*opIter);
+	}
+
+	buildFunctionBody(methodClass, op, functionDecl);
+
+	return true;
+}
+
 void TreeParserVisitor::buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
   std::shared_ptr<OperationImpl> function,
   const clang::FunctionDecl * functionDecl)
 {
+	if (!function->getMethod().empty())
+	{
+		LOG4CXX_TRACE(logger, __FUNCTION__ <<
+		  ":  Skipping already implemented function " << owningClass->getName() << "::" << function->getName());
+
+		return;
+	}
+
 	if (functionDecl->hasBody())
 	{
 		buildStatement(owningClass,
@@ -3608,7 +3976,8 @@ void TreeParserVisitor::buildFunctionBody(std::shared_ptr<UML::StructuredClassif
 		  functionDecl->getDefinition()->getBody());
 	}
 	else
-		LOG4CXX_WARN(logger, "No function definition found for " << owningClass->getName() << "::" << function->getName());
+		LOG4CXX_TRACE(logger, __FUNCTION__ <<
+		  ":  No function definition found for " << owningClass->getName() << "::" << function->getName());
 }
 
 std::shared_ptr<UML::Interactions::Interaction>
@@ -3885,6 +4254,41 @@ std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
 	assert(false && "Interaction found without a BehaviorExecutionSpecification.");
 }
 
+bool TreeParserVisitor::ignoreMacroContent(clang::SourceRange sourceRange)
+{
+	clang::SourceLocation	loc(sourceRange.getBegin());
+
+	if (!loc.isValid() || !loc.isMacroID())
+	{
+		loc	= sourceRange.getEnd();
+
+		if (!loc.isValid() || !loc.isMacroID())
+			return false;
+	}
+
+	while (loc.isValid() && loc.isMacroID())
+	{
+		std::string	name(clang::Lexer::getImmediateMacroName(loc, m_context->getSourceManager(), clang::LangOptions()));
+
+		if (m_cachedIgnoredMacros.contains(name))
+			return true;
+
+		for (std::set<std::string>::const_iterator m = UMLConfig().beginIgnoredMacros();
+		  m != UMLConfig().endIgnoredMacros();
+		  m++)
+			if (name.contains(*m))
+			{
+				m_cachedIgnoredMacros.insert(*m);
+
+				return true;
+			}
+
+		loc	= m_context->getSourceManager().getImmediateMacroCallerLoc(loc);
+	}
+
+	return false;
+}
+
 void TreeParserVisitor::buildStatement(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
   std::shared_ptr<OperationImpl> function,
   std::shared_ptr<UML::Interactions::Interaction> fragment,
@@ -3895,6 +4299,9 @@ void TreeParserVisitor::buildStatement(std::shared_ptr<UML::StructuredClassifier
 		LOG4CXX_TRACE(logger, "Skipping null statement.");
 		return;
 	}
+
+	if (ignoreMacroContent(compoundStatement->getSourceRange()))
+		return;
 
 	if (clang::isa<clang::DeclStmt>(compoundStatement))
 		buildDeclStmt(owningClass, function, fragment, clang::dyn_cast<clang::DeclStmt>(compoundStatement));
@@ -3975,6 +4382,9 @@ void TreeParserVisitor::buildExpression(std::shared_ptr<UML::StructuredClassifie
 		LOG4CXX_TRACE(logger, "Skipping null expression.");
 		return;
 	}
+
+	if (ignoreMacroContent(expression->getSourceRange()))
+		return;
 
 	if (clang::isa<clang::CXXRewrittenBinaryOperator>(expression))
 		buildCXXRewrittenBinaryOperator(owningClass, function, fragment,
@@ -4283,7 +4693,7 @@ std::stringstream & TreeParserVisitor::buildExpression(std::shared_ptr<UML::Stru
 		return buildMatrixSubscriptExpr(owningClass, sstream, clang::dyn_cast<clang::MatrixSubscriptExpr>(expression));
 	else if (clang::isa<clang::CallExpr>(expression))
 		return buildCallExpr(owningClass, sstream, clang::dyn_cast<clang::CallExpr>(expression));
-	else if (clang::isa<clang::MemberExpr   >(expression))
+	else if (clang::isa<clang::MemberExpr>(expression))
 		return buildMemberExpr(owningClass, sstream, clang::dyn_cast<clang::MemberExpr>(expression));
 	else if (clang::isa<clang::CompoundLiteralExpr>(expression))
 		return buildCompoundLiteralExpr(owningClass, sstream, clang::dyn_cast<clang::CompoundLiteralExpr>(expression));
@@ -5625,7 +6035,7 @@ void TreeParserVisitor::buildCXXConstructExpr(std::shared_ptr<UML::StructuredCla
 	if (calledClass)
 	{
 		std::shared_ptr<DummyEndpointTuple>		classTuple(findDummyClass(calledClass,
-								  calledClass->getQualifiedNameAsString()));
+								  getPseudoQualifiedName(calledClass)));
 		std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);
 		std::shared_ptr<OperationImpl>			op(buildOperation(getConstructorName(constructor),
 								  std::shared_ptr<UML::CommonStructure::Type>(),
@@ -5783,7 +6193,7 @@ void TreeParserVisitor::buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassi
 	std::shared_ptr<OperationImpl>			calledOperation(new OperationImpl);
 	clang::CXXRecordDecl *				destroyedClass(cxxDeleteExpr->getDestroyedType()->getAsCXXRecordDecl());
 	std::shared_ptr<DummyEndpointTuple>		classTuple(findDummyClass(destroyedClass,
-							  destroyedClass->getQualifiedNameAsString()));
+							  getPseudoQualifiedName(destroyedClass)));
 	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);
 
 	receiver->setMessage(message);
@@ -5834,7 +6244,20 @@ std::stringstream & TreeParserVisitor::buildTypeTraitExpr(std::shared_ptr<UML::S
   std::stringstream & sstream,
   const clang::TypeTraitExpr * typeTraitExpr)
 {
-	// No-op
+	clang::PrintingPolicy	policy(m_context->getLangOpts());
+	std::string		separator;
+
+	policy.SuppressScope	= false;
+
+	sstream << clang::getTraitName(typeTraitExpr->getTrait()) << "(";
+
+	for (unsigned i = 0; i < typeTraitExpr->getNumArgs(); ++i)
+	{
+		auto [traitType, traitTypeName, traitCardinality] = buildType(typeTraitExpr->getArg(i)->getType(), owningClass);
+
+		sstream << separator << traitTypeName;
+		separator = ", ";
+	}
 
 	return sstream;
 }
@@ -6196,7 +6619,9 @@ std::stringstream & TreeParserVisitor::buildDeclRefExpr(std::shared_ptr<UML::Str
   std::stringstream & sstream,
   const clang::DeclRefExpr * declRefExpr)
 {
-	// No-op
+	sstream << 
+	  (declRefExpr->hasQualifier() ? extractNestedName(declRefExpr->getQualifier()) : "") <<
+	  declRefExpr->getNameInfo().getName().getAsString();
 
 	return sstream;
 }
@@ -6209,15 +6634,75 @@ void TreeParserVisitor::buildIntegerLiteral(std::shared_ptr<UML::StructuredClass
 	// No-op
 }
 
+///
+/// Retrieve the original literal text from source code.
+/// Works for IntegerLiteral, FloatingLiteral, CharacterLiteral, StringLiteral, etc.
+/// This function is necessary because the "normal" getValue approaches do not work well.
+///
+std::string TreeParserVisitor::getLiteralText(const clang::Expr *literal) const
+{
+	if (!literal)
+		return "";
+
+	const clang::SourceManager &	sm(m_context->getSourceManager());
+	const clang::LangOptions &	langOpts(m_context->getLangOpts());
+	clang::SourceLocation		begin(literal->getBeginLoc());
+	clang::SourceLocation		end(literal->getEndLoc());
+
+	if (!begin.isValid() || !end.isValid())
+		return "";
+
+	// Normalize macro locations to spelling locations
+	begin	= sm.getSpellingLoc(begin);
+	end	= sm.getSpellingLoc(end);
+
+	// Try to get text using Lexer
+	clang::SourceLocation	endTokenLoc(clang::Lexer::getLocForEndOfToken(end, 0, sm, langOpts));
+
+	// Dceompose locations into (FileID, OFfset)
+	std::pair<clang::FileID, unsigned>	beginInfo(sm.getDecomposedLoc(begin));
+	std::pair<clang::FileID, unsigned>	endInfo(sm.getDecomposedLoc(end));
+
+	// Ensure both locations are from the same file and valid
+	if (beginInfo.first == endInfo.first && beginInfo.first.isValid())
+	{
+		clang::StringRef	buffer(sm.getBufferData(beginInfo.first));
+
+		unsigned	beginOffset(beginInfo.second);
+		unsigned	endOffset(endInfo.second);
+
+		if (beginOffset < buffer.size() && endOffset <= buffer.size() && beginOffset < endOffset)
+		{
+			return buffer.slice(beginOffset, endOffset).str();
+		}
+	}
+
+	// Fallback:  Use raw lexer from begin location
+	std::pair<clang::FileID, unsigned>	locInfo(sm.getDecomposedSpellingLoc(begin));
+
+	if (locInfo.first.isInvalid())
+		return "";
+
+	clang::StringRef	buffer(sm.getBufferData(locInfo.first));
+	const char *		tokenStart(buffer.data() + locInfo.second);
+	clang::Lexer		lex(begin, langOpts, buffer.begin(), tokenStart, buffer.end());
+	clang::Token		tok;
+
+	lex.LexFromRawLexer(tok);
+
+	if (tok.isLiteral())
+	{
+		return std::string(tok.getLiteralData(), tok.getLength());
+	}
+
+	return "";
+}
+
 std::stringstream & TreeParserVisitor::buildIntegerLiteral(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
   std::stringstream & sstream,
   const clang::IntegerLiteral * integerLiteral)
 {
-	llvm::SmallVector<char>	llvmString(1 + integerLiteral->getValue().getBitWidth() * 3 / 10);
-	integerLiteral->getValue().toStringSigned(llvmString);
-	std::string	cString(llvmString.begin(), llvmString.end());
-
-	sstream << cString;
+	sstream << getLiteralText(integerLiteral);
 
 	return sstream;
 }
@@ -6234,7 +6719,7 @@ std::stringstream & TreeParserVisitor::buildFixedPointLiteral(std::shared_ptr<UM
   std::stringstream & sstream,
   const clang::FixedPointLiteral * fixedPointLiteral)
 {
-	sstream << fixedPointLiteral->getValueAsString(10);
+	sstream << getLiteralText(fixedPointLiteral);
 
 	return sstream;
 }
@@ -6251,27 +6736,7 @@ std::stringstream & TreeParserVisitor::buildCharacterLiteral(std::shared_ptr<UML
   std::stringstream & sstream,
   const clang::CharacterLiteral * characterLiteral)
 {
-	switch (characterLiteral->getKind())
-	{
-	case clang::CharacterLiteralKind::Ascii:
-		if (std::isprint(char(characterLiteral->getValue())))
-			sstream << char(characterLiteral->getValue());
-		else
-			sstream << characterLiteral->getValue();
-		break;
-	case clang::CharacterLiteralKind::Wide:
-		if (std::iswprint(wchar_t(characterLiteral->getValue())))
-			sstream << "&#x" << std::hex << uint16_t(characterLiteral->getValue());
-		else
-			sstream << characterLiteral->getValue();
-		break;
-	case clang::CharacterLiteralKind::UTF8:
-		sstream << "&#x" << std::hex << uint8_t(characterLiteral->getValue());
-	case clang::CharacterLiteralKind::UTF16:
-		sstream << "&#x" << std::hex << uint16_t(characterLiteral->getValue());
-	case clang::CharacterLiteralKind::UTF32:
-		sstream << "&#x" << std::hex << uint32_t(characterLiteral->getValue());
-	}
+	sstream << getLiteralText(characterLiteral);
 
 	return sstream;
 }
@@ -6288,7 +6753,7 @@ std::stringstream & TreeParserVisitor::buildFloatingLiteral(std::shared_ptr<UML:
   std::stringstream & sstream,
   const clang::FloatingLiteral * floatingLiteral)
 {
-	sstream << floatingLiteral->getValueAsApproximateDouble();
+	sstream << getLiteralText(floatingLiteral);
 
 	return sstream;
 }
@@ -6305,9 +6770,7 @@ std::stringstream & TreeParserVisitor::buildImaginaryLiteral(std::shared_ptr<UML
   std::stringstream & sstream,
   const clang::ImaginaryLiteral * imaginaryLiteral)
 {
-	buildExpression(owningClass, sstream, imaginaryLiteral->getSubExpr());
-
-	sstream << "i";
+	sstream << getLiteralText(imaginaryLiteral);
 
 	return sstream;
 }
@@ -6324,7 +6787,7 @@ std::stringstream & TreeParserVisitor::buildStringLiteral(std::shared_ptr<UML::S
   std::stringstream & sstream,
   const clang::StringLiteral * stringLiteral)
 {
-	sstream << stringLiteral->getString().str();
+	sstream << getLiteralText(stringLiteral);
 
 	return sstream;
 }
@@ -6334,26 +6797,7 @@ void TreeParserVisitor::buildPredefinedExpr(std::shared_ptr<UML::StructuredClass
   std::shared_ptr<UML::Interactions::Interaction> fragment,
   const clang::PredefinedExpr * predefinedExpr)
 {
-	for (const clang::Stmt * arg : predefinedExpr->children())
-		//
-		// The documentation doesn't say whether this test is necessary, or whether the children
-		// are the arguments to the predefined function, but we'll give it a shot.
-		// Given the children are Stmt and not Expr, there's a good chance they are not.
-		//
-		if (arg != predefinedExpr->getFunctionName() && clang::isa<clang::Expr>(arg))
-			buildExpression(owningClass, function, fragment, clang::dyn_cast<clang::Expr>(arg));
-
-	std::shared_ptr<DummyEndpointTuple>		classTuple(findDummyClass(nullptr, "<Predefined Functions>"));
-	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);
-	std::shared_ptr<OperationImpl>			op(std::make_shared<OperationImpl>());
-	std::stringstream				functionName;
-
-	buildStringLiteral(owningClass, functionName, predefinedExpr->getFunctionName());
-	op->setName(functionName.str());
-	op->setClassKW(std::get<1>(*classTuple));
-	std::get<1>(*classTuple)->addOwnedOperation(op);
-	appendFunctionCall(fragment, op, otherLifeline, m_context->getFullLoc(predefinedExpr->getBeginLoc()),
-	  UML::Interactions::SYNCHCALL);
+	// No-op
 }
 
 std::stringstream & TreeParserVisitor::buildPredefinedExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -6364,29 +6808,7 @@ std::stringstream & TreeParserVisitor::buildPredefinedExpr(std::shared_ptr<UML::
 
 	buildStringLiteral(owningClass, functionName, predefinedExpr->getFunctionName());
 
-	sstream << functionName.str() << "(";
-
-	bool	isFirstArg(true);
-
-	for (const clang::Stmt * arg : predefinedExpr->children())
-	{
-		//
-		// The documentation doesn't say whether this test is necessary, or whether the children
-		// are the arguments to the predefined function, but we'll give it a shot.
-		// Given the children are Stmt and not Expr, there's a good chance they are not.
-		//
-		if (arg != predefinedExpr->getFunctionName() && clang::isa<clang::Expr>(arg))
-		{
-			if (isFirstArg)
-				isFirstArg	= false;
-			else
-				sstream << ", ";
-
-			buildExpression(owningClass, sstream, clang::dyn_cast<clang::Expr>(arg));
-		}
-	}
-
-	sstream << ")";
+	sstream << " " << functionName.str() << " ";
 
 	return sstream;
 }
@@ -6554,7 +6976,7 @@ void TreeParserVisitor::buildCallExpr(std::shared_ptr<UML::StructuredClassifiers
 
 	if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
 		classTuple	= findDummyClass(memberExpr->getRecordDecl(),
-		  memberExpr->getRecordDecl()->getQualifiedNameAsString());
+		  getPseudoQualifiedName(memberExpr->getRecordDecl()));
 	else if (const clang::CXXOperatorCallExpr * operatorExpr = clang::dyn_cast<clang::CXXOperatorCallExpr>(callExpr))
 	{
 		if (operatorExpr->getDirectCallee())
@@ -6562,7 +6984,7 @@ void TreeParserVisitor::buildCallExpr(std::shared_ptr<UML::StructuredClassifiers
 			if (const clang::CXXMethodDecl* methodDecl =
 			  clang::dyn_cast<clang::CXXMethodDecl>(operatorExpr->getDirectCallee()))
 				classTuple	= findDummyClass(methodDecl->getParent(),
-				  methodDecl->getParent()->getQualifiedNameAsString());
+				  getPseudoQualifiedName(methodDecl->getParent()));
 			else
 				classTuple	= findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
 		}
@@ -6752,42 +7174,7 @@ std::stringstream & TreeParserVisitor::buildMemberExpr(std::shared_ptr<UML::Stru
 {
 	buildExpression(owningClass, sstream, memberExpr->getBase());
 
-	std::string	memberQualifier;
-
-	if (memberExpr->hasQualifier())
-	{
-		clang::NestedNameSpecifier *	qualifier(memberExpr->getQualifier());
-
-		switch(qualifier->getKind())
-		{
-		case clang::NestedNameSpecifier::Identifier:
-			memberQualifier	= qualifier->getAsIdentifier()->getName();
-			memberQualifier	+= "::";
-			break;
-		case clang::NestedNameSpecifier::Namespace:
-			memberQualifier	= qualifier->getAsNamespace()->getQualifiedNameAsString();
-			memberQualifier	+= "::";
-			break;
-		case clang::NestedNameSpecifier::NamespaceAlias:
-			memberQualifier	= qualifier->getAsNamespaceAlias()->getQualifiedNameAsString() + "::";
-			break;
-		case clang::NestedNameSpecifier::TypeSpec:
-		case clang::NestedNameSpecifier::TypeSpecWithTemplate:
-		{
-			std::shared_ptr<clang::QualType>
-			  tempQualType(std::make_shared<clang::QualType>(qualifier->getAsType(), 0));
-			auto dummyClass(std::make_shared<ClassImpl>());
-			auto [nestedType, memberQualifier, nestedCardinality]	= buildType(*tempQualType, dummyClass);
-
-			memberQualifier	+= "::";
-			break;
-		}
-		case clang::NestedNameSpecifier::Global:
-		case clang::NestedNameSpecifier::Super:
-			break;
-		}
-	}
-
+	std::string	memberQualifier(memberExpr->hasQualifier() ? extractNestedName(memberExpr->getQualifier()) : "");
 	std::string	deref;
 
 	if (memberExpr->getBase()->getType()->isPointerType())
@@ -6802,6 +7189,34 @@ std::stringstream & TreeParserVisitor::buildMemberExpr(std::shared_ptr<UML::Stru
 	sstream << deref << memberQualifier << memberExpr->getMemberDecl()->getNameAsString();
 
 	return sstream;
+}
+
+std::string TreeParserVisitor::extractNestedName(clang::NestedNameSpecifier * qualifier)
+{
+	switch(qualifier->getKind())
+	{
+	case clang::NestedNameSpecifier::Identifier:
+		return std::string(qualifier->getAsIdentifier()->getName()) + "::";
+	case clang::NestedNameSpecifier::Namespace:
+		return getPseudoQualifiedName(qualifier->getAsNamespace()) + "::";
+	case clang::NestedNameSpecifier::NamespaceAlias:
+		return getPseudoQualifiedName(qualifier->getAsNamespaceAlias()) + "::";
+	case clang::NestedNameSpecifier::TypeSpec:
+	case clang::NestedNameSpecifier::TypeSpecWithTemplate:
+	{
+		std::shared_ptr<clang::QualType>
+		  tempQualType(std::make_shared<clang::QualType>(qualifier->getAsType(), 0));
+		auto dummyClass(std::make_shared<ClassImpl>());
+		auto [nestedType, memberQualifier, nestedCardinality]	= buildType(*tempQualType, dummyClass);
+
+		memberQualifier	+= "::";
+
+		return memberQualifier;
+	}
+	case clang::NestedNameSpecifier::Global:
+	case clang::NestedNameSpecifier::Super:
+		return "";
+	}
 }
 
 void TreeParserVisitor::buildCompoundLiteralExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -6837,14 +7252,21 @@ std::stringstream & TreeParserVisitor::buildCastExpr(std::shared_ptr<UML::Struct
   std::stringstream & sstream,
   const clang::CastExpr * castExpr)
 {
-	auto					dummyClass(std::make_shared<ClassImpl>());
-	auto [castType, castTypeName, castCardinality]	= buildType(castExpr->getType(), dummyClass);
+	if (clang::dyn_cast<clang::ImplicitCastExpr>(castExpr))
+	{
+		buildExpression(owningClass, sstream, castExpr->getSubExpr());
+	}
+	else
+	{
+		auto					dummyClass(std::make_shared<ClassImpl>());
+		auto [castType, castTypeName, castCardinality]	= buildType(castExpr->getType(), dummyClass);
 
-	sstream << "(" << castTypeName << ")(";
+		sstream << "(" << castTypeName << ")(";
 
-	buildExpression(owningClass, sstream, castExpr->getSubExpr());
+		buildExpression(owningClass, sstream, castExpr->getSubExpr());
 
-	sstream << ")";
+		sstream << ")";
+	}
 
 	return sstream;
 }

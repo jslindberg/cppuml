@@ -21,6 +21,7 @@
 #include <algorithm>
 
 const std::string	COMMENT_START("-- Source Locations --");
+const std::string	TYPEDEF_COMMENT_START("-- Typedefs --");
 
 void buildQualifiedName(std::stringstream & stream,
   const std::shared_ptr<const UML::CommonStructure::NamedElement> element,

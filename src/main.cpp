@@ -66,6 +66,10 @@ const std::string	OPERATION_PARAMETERS("--operation-parameters");
 const std::string	OPERATION_NAMES("--operation-names");
 const std::string	OPERATION_QUALIFY_PARAMETERS("--operation-qualify-parameters");
 const std::string	SKIP_STD_OBJECTS("--skip-std-objects");
+const std::string	NO_DRAW_FUNCTION("--no-draw-function");
+const std::string	NO_DESCEND_FUNCTION("--no-descend-function");
+const std::string	MAX_DESCENT("--max-descent");
+const std::string	IGNORE_MACRO("--ignore-macro");
 
 //
 // Interprets arguments of the form -<key>=<value>
@@ -145,6 +149,26 @@ bool process_argument(const std::string & arg)
 		iterateArgString(value, delim, [& configuration] (const std::string & v)
 		{
 			configuration.setScale(v);
+		} );
+	else if (NO_DRAW_FUNCTION == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.addNoDrawFunction(v);
+		} );
+	else if (NO_DESCEND_FUNCTION == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.addNoDescendFunction(v);
+		} );
+	else if (MAX_DESCENT == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.setMaxDescent(v);
+		} );
+	else if (IGNORE_MACRO == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.addIgnoredMacro(v);
 		} );
 	else if (OUTPUT_FILENAME == key)
 		configuration.setOutputFilename(value);

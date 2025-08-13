@@ -58,6 +58,7 @@ struct SequenceDiagram
 	std::vector<std::string>						recursionStack;
 	std::shared_ptr<const UML::CommonStructure::NamedElement>		initialClass;
 	const UMLConfig &							config;
+	unsigned								descent	= 0;
 
 	SequenceDiagram(const UMLConfig & _config) : config(_config)	{}
 };

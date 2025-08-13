@@ -16,6 +16,8 @@
 
 #include <sstream>
 #include <iostream>
+#include <algorithm>
+#include <limits>
 
 std::set<std::string>									UMLConfig::m_targetClasses;
 std::set<std::string>									UMLConfig::m_targetFunctions;
@@ -70,6 +72,10 @@ bool								UMLConfig::m_operationParameters(false);
 bool								UMLConfig::m_operationNames(false);
 bool								UMLConfig::m_operationQualifyParams(false);
 bool								UMLConfig::m_skipSTDObjects(false);
+std::set<std::string>						UMLConfig::m_noDrawFunctions;
+std::set<std::string>						UMLConfig::m_noDescendFunctions;
+unsigned							UMLConfig::m_maxDescent(std::numeric_limits<unsigned>::max());
+std::set<std::string>						UMLConfig::m_ignoredMacros;
 
 const std::string	DRAW_CLASS("draw class");
 const std::string	PUBLIC_ONLY("public only");
@@ -90,6 +96,8 @@ const std::string	OPERATION_TEMPLATES("draw operation templates");
 const std::string	OPERATION_PARAMETERS("draw operation parameters");
 const std::string	OPERATION_NAMES("draw operation names");
 const std::string	OPERATION_QUALIFY_PARAMETERS("draw operation parameters qualified");
+const std::string	NO_DRAW_FUNCTION("no draw function");
+const std::string	NO_DESCEND_FUNCTION("no descend function");
 
 void UMLConfig::extractLocalFlags(const std::string & filename,
   unsigned startLineNumber,
@@ -206,6 +214,12 @@ void UMLConfig::parseFlag(const std::string flagString,
 	else if (flagString.starts_with(OPERATION_QUALIFY_PARAMETERS))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::OPERATION_QUALIFY_PARAMETERS);
+	else if (flagString.starts_with(NO_DRAW_FUNCTION))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::NO_DRAW_FUNCTION);
+	else if (flagString.starts_with(NO_DESCEND_FUNCTION))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::NO_DESCEND_FUNCTION);
 }
 
 void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> element,
@@ -377,4 +391,35 @@ bool UMLConfig::isOperationQualifyParameters(const std::shared_ptr<const UML::Co
 		return true;
 	else
 		return m_operationQualifyParams;
+}
+
+bool UMLConfig::isNoDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	std::string	fullyQualifiedName(buildQualifiedName(element));
+
+	if (localFlags.contains(ConfigFlags::NO_DRAW_FUNCTION) ||
+	  std::find_if(m_noDrawFunctions.begin(), m_noDrawFunctions.end(),
+	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_noDrawFunctions.end())
+		return true;
+
+	return false;
+}
+
+bool UMLConfig::isNoDescendFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	std::string	fullyQualifiedName(buildQualifiedName(element));
+
+	if (localFlags.contains(ConfigFlags::NO_DESCEND_FUNCTION) ||
+	  std::find_if(m_noDescendFunctions.begin(), m_noDescendFunctions.end(),
+	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_noDescendFunctions.end())
+		return true;
+
+	return false;
+}
+
+void UMLConfig::setMaxDescent(const std::string & newMax)
+{
+	m_maxDescent	= std::stoul(newMax);
 }

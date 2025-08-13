@@ -50,7 +50,13 @@ The following arguments require a comma-separated list of sub-options:
 - `--scale-diagram=<###>`
    - PlantUML diagram images have a maximum size, but the diagram may be scaled to fit into that maximum.  The option given to this argument will be written directly to the output file as the document scale factor.  The valid range of values is greater than zero and less than or equal to one.  Values outside of this range will be ignored.
 - `--comment-flag=<marker>`
-   - Options to the diagram may be speicified by adding annotations in the header comments of classes as shown in the example below in the **EMBEDDED SOURCE ANNOTATIONS** section.  The options are indicated in the comments by a marker string that defaults to `<>->`.  Use this option to select an alternate marker string for embedded annotations.
+   - Options to the diagram may be specified by adding annotations in the header comments of classes as shown in the example below in the **EMBEDDED SOURCE ANNOTATIONS** section.  The options are indicated in the comments by a marker string that defaults to `<>->`.  Use this option to select an alternate marker string for embedded annotations.
+- `--no-draw-function`
+   - Function names following this argument will not be drawn in the sequence diagram.  The names used in this argument are the initial components of a fully-qualified name.  Any function whose beginning name components entirely match the specified name will not be drawn.  Specifying the fully-qualified name of a class or namespace will cause all functions in that namespace to not be drawn.  `--function` supercedes this function.
+- `--no-descend-function`
+   - Function names following this argument will be drawn in the sequence diagram, but no function calls within that function will be drawn.  The names used in this argument are the initial components of a fully-qualified name.  Any function whose beginning name components entirely match the specified name will not be drawn.  Specifying the fully-qualified name of a class or namespace will cause all functions in that namespace to not be drawn.
+-  --ignore-macro
+   - Statements contained in macros named following this argument will be ignored in sequence diagrams.  A match is made if the supplied name appears anywhere in the macro name.  It does not have to be an exact match.
 
 These must be specified in the format:
 
@@ -108,7 +114,7 @@ The following flags are passed as simple switches. Their presence alone enables 
 - `--operation-qualify-parameters`
    - When this flag is epecified parameter types will be drawn with their fully-qualified names.  This flag has no effect unless operation-parameters is also specified.
 - `--skip-std-objects`
-   - When this flag is specified operation calls on classes in the C++ standard library will not be drawn in sequence diagrams.
+   - When this flag is specified operation calls on classes in the C++ standard library will not be drawn in sequence diagrams.  This argument is a shorthand representation of `--no-draw-function=std`.
 
 # EMBEDDED SOURCE ANNOTATIONS
 

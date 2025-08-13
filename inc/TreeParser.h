@@ -93,6 +93,7 @@ private:
 	  std::shared_ptr<ClassImpl>>									ClassTuple;
 	typedef std::vector<std::shared_ptr<ClassTuple>>						ClassList;
 	ClassList											m_classList;
+	unsigned											anonymousClassCount = 0;
 
 	//
 	// Rather than doing a two-step processing of the classes where we create all of the operations then
@@ -114,6 +115,7 @@ private:
 
 	std::set<clang::FileID>										m_commentedFiles;
 	std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string>		m_comments;
+	std::set<std::string>										m_cachedIgnoredMacros;
 
 	std::vector<std::tuple<std::string /* fully qualified name */, std::shared_ptr<GeneralizationImpl>>>
 													m_unresolvedGeneralizations;
@@ -125,6 +127,7 @@ public:
 
 	bool							VisitNamespaceDecl(clang::NamespaceDecl * declaration);
 	bool							VisitCXXRecordDecl(clang::CXXRecordDecl * declaration);
+	bool							VisitFunctionDecl(clang::FunctionDecl * functionDecl);
 	virtual void						extractConfigurationFromComments(clang::Decl* declaration);
 
 	virtual void						listNamespaces(void) const;
@@ -134,10 +137,13 @@ public:
 	virtual std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>>	getClasses(void) const;
 protected:
 	virtual std::vector<std::string>			buildNameStringVector(const std::string & qualifiedName) const;
-	virtual std::shared_ptr<UML::CommonStructure::Namespace> findContainingNamespace(const std::string & fullyQualifiedName)
-	  const;
-	virtual std::shared_ptr<UML::StructuredClassifiers::Class> findContainingClass(const std::string & fullyQualifiedName)
-	  const;
+	virtual void						initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
+								  const std::vector<std::string> & fqn,
+								  bool imagineLocation = false);
+	virtual std::shared_ptr<UML::CommonStructure::Namespace>
+	  findContainingNamespace(const std::vector<std::string> & fullyQualifiedName);
+	virtual std::shared_ptr<UML::StructuredClassifiers::Class>
+	  findContainingClass(const std::vector<std::string> & fullyQualifiedName);
 	virtual std::shared_ptr<UML::CommonStructure::Namespace> findNamespace(const std::string & fullyQualifiedName) const;
 	virtual std::shared_ptr<UML::Packages::Package>		getGlobalNamespace(void);
 	virtual std::shared_ptr<UML::Packages::Package>		getGlobalNamespace(void) const;
@@ -145,9 +151,17 @@ protected:
 	  getLocationComment(const std::shared_ptr<UML::CommonStructure::Element> element);
 	virtual std::shared_ptr<UML::CommonStructure::Comment>
 	  getLocationComment(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
+	virtual std::shared_ptr<UML::CommonStructure::Comment>
+	  getTypedefComment(const std::shared_ptr<UML::CommonStructure::Element> element);
 	virtual bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
 	  const clang::FullSourceLoc & fullLocation, const std::string & label);
+	virtual void mergeTypedefComment(std::shared_ptr<ClassTuple> tdClass, clang::TypedefNameDecl * declaration);
+	virtual void mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c, const std::string & tdString,
+	  bool isDirect);
+	virtual bool						ignoreMacroContent(clang::SourceRange sourceRange);
 
+	virtual std::string					getPseudoQualifiedName(const clang::NamedDecl * decl) const;
+	virtual std::string					getLiteralText(const clang::Expr * literal) const;
 	virtual void						listNamespaces
 								  (std::shared_ptr<const UML::CommonStructure::Namespace> package,
 								  unsigned indents) const;
@@ -236,6 +250,7 @@ protected:
 
 	virtual std::tuple<const std::string, clang::CXXRecordDecl *>
 							decipherNestedNameSpecifier(const clang::NestedNameSpecifier * nnSpec)const;
+	virtual std::string				extractNestedName(clang::NestedNameSpecifier * qualifier);
 
 	virtual const std::string			getTypeQualifiedName(const clang::TemplateSpecializationType * type) const;
 	virtual clang::CXXRecordDecl *			getTypeDeclaration(const clang::TemplateSpecializationType * type) const;
@@ -246,8 +261,9 @@ protected:
 	virtual const std::string &			buildQualifierString(const clang::QualType & qType) const;
 	virtual std::shared_ptr<UML::CommonStructure::Type>	makeSimpleType(const std::string & typeName) const;
 	virtual std::tuple<std::string, bool>		getArraySize(const clang::ArrayType * arrayType) const;
-	virtual void					mergeAliasIntoType(std::shared_ptr<TypedefStringExpression> alias,
-							  std::shared_ptr<UML::CommonStructure::Type> type) const;
+	virtual std::shared_ptr<ClassTuple>		mergeAliasIntoType(std::string alias,
+							  std::shared_ptr<UML::CommonStructure::Type> type,
+							  clang::TypedefNameDecl * declaration);
 
 	virtual std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 	  getTemplateFromName(const clang::TemplateName & templateName);

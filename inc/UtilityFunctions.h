@@ -51,6 +51,7 @@ extern std::tuple<std::string, std::string>	// package opening, class indentatio
 extern std::string buildPackageClose(const std::shared_ptr<const UML::CommonStructure::NamedElement> element);
 
 extern const std::string	COMMENT_START;
+extern const std::string	TYPEDEF_COMMENT_START;
 
 	//
 	// True if all operations on the class other than constructors and destructors have the IsAbstract property set.

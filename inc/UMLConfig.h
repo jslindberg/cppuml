@@ -61,7 +61,9 @@ enum class ConfigFlags
 	OPERATION_TEMPLATES,
 	OPERATION_PARAMETERS,
 	OPERATION_NAMES,
-	OPERATION_QUALIFY_PARAMETERS
+	OPERATION_QUALIFY_PARAMETERS,
+	NO_DRAW_FUNCTION,
+	NO_DESCEND_FUNCTION
 };
 
 enum class GenVisFlags
@@ -117,6 +119,10 @@ private:
 	static bool											m_operationNames;
 	static bool											m_operationQualifyParams;
 	static bool											m_skipSTDObjects;
+	static std::set<std::string>									m_noDrawFunctions;
+	static std::set<std::string>									m_noDescendFunctions;
+	static unsigned											m_maxDescent;
+	static std::set<std::string>									m_ignoredMacros;
 
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
@@ -286,6 +292,24 @@ public:
 	void				setDrawGNUCXX(void)					{ m_drawGNUCXX = true; }
 	bool				getDrawGNUCXX(void) const				{ return m_drawGNUCXX; }
 
+	void					addNoDrawFunction(const std::string & newTarget)
+											{ m_noDrawFunctions.insert(newTarget); }
+	std::set<std::string>::const_iterator	beginNoDrawFunctions(void) const		{ return m_noDrawFunctions.begin();}
+	std::set<std::string>::const_iterator	endNoDrawFunctions(void) const			{ return m_noDrawFunctions.end(); }
+
+	void					addNoDescendFunction(const std::string & newTarget)
+											{ m_noDescendFunctions.insert(newTarget); }
+	std::set<std::string>::const_iterator	beginNoDescendFunctions(void) const	{ return m_noDescendFunctions.begin();}
+	std::set<std::string>::const_iterator	endNoDescendFunctions(void) const	{ return m_noDescendFunctions.end(); }
+
+	void					addIgnoredMacro(const std::string & newMacro)
+											{ m_ignoredMacros.insert(newMacro); }
+	std::set<std::string>::const_iterator	beginIgnoredMacros(void) const		{ return m_ignoredMacros.begin(); }
+	std::set<std::string>::const_iterator	endIgnoredMacros(void) const		{ return m_ignoredMacros.end(); }
+
+	virtual void			setMaxDescent(const std::string & newMax);
+	virtual unsigned		getMaxDescent(void) const			{ return m_maxDescent; }
+
 	//
 	// The functions below take a localFlags argument so that the calling function can control when the
 	// flags are looked up instead of looking them up expensively on every call.
@@ -331,6 +355,10 @@ public:
 	bool		isOperationQualifyParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isSkipSTDObjects(void) const		{ return m_skipSTDObjects; }
+	bool		isNoDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isNoDescendFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
 };
 
 #endif // UMLCONFIG_H

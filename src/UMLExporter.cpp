@@ -38,6 +38,7 @@
 #include <Message.h>
 #include <Lifeline.h>
 #include <InteractionConstraint.h>
+#include <Substitution.h>
 
 #include <log4cxx/logger.h>
 #include <log4cxx/basicconfigurator.h>
@@ -237,6 +238,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 	std::stringstream							outComments;
 	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>	classesToDraw;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnClasses;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnComments;
 	std::set<std::shared_ptr<const UML::Packages::Package>>			drawnNamespaces;
 	std::set<std::string>							writtenGeneralizations;
 	std::set<std::string>							writtenAssociations;
@@ -375,7 +377,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 					  writtenAssociations, stereotypes);
 		}
 
-		if (config.isDrawComments(c, localFlags))
+		if (config.isDrawComments(c, localFlags) && drawnComments.insert(c).second)
 		{
 			addClassComments(c->getOwnedComment(), config.isDrawLocationComments(c, localFlags), buildAlias(c),
 			  outComments);
@@ -632,10 +634,10 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
 {
 	std::string	fromAlias(buildAlias(fromClass));
 	std::string	alias(buildAlias(toClass));
-	std::string	writtenTest(fromAlias + " " + alias);
+	std::string	writtenTest(fromAlias + " " + alias + " " + stereotypes);
+	bool		alreadyPresent(writtenAssociations.insert(writtenTest).second);
 
-	if (stereotypes.empty() &&
-	  ((fromAlias == alias && arrowType == dependencyString) || !writtenAssociations.insert(writtenTest).second))
+	if ((fromAlias == alias && arrowType == dependencyString) || !alreadyPresent)
 		return;
 
 	if (drawnClasses.insert(toClass).second)
@@ -679,7 +681,8 @@ void UMLExporter::addClassComments(const std::vector<std::shared_ptr<UML::Common
 {
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 	{
-		if (drawLocationComments || !comment->getBody().starts_with(COMMENT_START))
+		if ((drawLocationComments && comment->getBody().starts_with(COMMENT_START)) ||
+		  (!drawLocationComments && !comment->getBody().starts_with(TYPEDEF_COMMENT_START)))
 		{
 			outComments << "note left of " << commentOwner << "\n" <<
 			  comment->getBody() <<
@@ -693,9 +696,21 @@ void UMLExporter::addTypedefComments(const std::shared_ptr<const UML::Structured
   const std::string & commentOwner,
   std::stringstream & outComments) const
 {
-	if (drawTypedefComments && c->getNameExpression())
-		outComments << "note left of " << commentOwner << "\n" <<
-		  "Type aliases:\n" << c->getNameExpression()->stringValue() << "\nendnote\n";
+	if (!drawTypedefComments)
+		return;
+
+	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : c->getOwnedComment())
+		if (comment->getBody().starts_with(TYPEDEF_COMMENT_START))
+		{
+			std::stringstream	typedefs;
+			std::string		separator;
+
+			outComments << "note left of " << commentOwner << "\n" <<
+			  comment->getBody() <<
+			  (comment->getBody().ends_with("\n") ? "" : "\n") << "end note\n";
+
+			break;
+		}
 }
 
 void UMLExporter::addStereotypeComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
@@ -1000,19 +1015,10 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 		if (!isBuiltInType(type->getName()))
 			typeNames.insert(type);
 
-		if (c->getNameExpression())
-		{
-			if (c->getNameExpression()->getSubExpression().size() <= 1)
-				typeStream << c->getNameExpression()->stringValue();
-			else
-			{
-				const std::vector<std::shared_ptr<UML::Values::StringExpression>> &
-				  subExp(c->getNameExpression()->getSubExpression());
-
-				typeStream << subExp.front()->stringValue() << " [1/" << subExp.size() << "]";
-			}
-		}
-		else if (includeTemplates && useTemplateBinding && !c->getTemplateBinding().empty())
+		//
+		// TODO:  Put descent of typedefs via recursive descent of getSubstitution()->getContract()->getName() here.
+		//
+		if (includeTemplates && useTemplateBinding && !c->getTemplateBinding().empty())
 		{
 			std::string	nextSeparator;
 
@@ -1300,13 +1306,14 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 				}
 				else
 				{
-					drawFunction(diagram, classes, className, classAlias, "", op->getName(), op, true);
 					anyFunctionsDrawn	= true;
+					diagram.drawnClasses.insert(c);
+					drawFunction(diagram, classes, className, classAlias, "", op->getName(), op, true);
 				}
 			}
 		}
 
-		if (anyFunctionsDrawn && !isSequenceClassDrawn(classAlias, diagram.drawnClasses))
+		if (anyFunctionsDrawn)
 		{
 			diagram.drawnClasses.insert(c);
 
@@ -1324,8 +1331,24 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 				nameStream << templateString;
 			}
 
-			drawSequenceClass(mainOutClasses, nameStream.str(),
-			  classAlias, c->getNameExpression() ? c->getNameExpression()->stringValue() : "");
+			//
+			// TODO:  Put typedef descent here, too.
+			//
+			std::stringstream	typedefs;
+			std::string		separator;
+
+			if (!c->getSubstitution().empty())
+				for (std::shared_ptr<UML::Classification::Substitution> substitution = c->getSubstitution()[0];
+				  substitution;
+				  substitution = substitution->getContract()->getSubstitution().empty() ?
+				    std::shared_ptr<UML::Classification::Substitution>() :
+				    substitution->getContract()->getSubstitution()[0])
+				{
+					typedefs << separator << substitution->getContract()->getName();
+					separator	= "\n";
+				}
+
+			drawSequenceClass(mainOutClasses, nameStream.str(), classAlias, typedefs.str());
 		}
 	}
 
@@ -1644,96 +1667,154 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 
 	std::tie(actualReceiver, isNew)	= findActualReceiver(dummyReceiverClass->getName(), diagram.drawnClasses, classes);
 
-	std::string						actualReceiverAlias;
-
 	fixReceiverName(actualReceiverName);
 
-	if (actualReceiver)
-	{
-		actualReceiverAlias	= buildAlias(actualReceiver);
+	if (diagram.config.isSkipSTDObjects() && actualReceiverName.starts_with("std::"))
+		return;
 
-		if (diagram.config.isSkipSTDObjects() && actualReceiverName.starts_with("std::"))
-			return;
-
-		fixReceiverName(actualReceiverAlias);
-
-		if (isNew)
-		{
-			diagram.drawnClasses.insert(actualReceiver);
-
-			std::stringstream	nameStream;
-
-			nameStream << (UMLConfig().isSimpleSequenceObjects() ? actualReceiver->getName() : actualReceiverName);
-
-			if (UMLConfig().isSequenceObjectTemplates())
-			{
-				std::string	templateString(getTemplateBindingString(actualReceiver));
-
-				if (templateString.empty())
-					templateString	= getTemplateString(actualReceiver);
-
-				nameStream << templateString;
-			}
-
-			drawSequenceClass(diagram.outClasses, nameStream.str(), actualReceiverAlias,
-			  actualReceiver->getNameExpression() ? actualReceiver->getNameExpression()->stringValue() : "");
-		}
-	}
-	else
-	{
-		actualReceiverAlias	= buildAliasFromName(actualReceiverName);
-		drawSequenceClass(diagram.outClasses, actualReceiverName, actualReceiverAlias, "");
-	}
+	std::string	actualReceiverAlias(actualReceiver ? buildAlias(actualReceiver) : buildAliasFromName(actualReceiverName));
 
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
 	std::string								createDestroyFlag
 	  (message->getMessageSort() == UML::Interactions::CREATEMESSAGE ?  " ** " :
 	   (message->getMessageSort() == UML::Interactions::DELETEMESSAGE ? " !! " : ""));
-	std::shared_ptr<UML::Classification::Operation>				op
+	std::shared_ptr<const UML::Classification::Operation>			op
 	  (std::dynamic_pointer_cast<UML::Classification::Operation>(message->getSignature()));
+
+	const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+	std::set<ConfigFlags>		funcLocalFlags;
+	std::set<ConfigFlags>		classLocalFlags;
 
 	assert(op && "Message found containing something other than an operation.");
 
-	const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
-
-	diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
-	  createDestroyFlag << " : " <<
-	  buildOperationSignature(op,
-	  allTypeNames,
-	  false,
-	  false,
-	  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
-	  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
-	  diagram.config.isOperationNames(diagram.initialClass, localFlags),
-	  diagram.config.isOperationQualifyParameters(diagram.initialClass, localFlags),
-	  false) << "\n";
-
-	addSequenceComments(message->getOwnedComment(),
-	  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
-	    diagram.config.isDrawCallLocationComments(diagram.initialClass, localFlags),
-	  "",
-	  diagram.outMessages);
-
-	bool	explicitReturn(false);
-
 	if (actualReceiver)
-		for (const std::shared_ptr<const UML::Classification::Operation> subOp :
-		  actualReceiver->getOwnedOperation())
+	{
+		for (const std::shared_ptr<const UML::Classification::Operation> subOp : actualReceiver->getOwnedOperation())
 		{
 			std::string	fullName(buildQualifiedFunctionIdentifier(actualReceiverName, subOp));
 
-			if (subOp->getName() == message->getSignature()->getName() &&
-			  !ifStackContains(diagram.recursionStack, fullName))
+			if (subOp->getName() == op->getName())
 			{
-				explicitReturn	= drawFunction(diagram, classes, actualReceiverName, actualReceiverAlias,
-				  classAlias, message->getSignature()->getName(), subOp, false);
+				op	= subOp;
 				break;
 			}
 		}
 
-	if (!explicitReturn)
-		diagram.outMessages << classAlias << " <-- " << actualReceiverAlias << " : " <<
-		  message->getSignature()->getName() << "\n";
+		funcLocalFlags	= diagram.config.getLocalFlags(op);
+		classLocalFlags	= diagram.config.getLocalFlags(actualReceiver);
+	}
+
+	if (!diagram.config.isNoDrawFunction(op, funcLocalFlags) &&
+	  // Don't test for flags on the class if there isn't one.
+	  (!actualReceiver || !diagram.config.isNoDrawFunction(actualReceiver, classLocalFlags)))
+	{
+
+		diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
+		  createDestroyFlag << " : " <<
+		  buildOperationSignature(op,
+		  allTypeNames,
+		  false,
+		  false,
+		  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
+		  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
+		  diagram.config.isOperationNames(diagram.initialClass, localFlags),
+		  diagram.config.isOperationQualifyParameters(diagram.initialClass, localFlags),
+		  false) << "\n";
+
+		addSequenceComments(message->getOwnedComment(),
+		  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
+		    diagram.config.isDrawCallLocationComments(diagram.initialClass, localFlags),
+		  "",
+		  diagram.outMessages);
+
+		bool	explicitReturn(false);
+
+		if (actualReceiver &&
+		  diagram.descent <= diagram.config.getMaxDescent() &&
+		  !diagram.config.isNoDescendFunction(op, funcLocalFlags) &&
+		  !diagram.config.isNoDescendFunction(actualReceiver, localFlags))
+			for (const std::shared_ptr<const UML::Classification::Operation> subOp :
+			  actualReceiver->getOwnedOperation())
+			{
+				std::string			fullName(buildQualifiedFunctionIdentifier(actualReceiverName,subOp));
+
+				if (subOp->getName() == message->getSignature()->getName() &&
+				  !ifStackContains(diagram.recursionStack, fullName))
+				{
+					++diagram.descent;
+					explicitReturn	= drawFunction(diagram, classes, actualReceiverName, actualReceiverAlias,
+					  classAlias, message->getSignature()->getName(), subOp, false);
+					--diagram.descent;
+					break;
+				}
+			}
+
+		if (!explicitReturn)
+			diagram.outMessages << classAlias << " <-- " << actualReceiverAlias << " : " <<
+			  message->getSignature()->getName() << "\n";
+
+		if (actualReceiver)
+		{
+
+			fixReceiverName(actualReceiverAlias);
+
+			if (isNew)
+			{
+				std::stringstream	nameStream;
+
+				nameStream << (UMLConfig().isSimpleSequenceObjects() ? actualReceiver->getName():actualReceiverName);
+
+				if (UMLConfig().isSequenceObjectTemplates())
+				{
+					std::string	templateString(getTemplateBindingString(actualReceiver));
+
+					if (templateString.empty())
+						templateString	= getTemplateString(actualReceiver);
+
+					nameStream << templateString;
+				}
+
+				if (!isSequenceClassDrawn(actualReceiverAlias, diagram.drawnClasses))
+				{
+					diagram.drawnClasses.insert(actualReceiver);
+
+					//
+					// TODO:  Put typedef descent here, too.
+					//
+					std::stringstream	typedefs;
+					std::string		separator;
+
+					if (!actualReceiver->getSubstitution().empty())
+						for (std::shared_ptr<UML::Classification::Substitution>
+						  substitution = actualReceiver->getSubstitution()[0];
+						  substitution;
+						  substitution = substitution->getContract()->getSubstitution().empty() ?
+						    std::shared_ptr<UML::Classification::Substitution>() :
+						    substitution->getContract()->getSubstitution()[0])
+						{
+							typedefs << separator << substitution->getContract()->getName();
+							separator	= "\n";
+						}
+
+					drawSequenceClass(diagram.outClasses, nameStream.str(), actualReceiverAlias, typedefs.str());
+				}
+			}
+		}
+		else
+		{
+			fixReceiverName(actualReceiverAlias);
+
+			if (!isSequenceClassDrawn(actualReceiverAlias, diagram.drawnClasses))
+			{
+				drawSequenceClass(diagram.outClasses, actualReceiverName, actualReceiverAlias, "");
+
+				std::shared_ptr<UML::StructuredClassifiers::Class> dummyClass(new UML::StructuredClassifiers::Class);
+
+				dummyClass->setName(actualReceiverName);
+				diagram.drawnClasses.insert(dummyClass);
+			}
+		}
+	}
 }
 
 std::string UMLExporter::buildQualifiedFunctionIdentifier(const std::string & className,
@@ -1758,7 +1839,8 @@ void UMLExporter::addSequenceComments(const std::vector<std::shared_ptr<UML::Com
 {
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 	{
-		if (drawLocationComments || !comment->getBody().starts_with(COMMENT_START))
+		if ((drawLocationComments && comment->getBody().starts_with(COMMENT_START)) ||
+		  (!drawLocationComments && !comment->getBody().starts_with(TYPEDEF_COMMENT_START)))
 		{
 			if (classAlias.empty())
 				outMessages << "note right\n" << comment->getBody() << "\nend note\n";
@@ -1883,6 +1965,7 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 	std::stringstream							outComments;
 	std::set<std::shared_ptr<const UML::Packages::Package>>			drawnNamespaces;
 	std::set<std::string>							unusedWrittenGeneralizations;
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnComments;
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)
 	{
@@ -1944,7 +2027,7 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 				  makeAssociationStereotypeString(generalization, config.isGeneralizationVisibility(localFlags)));
 		}
 
-		if (config.isDrawComments(c, localFlags))
+		if (config.isDrawComments(c, localFlags) && drawnComments.insert(c).second)
 		{
 			addClassComments(c->getOwnedComment(), config.isDrawLocationComments(c, localFlags), buildAlias(c),
 			  outComments);
