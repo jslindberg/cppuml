@@ -357,6 +357,7 @@ public:
 	bool		isSkipSTDObjects(void) const		{ return m_skipSTDObjects; }
 	bool		isNoDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isNoDrawFunction(const std::string & fullyQualifiedName) const;
 	bool		isNoDescendFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 };

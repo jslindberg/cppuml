@@ -406,6 +406,15 @@ bool UMLConfig::isNoDrawFunction(const std::shared_ptr<const UML::CommonStructur
 	return false;
 }
 
+bool UMLConfig::isNoDrawFunction(const std::string & fullyQualifiedName) const
+{
+	if (std::find_if(m_noDrawFunctions.begin(), m_noDrawFunctions.end(),
+	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_noDrawFunctions.end())
+		return true;
+
+	return false;
+}
+
 bool UMLConfig::isNoDescendFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
   const std::set<ConfigFlags> & localFlags) const
 {

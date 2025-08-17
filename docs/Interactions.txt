@@ -1,0 +1,63 @@
+@startuml
+
+class Interaction
+class Interaction1
+class Interaction2
+class Lifeline
+together {
+class BehaviorExecutionSpecification
+class GeneralOrdering1
+class GeneralOrdering2
+class GeneralOrdering3
+}
+together {
+class MessageOccurrenceSpecification1
+class MessageOccurrenceSpecification2
+class Message1
+class ExecutionOccurrenceSpecification1
+class ExecutionOccurrenceSpecification2
+class Message2
+}
+
+Interaction *--> Lifeline : covered
+Interaction1 *--> Lifeline : covered
+Interaction2 *--> Lifeline : covered
+Interaction *--> BehaviorExecutionSpecification
+MessageOccurrenceSpecification1 o--> Lifeline : covered
+MessageOccurrenceSpecification2 o--> Lifeline : covered
+ExecutionOccurrenceSpecification1 o--> Lifeline : covered
+ExecutionOccurrenceSpecification2 o--> Lifeline : covered
+
+Interaction *--> Interaction1 : fragment
+Interaction *--> Interaction2 : fragment
+Interaction *--> GeneralOrdering1 : generalOrdering
+Interaction *--> GeneralOrdering2 : generalOrdering
+Interaction *--> GeneralOrdering3 : generalOrdering
+
+BehaviorExecutionSpecification o--> ExecutionOccurrenceSpecification1 : start
+BehaviorExecutionSpecification o--> ExecutionOccurrenceSpecification2 : finish
+GeneralOrdering1 *--> ExecutionOccurrenceSpecification1 : before
+GeneralOrdering1 *--> MessageOccurrenceSpecification1 : after
+GeneralOrdering2 *--> MessageOccurrenceSpecification1 : before
+GeneralOrdering2 *--> MessageOccurrenceSpecification2 : after
+GeneralOrdering3 *--> MessageOccurrenceSpecification2 : before
+GeneralOrdering3 *--> ExecutionOccurrenceSpecification2 : after
+
+ExecutionOccurrenceSpecification1 o--> GeneralOrdering1 : toBefore
+MessageOccurrenceSpecification1 o--> GeneralOrdering1 : toAfter
+MessageOccurrenceSpecification1 o--> GeneralOrdering2 : toBefore
+MessageOccurrenceSpecification2 o--> GeneralOrdering2 : toAfter
+MessageOccurrenceSpecification2 o--> GeneralOrdering3 : toBefore
+ExecutionOccurrenceSpecification2 o--> GeneralOrdering3 : toAfter
+
+MessageOccurrenceSpecification1 *--> Message1
+MessageOccurrenceSpecification2 *--> Message2
+
+Message1 o--> Interaction1
+Message2 o--> Interaction2
+
+note "This Interaction can contain a CombinedFragment\nwhere each InteractionOperand contains an Interaction\nand the Message is elided in the diagram.\nThe Message's receiveEvent messageEnd is the\nMessageOccurrenceSpecification of another function.\nThe sendEvent is this Message's MessageOccurrenceSpecification.\nThe Message's connector attaches to a Property for the receiveEvent's class." as N2
+N2 .. Message2
+N2 .. Interaction2
+
+@enduml

@@ -762,7 +762,7 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 	{
 		if (!std::get<2>(*c))
 		{
-			LOG4CXX_ERROR(logger, "NULL CLASS FOUND");
+			LOG4CXX_ERROR(logger, "NULL CLASS FOUND:  " << std::get<0>(*c));
 			continue;
 		}
 		classes.emplace_back(std::get<2>(*c));

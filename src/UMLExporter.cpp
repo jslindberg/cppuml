@@ -1293,6 +1293,8 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 
 		diagram.initialClass	= c;
 
+		fixReceiverName(className);
+
 		for (const std::shared_ptr<const UML::Classification::Operation> op : c->getOwnedOperation())
 		{
 			const std::set<ConfigFlags> &					localFlags(config.getLocalFlags(c));
@@ -1706,7 +1708,8 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 
 	if (!diagram.config.isNoDrawFunction(op, funcLocalFlags) &&
 	  // Don't test for flags on the class if there isn't one.
-	  (!actualReceiver || !diagram.config.isNoDrawFunction(actualReceiver, classLocalFlags)))
+	  ((actualReceiver && !diagram.config.isNoDrawFunction(actualReceiver, classLocalFlags)) ||
+	    (!actualReceiver && !diagram.config.isNoDrawFunction(actualReceiverName))))
 	{
 
 		diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
@@ -1839,8 +1842,7 @@ void UMLExporter::addSequenceComments(const std::vector<std::shared_ptr<UML::Com
 {
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 	{
-		if ((drawLocationComments && comment->getBody().starts_with(COMMENT_START)) ||
-		  (!drawLocationComments && !comment->getBody().starts_with(TYPEDEF_COMMENT_START)))
+		if (drawLocationComments && comment->getBody().starts_with(COMMENT_START))
 		{
 			if (classAlias.empty())
 				outMessages << "note right\n" << comment->getBody() << "\nend note\n";
