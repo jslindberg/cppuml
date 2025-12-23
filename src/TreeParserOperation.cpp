@@ -1,0 +1,388 @@
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
+// Program:  PlantUML-Generation Plugin
+// File:     Functions for extracting operations
+// Date:     18 September 2025
+// Author:   J. S. Lindberg
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
+
+#include "CPPStereotypes.h"
+#include "TreeParser.h"
+#include "TreeParserClass.h"
+#include "TreeParserOperation.h"
+#include "TreeParserStatement.h"
+#include "TreeParserType.h"
+#include "UMLConfig.h"
+#include "UMLImplementations.h"
+#include "UtilityFunctions.h"
+
+#include <Class.h>
+#include <ClassificationEnumerations.h>
+#include <BehaviorExecutionSpecification.h>
+#include <CombinedFragment.h>
+#include <ExecutionOccurrenceSpecification.h>
+#include <GeneralOrdering.h>
+#include <Interaction.h>
+#include <InteractionFragment.h>
+#include <InteractionOperand.h>
+#include <Lifeline.h>
+#include <MessageOccurrenceSpecification.h>
+#include <Type.h>
+
+#include <log4cxx/logger.h>
+#include <log4cxx/logmanager.h>
+
+#include <clang/AST/Decl.h>
+#include <clang/AST/DeclCXX.h>
+
+using namespace log4cxx;
+
+static LoggerPtr	logger(LogManager::getLogger("TreeParserOperation"));
+
+static void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::TemplateArgumentList * arguments,
+  TreeParserVisitor * treeParser)
+{
+	if (!arguments || !op->getOwnedTemplateSignature() || !arguments)
+		return;
+
+	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);
+
+	op->addTemplateBinding(binding);
+	binding->setBoundElement(op);
+	binding->setSignature(op->getOwnedTemplateSignature());
+
+	unpackTemplateArguments(op, binding, arguments->asArray(), treeParser);
+}
+
+void addTemplateArguments(std::shared_ptr<UML::Interactions::Interaction> interaction,
+  const clang::TemplateArgumentList * arguments, TreeParserVisitor * treeParser)
+{
+	if (!arguments || !interaction->getOwnedTemplateSignature() || !arguments)
+		return;
+
+	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);
+
+	interaction->addTemplateBinding(binding);
+	binding->setBoundElement(interaction);
+	binding->setSignature(interaction->getOwnedTemplateSignature());
+
+	unpackTemplateArguments(interaction, binding, arguments->asArray(), treeParser);
+}
+
+const clang::TemplateArgumentList * getClassTemplateArguments(const clang::CXXRecordDecl * c)
+{
+	switch(c->getTemplateSpecializationKind())
+	{
+	case clang::TSK_Undeclared:
+		return nullptr;
+	case clang::TSK_ImplicitInstantiation:
+	case clang::TSK_ExplicitInstantiationDeclaration:
+	case clang::TSK_ExplicitInstantiationDefinition:
+		if (const clang::ClassTemplateSpecializationDecl * specialization =
+		  clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(c))
+			return &specialization->getTemplateInstantiationArgs();
+		else
+			return nullptr;
+	case clang::TSK_ExplicitSpecialization:
+		if (const clang::ClassTemplateSpecializationDecl * specialization =
+		  clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(c))
+			return &specialization->getTemplateArgs();
+		else
+			return nullptr;
+	}
+}
+
+std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
+  std::shared_ptr<UML::CommonStructure::Type> resultType,
+  std::shared_ptr<UML::StructuredClassifiers::Class> parentClass,
+  const clang::FunctionDecl * functionDecl,
+  TreeParserVisitor * treeParser)
+{
+	std::shared_ptr<OperationImpl>	op(std::make_shared<OperationImpl>());
+
+	op->setName(functionName);
+
+	if (resultType)
+	{
+		op->setType(resultType);
+	}
+	else
+	{
+		// Presumably a constructor
+		op->setType(makeSimpleType("void"));
+	}
+
+	addTemplateParameters(op, functionDecl->getPrimaryTemplate());
+	addTemplateArguments(op, functionDecl->getTemplateSpecializationArgs(), treeParser);
+	if (functionDecl->getTemplateSpecializationInfo())
+		addTemplateArguments(op, functionDecl->getTemplateSpecializationInfo()->TemplateArguments, treeParser);
+
+	op->setOwner(parentClass);
+	op->setClassKW(parentClass);
+	parentClass->addOwnedOperation(op);
+
+	bool isFirstArg(true);
+
+	for (clang::ParmVarDecl * parmDecl : functionDecl->parameters())
+	{
+		std::string	parmName(parmDecl->getNameAsString());
+		auto [parmType, parmTypeName, parmCardinality]	= buildType(parmDecl->getType(), parentClass, treeParser);
+
+		if (isFirstArg || parmTypeName != "void" || parmCardinality != "1")
+		{
+			std::shared_ptr<ParameterImpl>	p(std::make_shared<ParameterImpl>());
+
+			if (parmTypeName.contains("const"))
+				p->setDirection(UML::Classification::IN);
+			else if (parmTypeName.contains("&"))
+				p->setDirection(UML::Classification::INOUT);
+			else
+				p->setDirection(UML::Classification::IN);
+
+			p->setName(parmName.empty() ? "_" : parmName);
+			p->setType(parmType);
+
+			clang::Expr *	defaultValue(parmDecl->getDefaultArg());
+
+			if (defaultValue)
+			{
+				std::stringstream	valueStream;
+
+				buildExpression(parentClass, valueStream, defaultValue, treeParser);
+				p->setDefaultKW(valueStream.str());
+			}
+
+			p->setOperation(op);
+			op->addOwnedParameterRedefined(p);
+		}
+		else
+		{
+			LOG4CXX_ERROR(logger, "Potential Error:  firstArg " << isFirstArg
+			  << ", type " << parmTypeName
+			  << ", cardinality " << parmCardinality);
+		}
+	}
+
+	return op;
+}
+
+std::shared_ptr<UML::Interactions::Interaction>
+  buildFunctionFoundation(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
+  std::shared_ptr<OperationImpl> function)
+{
+	std::shared_ptr<InteractionImpl>			interaction(new InteractionImpl); // Also Behavior
+	std::shared_ptr<UML::Interactions::Lifeline>		lifeline(new UML::Interactions::Lifeline);
+
+	//
+	// owningClass->(interaction, function)
+	// function->interaction->beSpec->(start, finish)
+	//                              ->order
+	//                              ->lifeline
+	//                      ->lifeline
+	// (start, finish)->lifeline->interaction
+	//
+
+	owningClass->addOwnedBehavior(interaction);
+	interaction->setContext(owningClass);
+	interaction->setOwner(owningClass);
+	interaction->setName(owningClass->getName() + "_Behaviors");
+
+	interaction->setSpecification(function);
+	function->addMethod(interaction);
+
+	initializeInteraction(interaction, lifeline);
+
+	return interaction;
+}
+
+void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> interaction,
+  std::shared_ptr<UML::Interactions::Lifeline> lifeline)
+{
+	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
+								beSpec(new UML::Interactions::BehaviorExecutionSpecification);
+	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
+								start(new UML::Interactions::ExecutionOccurrenceSpecification);
+	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
+								finish(new UML::Interactions::ExecutionOccurrenceSpecification);
+	std::shared_ptr<UML::Interactions::GeneralOrdering>	order(new UML::Interactions::GeneralOrdering);
+
+	beSpec->setBehavior(interaction);
+	beSpec->setEnclosingInteraction(interaction);
+	interaction->addFragment(beSpec);
+
+	interaction->addLifeline(lifeline);
+	interaction->addCovered(lifeline);
+	lifeline->setInteraction(interaction);
+	lifeline->addCoveredBy(beSpec);
+	lifeline->addCoveredBy(interaction);
+
+	start->setExecution(beSpec);
+	finish->setExecution(beSpec);
+	start->setCoveredRedefined(lifeline);
+	finish->setCoveredRedefined(lifeline);
+	beSpec->setStart(start);
+	beSpec->setFinish(finish);
+	interaction->addGeneralOrdering(order);
+	order->setBefore(start);
+	order->setAfter(finish);
+	start->addToBefore(order);
+	finish->addToAfter(order);
+}
+
+void initializeOperand(std::shared_ptr<UML::Interactions::CombinedFragment> cf,
+  std::shared_ptr<UML::Interactions::InteractionOperand> operand,
+  std::shared_ptr<InteractionImpl> interaction,
+  std::shared_ptr<InteractionImpl> interactionBody,
+  std::shared_ptr<UML::Interactions::Interaction> fragment)
+{
+	cf->addOperand(operand);
+	operand->setEnclosingInteraction(interaction);
+	operand->addFragment(interactionBody);
+	interactionBody->setEnclosingInteraction(interaction);
+	operand->addCovered(fragment->getLifeline()[0]);	// So far there's always exactly 1.
+	fragment->getLifeline()[0]->addCoveredBy(operand);	// So far there's always exactly 1.
+}
+
+void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
+  std::shared_ptr<UML::Interactions::Interaction> newStmt,
+  std::shared_ptr<UML::Interactions::CombinedFragment> cf)
+{
+	//
+	// Insert newStmt into compoundStmt's order.
+	//
+	// compoundStmt-(A)->newStmt
+	//             -(D)->existingOrder-(B)->messageOccurrenceSpecification/after-(C)->existingOrder/toAfter
+	//             -(E)->newOrder-(F)->messageOccurrenceSpecification/before-(H)->message-(I)->newStmt-(J)->cf
+	//                                                                      -(G)->newOrder/toBefore
+	//                           -(K)->existingFinish/after-(L)->newOrder/toAfter
+	// newStmt-(M)->compoundStmt's lifeline
+	//
+	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
+	  existingBeSpec(getBehaviorSpecification(compoundStmt));
+	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
+	  existingFinish
+	    (std::dynamic_pointer_cast<UML::Interactions::ExecutionOccurrenceSpecification>(existingBeSpec->getFinish()));
+	std::shared_ptr<UML::Interactions::GeneralOrdering>
+	  existingOrder(existingFinish->getToAfter()[0]);
+	std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification>
+	  messageOccurrenceSpecification(new UML::Interactions::MessageOccurrenceSpecification);
+	std::shared_ptr<UML::Interactions::GeneralOrdering>
+	  newOrder(new UML::Interactions::GeneralOrdering);
+	std::shared_ptr<MessageImpl>
+	  message(new MessageImpl);
+
+	message->setMessageSort(UML::Interactions::SYNCHCALL);
+	message->setMessageKind(UML::Interactions::COMPLETE);
+
+	compoundStmt->addFragment(newStmt);				// (A)
+	compoundStmt->addGeneralOrdering(newOrder);			// (E)  (D) is already set on entering this function.
+	newOrder->setBefore(messageOccurrenceSpecification);		// (F)
+	newOrder->setAfter(existingFinish);				// (K)
+	messageOccurrenceSpecification->addToBefore(newOrder);		// (G)
+	existingFinish->removeToAfter(existingOrder);			// (L) Breaks the old connection before making the new one.
+	existingFinish->addToAfter(newOrder);				// (L)
+	existingOrder->setAfter(messageOccurrenceSpecification);	// (B)
+	messageOccurrenceSpecification->addToAfter(existingOrder);	// (C)
+	messageOccurrenceSpecification->setMessage(message);		// (H)
+	message->setSendEvent(messageOccurrenceSpecification);		// (H)
+	message->setInteraction(newStmt);				// (I)
+	newStmt->addFragment(cf);					// (J)
+	cf->setEnclosingInteraction(newStmt);				// (J)
+
+	std::shared_ptr<UML::Interactions::Lifeline>	newLifeline(new UML::Interactions::Lifeline);
+
+	initializeInteraction(newStmt, newLifeline);
+
+	for (std::shared_ptr<UML::Interactions::Lifeline> otherLifeline : compoundStmt->getLifeline())
+	{
+		newStmt->addLifeline(otherLifeline);			// (M)
+		newStmt->addCovered(otherLifeline);			// (M)
+		otherLifeline->addCoveredBy(newStmt);			// (M)
+	}
+
+#if (0)	// This part goes in the InteractionOperands' Interactions.
+	//
+	// Move this to the SwitchCase for inside of the InteractionOperand.
+	//
+	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
+								beSpec(new UML::Interactions::BehaviorExecutionSpecification);
+	std::shared_ptr<UML::Interactions::GeneralOrdering>	order(new UML::Interactions::GeneralOrdering);
+	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
+								start(new UML::Interactions::ExecutionOccurrenceSpecification);
+	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
+								finish(new UML::Interactions::ExecutionOccurrenceSpecification);
+
+	//
+	// newStmt->beSpec->(start, finish)
+	//                ->order
+	//                ->lifeline
+	//        ->compoundStmt's lifeline
+	// (start, finish)->compoundStms's lifeline->original function's interaction
+	//
+	newStmt->setLifeline(compoundStmt->getLifeline());
+	newStmt->getLifeline()->addCoveredBy(beSpec);
+	beSpec->setBehavior(newStmt);
+	beSpec->setEnclosingInteraction(newStmt);
+	newStmt->addFragment(beSpec);
+
+	start->setExecution(beSpec);
+	finish->setExecution(beSpec);
+	start->setCoveredRedefined(compoundStmt->getLifeline());
+	finish->setCoveredRedefined(compoundStmt->getLifeline());
+	beSpec->setStart(start);
+	beSpec->setFinish(finish);
+	beSpec->addGeneralOrdering(order);
+	order->setBefore(start);
+	order->setAfter(finish);
+	start->addToAfter(order);
+	finish->addToBefore(order);
+#endif
+}
+
+std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
+  getBehaviorSpecification(std::shared_ptr<UML::Interactions::Interaction> compoundStmt)
+{
+	for (std::shared_ptr<UML::Interactions::InteractionFragment> fragment : compoundStmt->getFragment())
+	{
+		std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification> beSpec
+		  (std::dynamic_pointer_cast<UML::Interactions::BehaviorExecutionSpecification>(fragment));
+
+		if (beSpec)
+			return beSpec;
+	}
+
+	assert(false && "Interaction found without a BehaviorExecutionSpecification.");
+}
+
+//
+// Get the class template parameters for the method by querying its base class.
+//
+void addTemplateParameters(std::shared_ptr<OperationImpl> op, clang::FunctionTemplateDecl * declaration)
+{
+	if (!declaration || !(declaration = declaration->getCanonicalDecl()))
+		return;
+
+	clang::TemplateParameterList *	parameterList(declaration->getTemplateParameters());
+
+	if (!parameterList)
+		return;
+
+	std::shared_ptr<TemplateSignatureImpl>	templateSignature(std::make_shared<TemplateSignatureImpl>());
+
+	op->setOwnedTemplateSignature(templateSignature);
+	templateSignature->setTemplateKW(op);
+
+	for (clang::NamedDecl * parameter : parameterList->asArray())
+	{
+		std::string				name(parameter->getNameAsString());
+
+		LOG4CXX_TRACE(logger, "\t\tTemplate Parameter:  " << name << " in " << op->getName());
+
+		std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
+		std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
+
+		parameteredElement->setName(!name.empty() ? name : "<anonymous>");
+		umlTemplateParameter->setSignature(templateSignature);
+		umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
+		templateSignature->addOwnedParameter(umlTemplateParameter);
+	}
+}

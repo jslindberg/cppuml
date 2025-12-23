@@ -10,6 +10,7 @@
 #include <string>
 #include <memory>
 #include <tuple>
+#include <vector>
 
 namespace UML
 {
@@ -21,6 +22,11 @@ namespace UML
 	{
 		class Class;
 	}
+}
+
+namespace clang
+{
+	class NamedDecl;
 }
 
 const std::string	UTILITY_CLASS_LABEL("<utility_function>");
@@ -62,5 +68,8 @@ extern bool isPureVirtual(const std::shared_ptr<const UML::StructuredClassifiers
 	// True if any operation on the class has the IsAbstract property set.
 	//
 extern bool isAbstract(const std::shared_ptr<const UML::StructuredClassifiers::Class> c);
+
+extern std::string		getPseudoQualifiedName(const clang::NamedDecl * decl);
+extern std::vector<std::string>	buildNameStringVector(const std::string & qualifiedName);
 
 #endif // UTILITYFUNCTIONS_H

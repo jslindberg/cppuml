@@ -15,6 +15,8 @@
 #include <TemplateableElement.h>
 #include <TemplateBinding.h>
 
+#include <clang/AST/Decl.h>
+
 #include <sstream>
 #include <cctype>
 #include <map>
@@ -63,6 +65,55 @@ std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure:
 	return stream.str();
 }
 
+//
+// This function is necessary to consistently develop reference qualified names for "normal" class definitions
+// and also class definitions that appear inside of function definitions.  The latter are not referencible outside
+// of those functions, but need to be consistently managed in this documentary context.
+//
+std::string getPseudoQualifiedName(const clang::NamedDecl * decl)
+{
+	std::vector<std::string> parts;
+
+	const clang::DeclContext *	ctx = decl->getDeclContext();
+
+	while (ctx)
+	{
+		if (const auto * named = dyn_cast<clang::NamedDecl>(ctx))
+		{
+			std::string name = named->getNameAsString();
+
+			if (!name.empty())
+			{
+				if (const auto * function = dyn_cast<clang::FunctionDecl>(ctx))
+					parts.push_back(name + "()");
+				else
+					parts.push_back(name);
+
+			}
+			else if (isa<clang::FunctionDecl>(named))
+			{
+				// Anonymous or unnamed function context
+				parts.push_back("<anonymous func>");
+			}
+		}
+
+		ctx = ctx->getParent();
+	}
+
+	std::reverse(parts.begin(), parts.end());
+
+	std::string	fullName;
+
+	for (const auto & p : parts)
+	{
+		fullName	+= p + "::";
+	}
+
+	fullName	+= decl->getNameAsString();
+
+	return fullName;
+}
+
 std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
 {
 	static const std::string							underscore("_");
@@ -101,6 +152,28 @@ std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedEl
 		modString += ((std::isalnum(c) || c == '_') ? c : '_');
 
 	return modString;
+}
+
+std::vector<std::string> buildNameStringVector(const std::string & qualifiedName)
+{
+	std::vector<std::string>	parts;
+
+	for (std::string::size_type startPos = 0, endPos = qualifiedName.find("::");
+	  startPos != std::string::npos;
+	  )
+		if (endPos == std::string::npos)
+		{
+			parts.push_back(qualifiedName.substr(startPos, endPos));
+			startPos	= endPos;
+		}
+		else
+		{
+			parts.push_back(qualifiedName.substr(startPos, endPos - startPos));
+			startPos	= endPos + 2;
+			endPos = qualifiedName.find("::", startPos);
+		}
+
+	return parts;
 }
 
 std::string buildEnclosingPackagesRecursion(std::stringstream & stream,

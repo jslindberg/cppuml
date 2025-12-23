@@ -1,0 +1,73 @@
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
+// Program:  PlantUML-Generation Plugin
+// File:     Functions for identifying types
+// Date:     25 August 2025
+// Author:   J. S. Lindberg
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
+#ifndef TREEPARSERTYPE_H
+#define TREEPARSERTYPE_H
+
+#include <TreeParserTypes.h>
+
+#include <clang/AST/DeclBase.h>
+#include <clang/AST/Expr.h>
+#include <clang/AST/TemplateBase.h>
+#include <clang/AST/TemplateName.h>
+#include <llvm/ADT/ArrayRef.h>
+
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace UML
+{
+	namespace CommonStructure
+	{
+		class TemplateableElement;
+		class TemplateParameter;
+		class TemplateSignature;
+		class Type;
+	}
+}
+
+namespace clang
+{
+	class ArrayType;
+	class BuiltinType;
+	class QualType;
+	class TemplateName;
+	class TemplateSpecializationType;
+	class TypedefNameDecl;
+}
+
+class TemplateBindingImpl;
+class TemplateParameterSubstitutionImpl;
+class TreeParserVisitor;
+
+//
+// Type Parsing
+//
+std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string, std::string>
+								buildType(const clang::QualType & qType,
+								  std::shared_ptr<UML::CommonStructure::Type> containerType,
+								  TreeParserVisitor * treeParser);
+
+std::shared_ptr<UML::CommonStructure::Type>			makeSimpleType(const std::string & typeName);
+
+//
+// Find the previously defined class during parsing given the Type.
+// These functions do only the abbreviated parsing of QualType and Type necessary to find the types that can be class bases.
+//
+std::tuple<std::shared_ptr<ClassImpl>, std::string>		getClassFromType(const clang::QualType & type,
+								  TreeParserVisitor * treeParser);
+
+std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
+								getTemplateFromName(const clang::TemplateName & templateName,
+								  TreeParserVisitor * treeParser);
+
+void				unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
+				  std::shared_ptr<TemplateBindingImpl> binding,
+				  const clang::ArrayRef<clang::TemplateArgument> & args,
+				  TreeParserVisitor * treeParser);
+
+#endif // TREEPARSERTYPE_H
