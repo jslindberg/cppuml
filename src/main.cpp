@@ -70,6 +70,7 @@ const std::string	NO_DRAW_FUNCTION("--no-draw-function");
 const std::string	NO_DESCEND_FUNCTION("--no-descend-function");
 const std::string	MAX_DESCENT("--max-descent");
 const std::string	IGNORE_MACRO("--ignore-macro");
+const std::string	PUBLIC_ONLY("--public-only");
 
 //
 // Interprets arguments of the form -<key>=<value>
@@ -230,6 +231,8 @@ bool process_argument(const std::string & arg)
 		configuration.setOperationQualifyParameters();
 	else if (SKIP_STD_OBJECTS == key)
 		configuration.setSkipSTDObjects();
+	else if (PUBLIC_ONLY == key)
+		configuration.setPublicOnly();
 	else
 		return false;
 

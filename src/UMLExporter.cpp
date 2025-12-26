@@ -292,7 +292,8 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 			isConcrete	= true;
 		}
 
-		std::tie(attributes, attrTypes)	= createAttributeList(c, config.isWriteComplexTypes(c, localFlags), indent + "\t");
+		std::tie(attributes, attrTypes)	= createAttributeList(c, config.isWriteComplexTypes(c, localFlags),
+		  config.isPublicOnly(c, localFlags), indent + "\t");
 		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t", localFlags);
 
 		outClasses << attributes <<
@@ -731,19 +732,22 @@ void UMLExporter::addStereotypeComments(const std::shared_ptr<const UML::Structu
 const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
   UMLExporter::createAttributeList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
   bool writeComplexTypes,
+  bool isPublicOnly,
   const std::string & indent) const
 {
 	std::stringstream							attributeList;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeList;
+	UMLConfig								config;
 
 	for (const std::shared_ptr<const UML::Classification::Property> a : c->getOwnedAttributeRedefined())
-	{
-		auto [attribute, types]	= addAttribute(a, writeComplexTypes);
+		if (a->getVisibility() == UML::CommonStructure::PUBLIC || isPublicOnly)
+		{
+			auto [attribute, types]	= addAttribute(a, writeComplexTypes);
 
-		attributeList << indent << attribute;
+			attributeList << indent << attribute;
 
-		typeList.merge(types);
-	}
+			typeList.merge(types);
+		}
 
 	return std::make_tuple(attributeList.str(), typeList);
 }
@@ -768,8 +772,6 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 
 		typeString	= separator + typeString;
 	}
-// Add association/attribute/both flag.  If association and !isBasicType then return from here with empty values.
-// Create association function similar to this that does the opposite.
 
 	//
 	// Note:  These multiplicity values cannot be drawn as cardinalities on association arrows because
@@ -835,15 +837,17 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 {
 	std::stringstream							operationList;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
+	UMLConfig								config;
 
 	for (const std::shared_ptr<const UML::Classification::Operation> o : c->getOwnedOperation())
-	{
-		auto [operation, typeNames]	= addOperation(o, localFlags);
+		if (o->getVisibility() == UML::CommonStructure::PUBLIC || !config.isPublicOnly(c, localFlags))
+		{
+			auto [operation, typeNames]	= addOperation(o, localFlags);
 
-		operationList << indent << operation;
+			operationList << indent << operation;
 
-		allTypeNames.merge(typeNames);
-	}
+			allTypeNames.merge(typeNames);
+		}
 
 	return std::make_tuple(operationList.str(), allTypeNames);
 }
@@ -1997,7 +2001,8 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 			isConcrete	= true;
 		}
 
-		std::tie(attributes, attrTypes)	= createAttributeList(c, config.isWriteComplexTypes(c, localFlags), indent + "\t");
+		std::tie(attributes, attrTypes)	= createAttributeList(c, config.isWriteComplexTypes(c, localFlags),
+		  config.isPublicOnly(c, localFlags), indent + "\t");
 		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t", localFlags);
 
 		outClasses << attributes <<

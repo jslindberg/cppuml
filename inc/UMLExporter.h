@@ -162,6 +162,7 @@ protected:
 	virtual const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					  createAttributeList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 					    bool writeComplexTypes,
+					    bool isPublicOnly,
 					    const std::string & indent)
 					  const;
 

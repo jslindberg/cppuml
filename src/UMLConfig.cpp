@@ -76,6 +76,7 @@ std::set<std::string>						UMLConfig::m_noDrawFunctions;
 std::set<std::string>						UMLConfig::m_noDescendFunctions;
 unsigned							UMLConfig::m_maxDescent(std::numeric_limits<unsigned>::max());
 std::set<std::string>						UMLConfig::m_ignoredMacros;
+bool								UMLConfig::m_publicOnly(false);
 
 const std::string	DRAW_CLASS("draw class");
 const std::string	PUBLIC_ONLY("public only");
@@ -431,4 +432,13 @@ bool UMLConfig::isNoDescendFunction(const std::shared_ptr<const UML::CommonStruc
 void UMLConfig::setMaxDescent(const std::string & newMax)
 {
 	m_maxDescent	= std::stoul(newMax);
+}
+
+bool UMLConfig::isPublicOnly(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::PUBLIC_ONLY))
+		return true;
+	else
+		return m_publicOnly;
 }

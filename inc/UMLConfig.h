@@ -123,6 +123,7 @@ private:
 	static std::set<std::string>									m_noDescendFunctions;
 	static unsigned											m_maxDescent;
 	static std::set<std::string>									m_ignoredMacros;
+	static bool											m_publicOnly;
 
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
@@ -307,8 +308,11 @@ public:
 	std::set<std::string>::const_iterator	beginIgnoredMacros(void) const		{ return m_ignoredMacros.begin(); }
 	std::set<std::string>::const_iterator	endIgnoredMacros(void) const		{ return m_ignoredMacros.end(); }
 
-	virtual void			setMaxDescent(const std::string & newMax);
-	virtual unsigned		getMaxDescent(void) const			{ return m_maxDescent; }
+	void				setMaxDescent(const std::string & newMax);
+	unsigned			getMaxDescent(void) const			{ return m_maxDescent; }
+
+	void				setPublicOnly(void)				{ m_publicOnly = true; }
+	void				clearPublicOnly(void)				{ m_publicOnly = false; }
 
 	//
 	// The functions below take a localFlags argument so that the calling function can control when the
@@ -359,6 +363,8 @@ public:
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isNoDrawFunction(const std::string & fullyQualifiedName) const;
 	bool		isNoDescendFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isPublicOnly(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 };
 

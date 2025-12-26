@@ -13,7 +13,7 @@ done
 
 diagrammed_classes=$(IFS=,; echo "${args_array[*]}")
 
-../build/cppuml --diagram=sequence \
+../build/cppuml --diagram=class \
 	--draw-comments \
 	--include-location-comments \
 	--enable-autonumber \
@@ -26,6 +26,7 @@ diagrammed_classes=$(IFS=,; echo "${args_array[*]}")
 	--max-descent=2 \
 	--scale-diagram=0.75 \
 	--ignore-macro=LOG4CXX \
+	--public-only \
 	../src/*.cpp \
 	-- -I ../inc \
 	-I ../../../../Documents/TestUMLOutput \
