@@ -1,6 +1,8 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 // Program:  PlantUML-Generation Plugin
 // File:     Configuration Monostate object
+//           See the man page for the description of each of the configuration
+//           parameters.
 // Date:     15 July 2023
 // Author:   J. S. Lindberg
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
@@ -319,6 +321,11 @@ public:
 	// flags are looked up instead of looking them up expensively on every call.
 	//
 
+	//
+	// These functions all take a localFlags argument which contains a list of flags associated just
+	// with the given element by specification in the elements header comment.  The localFlags are
+	// found by a call to getLocalFlags and provided as an argument here so that they do not have to
+	// be looked up each time a flag is tested.
 	//
 	// If true the given NamedElement, often a class or object,  should be drawn as a focal point of the diagram.
 	//

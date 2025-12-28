@@ -149,23 +149,44 @@ class TreeParserVisitor;
 //
 // Statement Parsing
 //
+
+//
+// Find where in the functionDecl this particular function's body is defined and use it to initialize
+// the function's first statement, presumably some kind of block statement.
+//
 void					buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 							  std::shared_ptr<OperationImpl> function,
 							  const clang::FunctionDecl * functionDecl,
 							  TreeParserVisitor * treeParser);
 
+//
+// Insert a call to operation into the existing sequence of statements in compoundStmt.  This does
+// all of the linkage manipulation to make sure that the block's statements remain in order.
+//
 void					appendFunctionCall(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
 							  std::shared_ptr<OperationImpl> operation,
 							  std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
 							  const clang::FullSourceLoc & callLocation,
 							  UML::Interactions::MessageSort callType);
 
+//
+// Initialize all of the UML boilerplate for adding a new compound statement.
+//
 std::shared_ptr<InteractionImpl>	buildBlockStatement(UML::Interactions::InteractionOperatorKind interactionOperator,
 							  std::shared_ptr<UML::Interactions::Interaction> fragment,
 							  const std::string & constraintString);
 
+//
+// Get the text of the provided literal expression.  This will be some type of string or numeric representation.
+//
 std::string				getLiteralText(const clang::Expr * literal, TreeParserVisitor * treeParser);
 
+//
+// The remaining functions in this file fall into one of three categories:  extraction of Statements defining
+// additional operands and interactions in the UML diagram, extraction of expressions containing message calls
+// in the UML diagram, and extraction of expressions in string form where an initial value or condition must
+// be literally written into the UML diagram.  The first three functions the entry point for all of their subtypes.
+//
 void					buildStatement
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 							  std::shared_ptr<OperationImpl> function,

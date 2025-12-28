@@ -106,41 +106,122 @@ private:
 public:
 	explicit TreeParserVisitor(void);
 
+	//
+	// Preserve the ASTContext used to initialize this AST Visitor.  Also serves as a flag of the Visitor's active status.
+	//
 	virtual void						setContext(clang::ASTContext * context);
+	//
+	// Retrieve the Visitor's ASTContext.
+	//
+	virtual clang::ASTContext *				getContext(void) const	{ return m_context; }
+	//
+	// Preserve the Preprocessor used to initialize this AST.
+	//
 	virtual void						setPreprocessor(clang::Preprocessor * preprocessor);
 
+	//
+	// Visit functions implemented by this Visitor for accessing all of the parts of the AST that are of interest:
+	//   NamespaceDecl:  Parses only namespaces.
+	//   CXXRecordDecl:  Parses classes and structs, templates associated with those types and all of the dependent types
+	//     that they use.
+	//   FunctionDecl:  Parses both standalone and member functions.  Creates placeholder classes when necessary in the
+	//     case where a method is encountered before the class definition.
 	bool							VisitNamespaceDecl(clang::NamespaceDecl * declaration);
 	bool							VisitCXXRecordDecl(clang::CXXRecordDecl * declaration);
 	bool							VisitFunctionDecl(clang::FunctionDecl * functionDecl);
+	//
+	// Examine block comments adjacent to class and function definitions to extract configuration items from them.
+	// Store the configuration items in a configuration object associated with the class or function for later
+	// use in the UMLExporter.
+	//
 	virtual void						extractConfigurationFromComments(clang::Decl* declaration);
 
+	//
+	// Print a list of all of the namespaces.
+	//
 	virtual void						listNamespaces(void) const;
 
+	//
+	// Some generalization relationships are encountered before the target's declaration is first found.
+	// Placeholders for these target classes are placed in a temporary location.  This function is called
+	// after all classes have been parsed and replaces the temporary references with references to the
+	// complete class definitions.
+	//
 	virtual void								resolveGeneralizations(void);
+	//
+	// Build a vector of all of the namespaces found by the visitor.
+	//
 	virtual std::vector<std::shared_ptr<UML::CommonStructure::Namespace>>	getNamespaces(void) const;
+	//
+	// Build a vector of all of the classes found by the visitor.
+	//
 	virtual std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>>	getClasses(void) const;
-	virtual clang::ASTContext *						getContext(void) const	{ return m_context; }
+	//
+	// Walk down the parts of the fully-qualified name starting with the global namespace until the
+	// the namespace that owns the named element is found.  Always returns a Namespace; returns nullptr
+	// if the owning namespace is actually a Class.  This function also includes code for managing
+	// pseudo-namespaces employed by the AST to represent the namespaces of functions defined inside of
+	// other functions.
+	//
 	virtual std::shared_ptr<UML::CommonStructure::Namespace>
 	  findContainingNamespace(const std::vector<std::string> & fullyQualifiedName);
+	//
+	// Walk down the parts of the fully-qualified name starting with the global namespace until the
+	// class owning the named element is found.  The expectation is that this function will always
+	// be called after using findContainingNamespace to determine that the owner is not just a
+	// Namespace.  This function always returns a Class.  It raises an assertion if a class is not
+	// found.  This would normally only occur if the owner is a Namespace, and is the reason that
+	// findContainingNamespace should be called first.
+	//
 	virtual std::shared_ptr<UML::StructuredClassifiers::Class>
 	  findContainingClass(const std::vector<std::string> & fullyQualifiedName);
+	//
+	// If the target of a class's generalization has not been encountered yet, store it here until it can
+	// be fixed with resolveGeneralizations after the visitor has finished traversing the AST.
+	//
 	virtual void						saveGeneralizationForLater(const std::string & baseClassName,
 								  std::shared_ptr<GeneralizationImpl> generalization);
+	//
+	// If the target of a class's friend relationship has not been encountered yet, store it here until it can be
+	// fixed with addPendingFriends after the visitor has finished parsing the class.
+	//
 	virtual void						insertPendingFriend(const std::string & frienClassName,
 								  std::shared_ptr<ClassImpl> newClass,
 								  std::shared_ptr<StereotypeFriend> friendStereotype);
+	//
+	// Find the named class in the list of classes stored in the visitor.  Adds an empty class to the list
+	// if the requested class is not already present.
+	//
 	virtual std::shared_ptr<ClassTuple>			findClass(const std::string & fullyQualifiedName);
+	//
+	// Used by the statement parsing functions to make dummy references to utility classes.
+	//
 	std::shared_ptr<DummyEndpointTuple>			findDummyClass(const clang::CXXRecordDecl * dummyClass,
 								  const std::string & fullyQualifiedName);
 
+	//
+	// Test if the given macro definition has previously been encountered.
+	//
 	virtual bool						isMacroCached(const std::string & name);
+	//
+	// Store a record that the named macro has already been encountered.
+	//
 	virtual void						cacheMacro(const std::string & name);
+	//
+	// Add the given class definition to the list maintained in the visitor.
+	//
 	virtual void						addClassTuple(std::shared_ptr<ClassTuple> newClass)
 								{
 									m_classList.push_back(newClass);
 								}
 protected:
+	//
+	// Perform a simple search for the namespace.
+	//
 	virtual std::shared_ptr<UML::CommonStructure::Namespace> findNamespace(const std::string & fullyQualifiedName) const;
+	//
+	// Return a reference to the global namespace.
+	//
 	virtual std::shared_ptr<UML::Packages::Package>		getGlobalNamespace(void);
 	virtual std::shared_ptr<UML::Packages::Package>		getGlobalNamespace(void) const;
 	//
@@ -148,6 +229,9 @@ protected:
 	//
 	virtual void						addPendingFriends(std::shared_ptr<ClassTuple> oldFriend);
 
+	//
+	// Recursive helper function for the zero-argument version of listNamespaces.
+	//
 	virtual void						listNamespaces
 								  (std::shared_ptr<const UML::CommonStructure::Namespace> package,
 								  unsigned indents) const;

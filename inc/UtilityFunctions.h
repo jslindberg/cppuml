@@ -32,6 +32,10 @@ namespace clang
 const std::string	UTILITY_CLASS_LABEL("<utility_function>");
 const std::string	OPERATOR_CLASS_LABEL("<operator_overload>");
 
+//
+// The argument parser accepts arguments that may be parameterized by a comma-separate list.
+// This function extracts each of the parameters in the list.
+//
 template <class ArgFunc>
 void iterateArgString(const std::string & s, const std::string & delim, ArgFunc func)
 {
@@ -50,8 +54,23 @@ void iterateArgString(const std::string & s, const std::string & delim, ArgFunc 
 		}
 }
 
+//
+// Reconstruct a '::'-separated fully qualified name for element by walking up its chain of
+// owning namespaces.
+//
 extern std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure::NamedElement> element);
+//
+// Reconstruct a '_'-separated fully qualified name for element by walking up its chain of
+// owning namespaces.  This function is used for providing "machine readable" reference names
+// in the PlantUML where a proper fully-qualified name would not be permitted.
+//
 extern std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedElement> element);
+//
+// Generate the PlantUML syntax to wrap element in PlantUML package references.  The return
+// values of buildEnclosingPackages contain the package statements and the final indentation
+// level that element's PlantUML definition should be written at.  The return value from
+// buildPackageClose contains the closing braces for the package statements.
+//
 extern std::tuple<std::string, std::string>	// package opening, class indentation
   buildEnclosingPackages(const std::shared_ptr<const UML::CommonStructure::NamedElement> element);
 extern std::string buildPackageClose(const std::shared_ptr<const UML::CommonStructure::NamedElement> element);
@@ -69,7 +88,14 @@ extern bool isPureVirtual(const std::shared_ptr<const UML::StructuredClassifiers
 	//
 extern bool isAbstract(const std::shared_ptr<const UML::StructuredClassifiers::Class> c);
 
+//
+// This function builds non-standard qualified names that may contain "namespaces" such as
+// enclosing functions.
+//
 extern std::string		getPseudoQualifiedName(const clang::NamedDecl * decl);
+//
+// Convert a '::'-separate name string into a vector of strings containing the parts of the name.
+//
 extern std::vector<std::string>	buildNameStringVector(const std::string & qualifiedName);
 
 #endif // UTILITYFUNCTIONS_H

@@ -66,24 +66,49 @@ struct SequenceDiagram
 class UMLExporter
 {
 public:
+	//
+	// Based on the configuration determine what kinds of drawings should be created and call
+	// the appropriate drawing functions.
+	//
 	virtual void	writeUML(const UMLConfig & config,
 	  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 	  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) const;
 protected:
+	//
+	// Generate a class diagram focused on the classes named in the configuration.
+	//
 	virtual void	generateClassDiagram(const UMLConfig & config,
 			  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::stringstream & umlString) const;
+	//
+	// Generate a sequence diagram focused on the classes and functions named in the configuration.
+	//
 	virtual void	generateSequenceDiagram(const UMLConfig & config,
 			  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::stringstream & umlString) const;
+	//
+	// Find all of the generalization ancestors of the classes named in the configuration.  This function
+	// works with generateGeneralizationDiagram to generate ancestor and parentchild diagrams.
+	//
 	virtual void	gatherAncestors(const UMLConfig & config,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & ancestors) const;
+	//
+	// Find all of the generalization descendants of the classes named in the configuration.  This function
+	// works with generateGeneralizationDiagram to generate descendant and parentchild diagrams.
+	// Since UML does not define a back-reference for generalizations, this requires a brute force search
+	// of all classes to determine if they are descendants of any requested class.
+	//
 	virtual void	gatherDescendants(const UMLConfig & config,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & descendants) const;
+	//
+	// Generate a diagram containing all of the generalization relationships found by calling either
+	// gatherAncestors (ancestor diagram), gatherDescendants (descendant diagram), or both (parentchild
+	// diagram).
+	//
 	virtual void	generateGeneralizationDiagram(const UMLConfig & config,
 			  const std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::stringstream & umlString) const;
