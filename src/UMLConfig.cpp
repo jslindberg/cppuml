@@ -23,7 +23,14 @@ std::set<std::string>									UMLConfig::m_targetClasses;
 std::set<std::string>									UMLConfig::m_targetFunctions;
 std::set<std::string>									UMLConfig::m_excludeClasses;
 std::set<std::string>									UMLConfig::m_excludeFunctions;
+std::set<std::string>									UMLConfig::m_noOperationBlock;
+std::set<std::string>									UMLConfig::m_noAttributeBlock;
 std::set<DiagramTypes>									UMLConfig::m_generatedTypes;
+std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_classDiagrams;
+std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_sequenceDiagrams;
+std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_ancestorDiagrams;
+std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_descendantDiagrams;
+std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_parentChildDiagrams;
 std::string										UMLConfig::m_commentFlag("<>->");
 bool											UMLConfig::m_elisionFlag(false);
 std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::set<ConfigFlags>>	UMLConfig::m_localFlags;
@@ -99,6 +106,8 @@ const std::string	OPERATION_NAMES("draw operation names");
 const std::string	OPERATION_QUALIFY_PARAMETERS("draw operation parameters qualified");
 const std::string	NO_DRAW_FUNCTION("no draw function");
 const std::string	NO_DESCEND_FUNCTION("no descend function");
+const std::string	NO_OPERATION_BLOCK("no operation block");
+const std::string	NO_ATTRIBUTE_BLOCK("no attribute block");
 
 void UMLConfig::extractLocalFlags(const std::string & filename,
   unsigned startLineNumber,
@@ -221,6 +230,12 @@ void UMLConfig::parseFlag(const std::string flagString,
 	else if (flagString.starts_with(NO_DESCEND_FUNCTION))
 		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
 		  insert(ConfigFlags::NO_DESCEND_FUNCTION);
+	else if (flagString.starts_with(NO_OPERATION_BLOCK))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::NO_OPERATION_BLOCK);
+	else if (flagString.starts_with(NO_ATTRIBUTE_BLOCK))
+		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
+		  insert(ConfigFlags::NO_ATTRIBUTE_BLOCK);
 }
 
 void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> element,
@@ -248,12 +263,15 @@ void UMLConfig::setGeneralizationVisibility(const std::string & vis)
 }
 
 bool UMLConfig::isDrawNamedElement(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<std::string> & targetClasses,
   const std::set<ConfigFlags> & localFlags) const
 {
 	std::string	fullyQualifiedName(buildQualifiedName(element));
 // std::cout << "Looking for '" << fullyQualifiedName << "'." << std::endl;
 
-	if (m_targetClasses.contains(fullyQualifiedName) || localFlags.contains(ConfigFlags::DRAW_CLASS))
+	if (targetClasses.contains(fullyQualifiedName) ||
+	  m_targetClasses.contains(fullyQualifiedName) ||
+	  localFlags.contains(ConfigFlags::DRAW_CLASS))
 		return true;
 
 	return false;
@@ -327,11 +345,14 @@ bool UMLConfig::isDrawTypedefComments(const std::shared_ptr<const UML::CommonStr
 }
 
 bool UMLConfig::isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<std::string> & targetFunctions,
   const std::set<ConfigFlags> & localFlags) const
 {
 	std::string	functionName(element->getName());
 
-	if (m_targetFunctions.contains(functionName) || m_targetFunctions.contains("<all>") ||
+	if (targetFunctions.contains(functionName) ||
+	  m_targetFunctions.contains(functionName) ||
+	  m_targetFunctions.contains("<all>")||
 	  (!m_targetFunctions.contains("<override>") && localFlags.contains(ConfigFlags::DRAW_FUNCTION)))
 		return true;
 
@@ -441,4 +462,26 @@ bool UMLConfig::isPublicOnly(const std::shared_ptr<const UML::CommonStructure::N
 		return true;
 	else
 		return m_publicOnly;
+}
+
+bool UMLConfig::isNoOperationBlock(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	std::string	fullyQualifiedName(buildQualifiedName(element));
+
+	if (localFlags.contains(ConfigFlags::NO_OPERATION_BLOCK) || m_noOperationBlock.contains(fullyQualifiedName))
+		return true;
+
+	return false;
+}
+
+bool UMLConfig::isNoAttributeBlock(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	std::string	fullyQualifiedName(buildQualifiedName(element));
+
+	if (localFlags.contains(ConfigFlags::NO_ATTRIBUTE_BLOCK) || m_noAttributeBlock.contains(fullyQualifiedName))
+		return true;
+
+	return false;
 }

@@ -65,7 +65,9 @@ enum class ConfigFlags
 	OPERATION_NAMES,
 	OPERATION_QUALIFY_PARAMETERS,
 	NO_DRAW_FUNCTION,
-	NO_DESCEND_FUNCTION
+	NO_DESCEND_FUNCTION,
+	NO_OPERATION_BLOCK,
+	NO_ATTRIBUTE_BLOCK
 };
 
 enum class GenVisFlags
@@ -78,12 +80,21 @@ enum class GenVisFlags
 
 class UMLConfig
 {
+public:
+	typedef std::pair<std::string /* filename */, std::set<std::string> /*content*/>		DiagramDescription;
 private:
 	static std::set<std::string>									m_targetClasses;
 	static std::set<std::string>									m_targetFunctions;
 	static std::set<std::string>									m_excludeClasses;
 	static std::set<std::string>									m_excludeFunctions;
+	static std::set<std::string>									m_noOperationBlock;
+	static std::set<std::string>									m_noAttributeBlock;
 	static std::set<DiagramTypes>									m_generatedTypes;
+	static std::vector<DiagramDescription>								m_classDiagrams;
+	static std::vector<DiagramDescription>								m_sequenceDiagrams;
+	static std::vector<DiagramDescription>								m_ancestorDiagrams;
+	static std::vector<DiagramDescription>								m_descendantDiagrams;
+	static std::vector<DiagramDescription>								m_parentChildDiagrams;
 	static std::string										m_commentFlag;
 	static const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	m_dtNames;
 	static const std::array<std::string, static_cast<unsigned long int>(GenVisFlags::NUM_TYPES)>	m_gvNames;
@@ -149,7 +160,7 @@ public:
 	UMLConfig(void)			{}
 	UMLConfig(const UMLConfig &)	= delete;
 
-	void	addDiagram(DiagramTypes newType)	{ m_generatedTypes.insert(newType); }
+	void	addDiagram(DiagramTypes newType)	{ if (newType != DiagramTypes::NUM_TYPES) m_generatedTypes.insert(newType);}
 	bool	addDiagram(const std::string & newType)
 	{
 		DiagramTypes	nt(convertEnum<DiagramTypes>(newType, m_dtNames.begin(), m_dtNames.end()));
@@ -195,6 +206,29 @@ public:
 	void				addExcludeFunction(const std::string & newExclude) { m_excludeFunctions.insert(newExclude);}
 	std::set<std::string>::const_iterator	beginExcludeFunctions(void) const		{return m_excludeFunctions.begin();}
 	std::set<std::string>::const_iterator	endExcludeFunctions(void) const			{ return m_excludeFunctions.end(); }
+
+	void				addClassDiagram(const std::string & filename, const std::set<std::string> & classes)
+					  { m_classDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getClassDiagrams(void) const			{ return m_classDiagrams; }
+
+	void				addSequenceDiagram(const std::string & filename, const std::set<std::string> & functions)
+					  { m_sequenceDiagrams.push_back(std::make_pair(filename, functions)); }
+	const std::vector<DiagramDescription> &	getSequenceDiagrams(void) const			{ return m_sequenceDiagrams; }
+
+	void				addAncestorDiagram(const std::string & filename, const std::set<std::string> & classes)
+					  { m_ancestorDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getAncestorDiagrams(void) const			{ return m_ancestorDiagrams; }
+
+	void				addDescendantDiagram(const std::string & filename, const std::set<std::string> & classes)
+					  { m_descendantDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getDescendantDiagrams(void) const		{ return m_descendantDiagrams; }
+
+	void				addParentChildDiagram(const std::string & filename, const std::set<std::string>& classes)
+					  { m_parentChildDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getParentChildDiagrams(void) const		{ return m_parentChildDiagrams; }
+
+	void				addNoOperationBlock(const std::string & c)		{ m_noOperationBlock.insert(c); }
+	void				addNoAttributeBlock(const std::string & c)		{ m_noAttributeBlock.insert(c); }
 
 	void				setOutputFilename(const std::string & filename)		{ m_filename = filename; }
 	const std::string &		getOutputFilename(void) const				{ return m_filename; }
@@ -330,6 +364,7 @@ public:
 	// If true the given NamedElement, often a class or object,  should be drawn as a focal point of the diagram.
 	//
 	bool		isDrawNamedElement(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<std::string> & targetClasses,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isWriteComplexTypes(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
@@ -346,6 +381,7 @@ public:
 	bool		isDrawTypedefComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<std::string> & targetFunctions,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isCanonicalLocations(void) const	{ return m_canonicalizeLocations; }
 	bool		isFileOnlyLocations(void) const		{ return m_fileOnlyLocations; }
@@ -372,6 +408,10 @@ public:
 	bool		isNoDescendFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isPublicOnly(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isNoOperationBlock(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isNoAttributeBlock(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 };
 

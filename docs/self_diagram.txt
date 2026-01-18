@@ -25,6 +25,18 @@ class UMLConfig {
 	{method} +addExcludeFunction
 	{method} +beginExcludeFunctions
 	{method} +endExcludeFunctions
+	{method} +addClassDiagram
+	{method} +getClassDiagrams
+	{method} +addSequenceDiagram
+	{method} +getSequenceDiagrams
+	{method} +addAncestorDiagram
+	{method} +getAncestorDiagrams
+	{method} +addDescendantDiagram
+	{method} +getDescendantDiagrams
+	{method} +addParentChildDiagram
+	{method} +getParentChildDiagrams
+	{method} +addNoOperationBlock
+	{method} +addNoAttributeBlock
 	{method} +setOutputFilename
 	{method} +getOutputFilename
 	{method} +setCommentFlag
@@ -129,6 +141,8 @@ class UMLConfig {
 	{method} +isNoDrawFunction
 	{method} +isNoDescendFunction
 	{method} +isPublicOnly
+	{method} +isNoOperationBlock
+	{method} +isNoAttributeBlock
 }
 class clang_FullSourceLoc as "clang::FullSourceLoc"
 class clang_FullSourceLoc
@@ -148,6 +162,7 @@ class TreeParserVisitor {
 --
 	{method} +TreeParserVisitor
 	{method} +setContext
+	{method} +getContext
 	{method} +setPreprocessor
 	{method} +VisitNamespaceDecl
 	{method} +VisitCXXRecordDecl
@@ -157,7 +172,6 @@ class TreeParserVisitor {
 	{method} +resolveGeneralizations
 	{method} +getNamespaces
 	{method} +getClasses
-	{method} +getContext
 	{method} +findContainingNamespace
 	{method} +findContainingClass
 	{method} +saveGeneralizationForLater
@@ -275,7 +289,7 @@ UMLExporter ..> SequenceDiagram
 ' ---- Comments ==================================
 note left of UMLConfig
 -- Source Locations --
-  ../inc/UMLConfig.h:77:1 [Full]
+  ../inc/UMLConfig.h:81:1 [Full]
   ../inc/UMLExporter.h:51:1
 end note
 note left of TreeParserVisitor
@@ -289,11 +303,11 @@ note left of TreeParserVisitor
 end note
 note left of TreeParserConsumer
 -- Source Locations --
-  ../inc/TreeParser.h:158:1 [Full]
+  ../inc/TreeParser.h:242:1 [Full]
 end note
 note left of TreeParserAction
 -- Source Locations --
-  ../inc/TreeParser.h:189:1 [Full]
+  ../inc/TreeParser.h:273:1 [Full]
 end note
 note left of UMLExporter
 -- Source Locations --

@@ -53,6 +53,7 @@
 
 using namespace log4cxx;
 
+#if (0)
 static auto getLogger(const std::string & name) -> LoggerPtr
 {
 	static struct log4cxx_initializer
@@ -71,9 +72,10 @@ static auto getLogger(const std::string & name) -> LoggerPtr
 
 	return name.empty() ? log4cxx::LogManager::getRootLogger() : log4cxx::LogManager::getLogger(name);
 }
+#endif
 
-static LoggerPtr	logger(getLogger("UMLExporter"));
-//static LoggerPtr	logger(Logger::getLogger("UMLExporter"));
+//static LoggerPtr	logger(getLogger("UMLExporter"));
+static LoggerPtr	logger(Logger::getLogger("UMLExporter"));
 
 static const std::string	basicTypes[]	=
 {
@@ -128,19 +130,22 @@ void UMLExporter::writeUML(const UMLConfig & config,
   const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) const
 {
-	std::stringstream	umlString;
+	std::stringstream	umlStringOld;
 	bool			outputGenerated(false);
 
+	//
+	// Generate diagrams from --diagram command line argument.
+	//
 	if (config.hasDiagram(DiagramTypes::CLASS) && !classes.empty())
 	{
-		generateClassDiagram(config, namespaces, classes, umlString);
+		generateClassDiagram(config, std::set<std::string>(), namespaces, classes, umlStringOld);
 		// Add output file to UMLConfig.
 
 		outputGenerated	= true;
 	}
 	else if (config.hasDiagram(DiagramTypes::SEQUENCE))
 	{
-		generateSequenceDiagram(config, namespaces, classes, umlString);
+		generateSequenceDiagram(config, std::set<std::string>(), std::set<std::string>(), namespaces, classes, umlStringOld);
 
 		outputGenerated	= true;
 	}
@@ -148,8 +153,8 @@ void UMLExporter::writeUML(const UMLConfig & config,
 	{
 		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	ancestors;
 
-		gatherAncestors(config, classes, ancestors);
-		generateGeneralizationDiagram(config, ancestors, umlString);
+		gatherAncestors(config, std::set<std::string>(), classes, ancestors);
+		generateGeneralizationDiagram(config, ancestors, umlStringOld);
 		// Use the addAssociation logic from generateGeneralizations here to draw the right kinds of inheritance.
 
 		outputGenerated	= true;
@@ -158,8 +163,8 @@ void UMLExporter::writeUML(const UMLConfig & config,
 	{
 		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	descendants;
 
-		gatherDescendants(config, classes, descendants);
-		generateGeneralizationDiagram(config, descendants, umlString);
+		gatherDescendants(config, std::set<std::string>(), classes, descendants);
+		generateGeneralizationDiagram(config, descendants, umlStringOld);
 
 		outputGenerated	= true;
 	}
@@ -167,33 +172,104 @@ void UMLExporter::writeUML(const UMLConfig & config,
 	{
 		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	relatives;
 
-		gatherAncestors(config, classes, relatives);
-		gatherDescendants(config, classes, relatives);
-		generateGeneralizationDiagram(config, relatives, umlString);
+		gatherAncestors(config, std::set<std::string>(), classes, relatives);
+		gatherDescendants(config, std::set<std::string>(), classes, relatives);
+		generateGeneralizationDiagram(config, relatives, umlStringOld);
 
 		outputGenerated	= true;
 	}
 
-	if (!outputGenerated)
-		LOG4CXX_ERROR(logger, "No output generated for requested output types.");
-	else if (config.getOutputFilename() == "-")
+	if (outputGenerated)
 	{
-		std::cout << umlString.str();
+		if (config.getOutputFilename() == "-")
+			std::cout << umlStringOld.str();
+		else
+			writeFile(umlStringOld, config.getOutputFilename());
+	}
+
+
+	//
+	// Generate diagrams from --class, --sequence, etc., command line arguments.
+	//
+	for (const UMLConfig::DiagramDescription & description : config.getClassDiagrams())
+	{
+		std::stringstream	umlString;
+
+		generateClassDiagram(config, description.second, namespaces, classes, umlString);
+		writeFile(umlString, description.first);
+	}
+
+	for (const UMLConfig::DiagramDescription & description : config.getSequenceDiagrams())
+	{
+		std::stringstream	umlString;
+		std::set<std::string>	targetClasses;
+		std::set<std::string>	targetFunctions;
+
+		for (const std::string & function : description.second)
+		{
+			std::string::size_type	functionIndex(function.rfind("::"));
+
+			if (functionIndex == std::string::npos)
+			{
+				targetClasses.insert(config.getUtilityPseudoclass());
+				targetFunctions.insert(function);
+			}
+			else
+			{
+				targetClasses.insert(function.substr(0, functionIndex));
+				targetFunctions.insert(function.substr(functionIndex + 2));
+			}
+		}
+
+		generateSequenceDiagram(config, targetClasses, targetFunctions, namespaces, classes, umlString);
+		writeFile(umlString, description.first);
+	}
+
+	for (const UMLConfig::DiagramDescription & description : config.getAncestorDiagrams())
+	{
+		std::stringstream						umlString;
+		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	ancestors;
+
+		gatherAncestors(config, description.second, classes, ancestors);
+		generateGeneralizationDiagram(config, ancestors, umlString);
+		writeFile(umlString, description.first);
+	}
+
+	for (const UMLConfig::DiagramDescription & description : config.getDescendantDiagrams())
+	{
+		std::stringstream						umlString;
+		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	descendants;
+
+		gatherDescendants(config, description.second, classes, descendants);
+		generateGeneralizationDiagram(config, descendants, umlString);
+		writeFile(umlString, description.first);
+	}
+
+	for (const UMLConfig::DiagramDescription & description : config.getParentChildDiagrams())
+	{
+		std::stringstream						umlString;
+		std::set<std::shared_ptr<UML::StructuredClassifiers::Class>>	relatives;
+
+		gatherAncestors(config, description.second, classes, relatives);
+		gatherDescendants(config, description.second, classes, relatives);
+		generateGeneralizationDiagram(config, relatives, umlString);
+		writeFile(umlString, description.first);
+	}
+}
+
+void UMLExporter::writeFile(const std::stringstream & umlString, const std::string & filename) const
+{
+	std::ofstream	outFile(filename);
+
+	if (outFile.is_open() && outFile.good())
+	{
+		outFile << umlString.str();
+
+		if (outFile.bad())
+			LOG4CXX_ERROR(logger, "Error encountered writing output to " << filename << ".");
 	}
 	else
-	{
-		std::ofstream	outFile(config.getOutputFilename());
-
-		if (outFile.is_open() && outFile.good())
-		{
-			outFile << umlString.str();
-
-			if (outFile.bad())
-				LOG4CXX_ERROR(logger, "Error encountered writing output to " << config.getOutputFilename() << ".");
-		}
-		else
-			LOG4CXX_ERROR(logger, "Unable to open " << config.getOutputFilename() << " for writing.");
-	}
+		LOG4CXX_ERROR(logger, "Unable to open " << filename << " for writing.");
 }
 
 const std::string & UMLExporter::openDiagram(void) const
@@ -218,6 +294,7 @@ const std::string & UMLExporter::closeDiagram(void) const
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void UMLExporter::generateClassDiagram(const UMLConfig & config,
+  const std::set<std::string> & targetClasses,
   const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
   std::stringstream & umlString) const
@@ -257,7 +334,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 			continue;
 		}
 
-		if (config.isDrawNamedElement(c, config.getLocalFlags(c)))
+		if (config.isDrawNamedElement(c, targetClasses, config.getLocalFlags(c)))
 		{
 			classesToDraw.insert(c);
 			drawnClasses.insert(c);
@@ -296,9 +373,10 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		  config.isPublicOnly(c, localFlags), indent + "\t");
 		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t", localFlags);
 
-		outClasses << attributes <<
+		outClasses <<
+		  (config.isNoAttributeBlock(c, localFlags) ? "" : attributes) <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<
-		  operations <<
+		  (config.isNoOperationBlock(c, localFlags) ? "" : operations) <<
 		  indent << "}\n" <<
 		  packageClose;
 
@@ -1260,6 +1338,8 @@ void UMLExporter::getTemplateParameterBindingStrings
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
+  const std::set<std::string> & targetClasses,
+  const std::set<std::string> & targetFunctions,
   const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
   std::stringstream & umlString) const
@@ -1280,7 +1360,7 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 			continue;
 		}
 
-		if (config.isDrawNamedElement(c, config.getLocalFlags(c)))
+		if (config.isDrawNamedElement(c, targetClasses, config.getLocalFlags(c)))
 			classesToDraw.insert(c);
 	}
 
@@ -1303,7 +1383,7 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 		{
 			const std::set<ConfigFlags> &					localFlags(config.getLocalFlags(c));
 
-			if (config.isDrawFunction(op, localFlags))
+			if (config.isDrawFunction(op, targetFunctions, localFlags))
 			{
 				if (op->getMethod().empty())
 				{
@@ -1880,6 +1960,7 @@ void UMLExporter::addGotoComments(const std::vector<std::shared_ptr<UML::CommonS
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void UMLExporter::gatherAncestors(const UMLConfig & config,
+  const std::set<std::string> & targetClasses,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
   std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & ancestors) const
 {
@@ -1893,7 +1974,7 @@ void UMLExporter::gatherAncestors(const UMLConfig & config,
 			continue;
 		}
 
-		if (config.isDrawNamedElement(c, config.getLocalFlags(c)))
+		if (config.isDrawNamedElement(c, targetClasses, config.getLocalFlags(c)))
 			pendingClasses.push(c);
 	}
 
@@ -1917,6 +1998,7 @@ void UMLExporter::gatherAncestors(const UMLConfig & config,
 }
 
 void UMLExporter::gatherDescendants(const UMLConfig & config,
+  const std::set<std::string> & targetClasses,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
   std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & descendants) const
 {
@@ -1930,7 +2012,7 @@ void UMLExporter::gatherDescendants(const UMLConfig & config,
 			continue;
 		}
 
-		if (config.isDrawNamedElement(c, config.getLocalFlags(c)))
+		if (config.isDrawNamedElement(c, targetClasses, config.getLocalFlags(c)))
 			pendingClasses.push(c);
 	}
 
@@ -1973,6 +2055,8 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 	std::set<std::string>							unusedWrittenGeneralizations;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnComments;
 
+	unusedDrawnClasses.insert(classes.begin(), classes.end());
+
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)
 	{
 		const std::set<ConfigFlags> &						localFlags(config.getLocalFlags(c));
@@ -2005,9 +2089,10 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 		  config.isPublicOnly(c, localFlags), indent + "\t");
 		std::tie(operations, opTypes)	= createOperationList(c, indent + "\t", localFlags);
 
-		outClasses << attributes <<
+		outClasses <<
+		  (config.isNoAttributeBlock(c, localFlags) ? "" : attributes) <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<
-		  operations <<
+		  (config.isNoOperationBlock(c, localFlags) ? "" : operations) <<
 		  indent << "}\n" <<
 		  packageClose;
 

@@ -82,6 +82,7 @@ static auto getLogger(const std::string & name) -> LoggerPtr
 	{
 		log4cxx_initializer()
 		{
+			log4cxx::LogManager::resetConfiguration();
 			log4cxx::BasicConfigurator::configure();
 			log4cxx::Logger::getRootLogger()->setAdditivity(false);
 		}

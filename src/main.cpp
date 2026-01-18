@@ -27,8 +27,13 @@
 #include <cstring>
 
 const std::string	DIAGRAM_KEY("--diagram");
-const std::string	TARGET_CLASS_KEY("--class");
-const std::string	TARGET_FUNCTION_KEY("--function");
+const std::string	CLASS_DIAGRAM_KEY("--class");
+const std::string	SEQUENCE_DIAGRAM_KEY("--sequence");
+const std::string	ANCESTOR_DIAGRAM_KEY("--ancestor");
+const std::string	DESCENDANT_DIAGRAM_KEY("--descendant");
+const std::string	PARENTCHILD_DIAGRAM_KEY("--parentchild");
+const std::string	TARGET_CLASS_KEY("--classes");
+const std::string	TARGET_FUNCTION_KEY("--functions");
 const std::string	EXCLUDE_CLASS_KEY("--xclass");
 const std::string	EXCLUDE_FUNCTION_KEY("--xfunction");
 const std::string	IGNORE_DEFAULT_LOG("--use-log-config");
@@ -71,6 +76,8 @@ const std::string	NO_DESCEND_FUNCTION("--no-descend-function");
 const std::string	MAX_DESCENT("--max-descent");
 const std::string	IGNORE_MACRO("--ignore-macro");
 const std::string	PUBLIC_ONLY("--public-only");
+const std::string	NO_OPERATION_BLOCK("--no-operation-block");
+const std::string	NO_ATTRIBUTE_BLOCK("--no-attribute-block");
 
 //
 // Interprets arguments of the form -<key>=<value>
@@ -79,17 +86,26 @@ bool process_argument(const std::string & arg)
 {
 	UMLConfig		configuration;
 	bool			useDefault(true);
-	std::string::size_type	equalSign(arg.find_first_of("="));
 	const std::string	delim(", ");
 
-	std::string	key(arg.substr(0, equalSign));
+	auto splitOnEqual([] (const std::string & inString, std::string & leftString, std::string & rightString)
+	{
+		std::string::size_type	equalSign(inString.find_first_of("="));
+		
+		leftString	= inString.substr(0, equalSign);
 
-	if (equalSign != std::string::npos)
-		equalSign++;
-	else
-		equalSign	= arg.size();
+		if (equalSign != std::string::npos)
+			equalSign++;
+		else
+			equalSign	= inString.size();
 
-	std::string	value(arg.substr(equalSign));
+		rightString	= inString.substr(equalSign);
+	} );
+
+	std::string	key;
+	std::string	value;
+
+	splitOnEqual(arg, key, value);
 
 	if (DIAGRAM_KEY == key)
 	{
@@ -102,6 +118,51 @@ bool process_argument(const std::string & arg)
 			else
 				std::cout << "Generating diagram type " << v << std::endl;
 		} );
+	}
+	else if (CLASS_DIAGRAM_KEY == key)
+	{
+		std::string		filename;
+		std::set<std::string>	classes;
+
+		splitOnEqual(value, filename, value);
+		iterateArgString(value, delim, [& classes] (const std::string & v) { classes.insert(v); } );
+		configuration.addClassDiagram(filename, classes);
+	}
+	else if (SEQUENCE_DIAGRAM_KEY == key)
+	{
+		std::string		filename;
+		std::set<std::string>	functions;
+
+		splitOnEqual(value, filename, value);
+		iterateArgString(value, delim, [& functions] (const std::string & v) { functions.insert(v); } );
+		configuration.addSequenceDiagram(filename, functions);
+	}
+	else if (ANCESTOR_DIAGRAM_KEY == key)
+	{
+		std::string		filename;
+		std::set<std::string>	classes;
+
+		splitOnEqual(value, filename, value);
+		iterateArgString(value, delim, [& classes] (const std::string & v) { classes.insert(v); } );
+		configuration.addAncestorDiagram(filename, classes);
+	}
+	else if (DESCENDANT_DIAGRAM_KEY == key)
+	{
+		std::string		filename;
+		std::set<std::string>	classes;
+
+		splitOnEqual(value, filename, value);
+		iterateArgString(value, delim, [& classes] (const std::string & v) { classes.insert(v); } );
+		configuration.addDescendantDiagram(filename, classes);
+	}
+	else if (PARENTCHILD_DIAGRAM_KEY == key)
+	{
+		std::string		filename;
+		std::set<std::string>	classes;
+
+		splitOnEqual(value, filename, value);
+		iterateArgString(value, delim, [& classes] (const std::string & v) { classes.insert(v); } );
+		configuration.addParentChildDiagram(filename, classes);
 	}
 	else if (TARGET_CLASS_KEY == key)
 		iterateArgString(value, delim, [& configuration] (const std::string & v)
@@ -170,6 +231,16 @@ bool process_argument(const std::string & arg)
 		iterateArgString(value, delim, [& configuration] (const std::string & v)
 		{
 			configuration.addIgnoredMacro(v);
+		} );
+	else if (NO_OPERATION_BLOCK == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.addNoOperationBlock(v);
+		} );
+	else if (NO_ATTRIBUTE_BLOCK == key)
+		iterateArgString(value, delim, [& configuration] (const std::string & v)
+		{
+			configuration.addNoAttributeBlock(v);
 		} );
 	else if (OUTPUT_FILENAME == key)
 		configuration.setOutputFilename(value);

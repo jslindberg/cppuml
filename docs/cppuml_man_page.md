@@ -59,6 +59,10 @@ The following arguments require a comma-separated list of sub-options:
    - Statements contained in macros named following this argument will be ignored in sequence diagrams.  A match is made if the supplied name appears anywhere in the macro name.  It does not have to be an exact match.
 -  --public-only
    - Only draw public functions in class diagrams or use public functions as found functions in sequence diagrams.
+-  --no-operation-block
+   - Do not draw the operation block for any of the listed classes.
+-  --no-attribute-block
+   - Do not draw the attribute block for any of the listed classes.
 
 Example diagram and class arguments:
 
@@ -171,6 +175,10 @@ The directives below apply only the the class or function defined below the comm
    - Draw the names of the parameters of this operation if the types are also drawn.
 - `draw operation parameters qualified`
    - If the types of the parameters are drawn, use fully-qualified names.
+-  `no operation block`
+   - Do not draw the operation block for any of the listed classes.
+-  `no attribute block`
+   - Do not draw the attribute block for any of the listed classes.
 
 # EXAMPLES
 

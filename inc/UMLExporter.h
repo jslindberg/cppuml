@@ -74,10 +74,12 @@ public:
 	  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 	  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) const;
 protected:
+	virtual void	writeFile(const std::stringstream & umlString, const std::string & filename) const;
 	//
 	// Generate a class diagram focused on the classes named in the configuration.
 	//
 	virtual void	generateClassDiagram(const UMLConfig & config,
+			  const std::set<std::string> & targetClasses,
 			  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::stringstream & umlString) const;
@@ -85,6 +87,8 @@ protected:
 	// Generate a sequence diagram focused on the classes and functions named in the configuration.
 	//
 	virtual void	generateSequenceDiagram(const UMLConfig & config,
+			  const std::set<std::string> & targetClasses,
+			  const std::set<std::string> & targetFunctions,
 			  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::stringstream & umlString) const;
@@ -93,6 +97,7 @@ protected:
 	// works with generateGeneralizationDiagram to generate ancestor and parentchild diagrams.
 	//
 	virtual void	gatherAncestors(const UMLConfig & config,
+			  const std::set<std::string> & targetClasses,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & ancestors) const;
 	//
@@ -102,6 +107,7 @@ protected:
 	// of all classes to determine if they are descendants of any requested class.
 	//
 	virtual void	gatherDescendants(const UMLConfig & config,
+			  const std::set<std::string> & targetClasses,
 			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 			  std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & descendants) const;
 	//
