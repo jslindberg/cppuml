@@ -20,7 +20,7 @@ echo First Test "===============================================================
 	--enable-autonumber \
 	--classes=$diagrammed_classes \
 	--functions=VisitCXXRecordDecl \
-	-o=self_diagram.txt \
+	--output=self_diagram.txt \
 	--skip-std-objects \
 	--no-draw-function=UMLConfig,llvm,clang \
 	--no-descend-function=log4cxx \
@@ -33,7 +33,8 @@ echo First Test "===============================================================
 	-I ../../../../Documents/TestUMLOutput \
 	-I /usr/lib/llvm-18/include \
 	-std=gnu++2b \
-	-fparse-all-comments
+	-fparse-all-comments \
+	-debug
 
 echo Second Test "===================================================================================================="
 ../build/cppuml --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
@@ -56,4 +57,5 @@ echo Second Test "==============================================================
 	-I ../../../../Documents/TestUMLOutput \
 	-I /usr/lib/llvm-18/include \
 	-std=gnu++2b \
-	-fparse-all-comments
+	-fparse-all-comments \
+	-debug

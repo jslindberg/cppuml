@@ -15,7 +15,7 @@ It supports two categories of non-positional options:
 1. **Option lists**, passed as `--<name>=<option1,option2,...>`
 2. **Boolean flags**, passed as standalone `--<name>`
 
-The filenames must all point to valid C++ source files (`.cpp`, `.cxx`, `.cc`, etc.). The double-dash (`--`) delimits command options from arguments intended to be passed directly to the Clang frontend.
+The filenames must all refer to valid C++ source files (`.cpp`, `.cxx`, `.cc`, etc.).
 
 # NON-POSITIONAL ARGUMENTS
 
@@ -30,13 +30,13 @@ The following arguments require a comma-separated list of sub-options:
       - `ancestor`:  Draw a UML Class Diagram containing the requested classes and all of their ancestor classes.  Only generalization relationships are shown.
       - `descendant`:  Draw a UML Class Diagram containing the requested classes and all of their descendant classes.  Only generalization relationships are shown.
       - `parentchild`:  Draw a UML Class Diagram containing the requested classes and all of their ancestor and descendant classes.  Only generalization relationships are shown.
+- `--output=<filename>`
+   - File to which diagrams specified by --diagram should be written.
 - `--class=<class::name::one[,class::name::two]>`
    - Include all of the named classes in the requested diagram.  The requested classes will be drawn if they appear in the provided source files along with any related classes as necessary for the requested diagram type.  Any number of classes may be specified.  Class names must be fully qualified.
 - `--function=<myFunc1[,myFunc2]>`
    - Include all of the named functions as found function calls in the requested sequence diagram.  Any number of functions may be specified.
 - `--xclass=<class::name::one[,class::name::two]>`
-   - Future feature
-- `--xfunction=<myFunc1[,myFunc2]>`
    - Future feature
 - `--generalization-visibility=<none|nonpublic|all>`
    - One of the following options may be used to draw visibility stereotypes on generalization relationships.  If the argument is not specified, `nonpublic` will be used.
@@ -55,14 +55,14 @@ The following arguments require a comma-separated list of sub-options:
    - Function names following this argument will not be drawn in the sequence diagram.  The names used in this argument are the initial components of a fully-qualified name.  Any function whose beginning name components entirely match the specified name will not be drawn.  Specifying the fully-qualified name of a class or namespace will cause all functions in that namespace to not be drawn.  `--function` supercedes this function.
 - `--no-descend-function`
    - Function names following this argument will be drawn in the sequence diagram, but no function calls within that function will be drawn.  The names used in this argument are the initial components of a fully-qualified name.  Any function whose beginning name components entirely match the specified name will not be drawn.  Specifying the fully-qualified name of a class or namespace will cause all functions in that namespace to not be drawn.
--  --ignore-macro
+-  `--ignore-macro`
    - Statements contained in macros named following this argument will be ignored in sequence diagrams.  A match is made if the supplied name appears anywhere in the macro name.  It does not have to be an exact match.
--  --public-only
-   - Only draw public functions in class diagrams or use public functions as found functions in sequence diagrams.
--  --no-operation-block
+-  `--no-operation-block`
    - Do not draw the operation block for any of the listed classes.
--  --no-attribute-block
+-  `--no-attribute-block`
    - Do not draw the attribute block for any of the listed classes.
+- `--max-descent`
+   - Descend only the given number of call levels inside any found functions on a sequence diagram.  When unspecified until no further function calls are found or recursion is detected.
 
 Example diagram and class arguments:
 
@@ -119,6 +119,12 @@ Example diagram and class arguments:
    - When this flag is epecified, parameter types will be drawn with their fully-qualified names.  This flag has no effect unless operation-parameters is also specified.
 - `--skip-std-objects`
    - When this flag is specified, operation calls on classes in the C++ standard library will not be drawn in sequence diagrams.  This argument is a shorthand representation of `--no-draw-function=std`.
+- `--draw-std`
+   - Draw classes from the std namespace on class diagrams.  Default is to not draw these classes.
+- `--draw-gnu-cxx`
+   - Draw classes from the __gnu_cxx namespace on class diagrams.  Default is to not draw these classes.
+-  `--public-only`
+   - Only draw public functions in class diagrams or use public functions as found functions in sequence diagrams.
 
 # EMBEDDED SOURCE ANNOTATIONS
 

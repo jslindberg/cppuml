@@ -86,7 +86,6 @@ private:
 	static std::set<std::string>									m_targetClasses;
 	static std::set<std::string>									m_targetFunctions;
 	static std::set<std::string>									m_excludeClasses;
-	static std::set<std::string>									m_excludeFunctions;
 	static std::set<std::string>									m_noOperationBlock;
 	static std::set<std::string>									m_noAttributeBlock;
 	static std::set<DiagramTypes>									m_generatedTypes;
@@ -203,10 +202,6 @@ public:
 	std::set<std::string>::const_iterator	beginExcludeClasses(void) const			{ return m_excludeClasses.begin(); }
 	std::set<std::string>::const_iterator	endExcludeClasses(void) const			{ return m_excludeClasses.end(); }
 
-	void				addExcludeFunction(const std::string & newExclude) { m_excludeFunctions.insert(newExclude);}
-	std::set<std::string>::const_iterator	beginExcludeFunctions(void) const		{return m_excludeFunctions.begin();}
-	std::set<std::string>::const_iterator	endExcludeFunctions(void) const			{ return m_excludeFunctions.end(); }
-
 	void				addClassDiagram(const std::string & filename, const std::set<std::string> & classes)
 					  { m_classDiagrams.push_back(std::make_pair(filename, classes)); }
 	const std::vector<DiagramDescription> &	getClassDiagrams(void) const			{ return m_classDiagrams; }
@@ -236,54 +231,56 @@ public:
 	void				setCommentFlag(const std::string & newFlag)		{ m_commentFlag = newFlag; }
 	const std::string &		getCommentFlag(void) const				{ return m_commentFlag; }
 
-	void				setElisionFlag(void)					{ m_elisionFlag = true; }
+	void				setElisionFlag(bool newFlag)				{ m_elisionFlag = newFlag; }
 	bool				getElisionFlag(void) const				{ return m_elisionFlag; }
 
-	void				setWriteComplexTypes(void)				{ m_writeComplexTypes = true; }
+	void				setWriteComplexTypes(bool newFlag)			{ m_writeComplexTypes = newFlag; }
 	void				clearWriteComplexTypes(void)				{ m_writeComplexTypes = false; }
 
-	void				setDrawPackages(void)					{ m_drawPackages = true; }
+	void				setDrawPackages(bool newFlag)				{ m_drawPackages = newFlag; }
 	void				clearDrawPackages(void)					{ m_drawPackages = false; }
 
-	void				setDrawComments(void)					{ m_drawComments = true; }
+	void				setDrawComments(bool newFlag)				{ m_drawComments = newFlag; }
 	void				clearDrawComments(void)					{ m_drawComments = false; }
 
-	void				setDrawLocationComments(void)				{ m_drawLocationComments = true; }
+	void				setDrawLocationComments(bool newFlag)			{ m_drawLocationComments = newFlag; }
 	void				clearDrawLocationComments(void)				{ m_drawLocationComments = false; }
 
-	void				setDrawCallLocationComments(void)		{ m_drawCallLocationComments = true; }
+	void				setDrawCallLocationComments(bool newFlag)	{ m_drawCallLocationComments = newFlag; }
 	void				clearDrawCallLocationComments(void)		{ m_drawCallLocationComments = false; }
 
-	void				setDrawBlockLocationComments(void)		{ m_drawBlockLocationComments = true; }
+	void				setDrawBlockLocationComments(bool newFlag)	{ m_drawBlockLocationComments = newFlag; }
 	void				clearDrawBlockLocationComments(void)		{ m_drawBlockLocationComments = false; }
 
-	void				setDrawTypedefComments(void)				{ m_drawTypedefComments = true; }
+	void				setDrawTypedefComments(bool newFlag)			{ m_drawTypedefComments = newFlag; }
 	void				clearDrawTypedefComments(void)				{ m_drawTypedefComments = false; }
 
 	void				setCommentFlagSuppression(void)				{ m_suppressCommentFlags = true; }
 	void				clearCommentFlagSuppression(void)			{ m_suppressCommentFlags = false; }
 
-	void				setCanonicalLocations(void)				{ m_canonicalizeLocations = true; }
+	void				setCanonicalLocations(bool newFlag)			{ m_canonicalizeLocations = newFlag; }
 	void				clearCanonicalLocations(void)				{ m_canonicalizeLocations = false; }
 
-	void				setFileOnlyLocations(void)				{ m_fileOnlyLocations = true; }
+	void				setFileOnlyLocations(bool newFlag)			{ m_fileOnlyLocations = newFlag; }
 	void				clearFileOnlyLocations(void)				{ m_fileOnlyLocations = false; }
 
 	void				setGeneralizationVisibility(const std::string & vis);
+	void				setGeneralizationVisibility(GenVisFlags newVis)
+					  { if (newVis != GenVisFlags::NUM_TYPES) m_generalizationVisibility = newVis; }
 
-	void				setFullDefinitionLocation(void)				{ m_fullDefinitionLocation = true; }
+	void				setFullDefinitionLocation(bool newFlag)			{ m_fullDefinitionLocation=newFlag; }
 	void				clearFullDefinitionLocation(void)			{ m_fullDefinitionLocation = false; }
 
-	void				setOmitLocationLine(void)				{ m_omitLocationLine = true; }
+	void				setOmitLocationLine(bool newFlag)			{ m_omitLocationLine = newFlag; }
 	void				clearOmitLocationLine(void)				{ m_omitLocationLine = false; }
 
-	void				setQualifyExprCallees(void)				{ m_qualifyExprCallees = true; }
+	void				setQualifyExprCallees(bool newFlag)			{ m_qualifyExprCallees = newFlag; }
 	void				clearQualifyExprCallees(void)				{ m_qualifyExprCallees = false; }
 
-	void				setSimpleSequenceObjects(void)				{ m_simpleSequenceObjects = true; }
+	void				setSimpleSequenceObjects(bool newFlag)			{ m_simpleSequenceObjects = newFlag; }
 	void				clearSimpleSequenceObjects(void)			{ m_simpleSequenceObjects = false; }
 
-	void				setSequenceObjectTemplates(void)			{ m_sequenceObjectTemplates = true;}
+	void				setSequenceObjectTemplates(bool newFlag)		{ m_sequenceObjectTemplates=newFlag;}
 	void				clearSequenceObjectTemplates(void)			{ m_sequenceObjectTemplates =false;}
 
 	void				setUtilityPseudoclass(const std::string & c)		{ m_utilityPseudoclass = c; }
@@ -295,25 +292,25 @@ public:
 	void				setScale(const std::string & s);
 	float				getScale(void) const					{ return m_scale; }
 
-	void				setEnableAutonumber(void)				{ m_enableAutonumber = true; }
+	void				setEnableAutonumber(bool newFlag)			{ m_enableAutonumber = newFlag; }
 	void				clearEnableAutonumber(void)				{ m_enableAutonumber = false; }
 
-	void				setHideDependencies(void)				{ m_hideDependencies = true; }
+	void				setHideDependencies(bool newFlag)			{ m_hideDependencies = newFlag; }
 	void				clearHideDependencies(void)				{ m_hideDependencies = false; }
 
-	void				setOperationTemplates(void)				{ m_operationTemplates = true; }
+	void				setOperationTemplates(bool newFlag)			{ m_operationTemplates = newFlag; }
 	void				clearOperationTemplates(void)				{ m_operationTemplates = false; }
 
-	void				setOperationParameters(void)				{ m_operationParameters = true; }
+	void				setOperationParameters(bool newFlag)			{ m_operationParameters = newFlag; }
 	void				clearOperationParameters(void)				{ m_operationParameters = false; }
 
-	void				setOperationNames(void)					{ m_operationNames = true; }
+	void				setOperationNames(bool newFlag)				{ m_operationNames = newFlag; }
 	void				clearOperationNames(void)				{ m_operationNames = false; }
 
-	void				setOperationQualifyParameters(void)			{ m_operationQualifyParams = true; }
+	void				setOperationQualifyParameters(bool newFlag)		{ m_operationQualifyParams=newFlag; }
 	void				clearOperationQualifyParameters(void)			{ m_operationQualifyParams = false;}
 
-	void				setSkipSTDObjects(void)					{ m_skipSTDObjects = true; }
+	void				setSkipSTDObjects(bool newFlag)				{ m_skipSTDObjects = newFlag; }
 	void				clearSkipSTDObjects(void)				{ m_skipSTDObjects = false; }
 
 	void				recordLocation
@@ -323,10 +320,10 @@ public:
 	std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>
 					getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
 
-	void				setDrawSTD(void)					{ m_drawSTD = true; }
+	void				setDrawSTD(bool newFlag)				{ m_drawSTD = newFlag; }
 	bool				getDrawSTD(void) const					{ return m_drawSTD; }
 
-	void				setDrawGNUCXX(void)					{ m_drawGNUCXX = true; }
+	void				setDrawGNUCXX(bool newFlag)				{ m_drawGNUCXX = newFlag; }
 	bool				getDrawGNUCXX(void) const				{ return m_drawGNUCXX; }
 
 	void					addNoDrawFunction(const std::string & newTarget)
@@ -347,7 +344,7 @@ public:
 	void				setMaxDescent(const std::string & newMax);
 	unsigned			getMaxDescent(void) const			{ return m_maxDescent; }
 
-	void				setPublicOnly(void)				{ m_publicOnly = true; }
+	void				setPublicOnly(bool newFlag)			{ m_publicOnly = newFlag; }
 	void				clearPublicOnly(void)				{ m_publicOnly = false; }
 
 	//

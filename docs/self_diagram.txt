@@ -22,9 +22,6 @@ class UMLConfig {
 	{method} +addExcludeClass
 	{method} +beginExcludeClasses
 	{method} +endExcludeClasses
-	{method} +addExcludeFunction
-	{method} +beginExcludeFunctions
-	{method} +endExcludeFunctions
 	{method} +addClassDiagram
 	{method} +getClassDiagrams
 	{method} +addSequenceDiagram
@@ -63,6 +60,7 @@ class UMLConfig {
 	{method} +clearCanonicalLocations
 	{method} +setFileOnlyLocations
 	{method} +clearFileOnlyLocations
+	{method} +setGeneralizationVisibility
 	{method} +setGeneralizationVisibility
 	{method} +setFullDefinitionLocation
 	{method} +clearFullDefinitionLocation
@@ -143,7 +141,7 @@ class UMLConfig {
 	{method} +isPublicOnly
 	{method} +isNoOperationBlock
 	{method} +isNoAttributeBlock
-}
+; }
 class clang_FullSourceLoc as "clang::FullSourceLoc"
 class clang_FullSourceLoc
 class TreeParserVisitor as "TreeParserVisitor"
@@ -155,6 +153,9 @@ class TreeParserVisitor {
 	{field} -m_pendingFriends : std::multimap<std::__cxx11::basic_string<_CharT, _Traits, _Alloc>, std::pair<_T1, _T2>, std::less<_Tp>, std::allocator<<anonymous>>>
 	{field} -m_context : clang::ASTContext
 	{field} -m_preprocessor : clang::Preprocessor
+	{field} -m_diagnosticsEngine : clang::DiagnosticsEngine
+	{field} -m_warningDiagnostic : unsigned_int
+	{field} -m_errorDiagnostic : unsigned_int
 	{field} -m_commentedFiles : std::set<clang::FileID, std::less<_Tp>, std::allocator<<anonymous>>>
 	{field} -m_comments : std::map<std::tuple<<anonymous>>, std::__cxx11::basic_string<_CharT, _Traits, _Alloc>, std::less<_Tp>, std::allocator<<anonymous>>>
 	{field} -m_cachedIgnoredMacros : std::set<std::__cxx11::basic_string<_CharT, _Traits, _Alloc>, std::less<_Tp>, std::allocator<<anonymous>>>
@@ -164,6 +165,7 @@ class TreeParserVisitor {
 	{method} +setContext
 	{method} +getContext
 	{method} +setPreprocessor
+	{method} +setDiagnosticsEngine
 	{method} +VisitNamespaceDecl
 	{method} +VisitCXXRecordDecl
 	{method} +VisitFunctionDecl
@@ -186,13 +188,15 @@ class TreeParserVisitor {
 	{method} +operator=
 	{method} +operator=
 	{method} +~TreeParserVisitor
-}
+; }
 interface clang_RecursiveASTVisitor_TreeParserVisitor as "clang::RecursiveASTVisitor"
 interface clang_RecursiveASTVisitor_TreeParserVisitor<TreeParserVisitor>
 class clang_RecursiveASTVisitor as "clang::RecursiveASTVisitor"
 class clang_RecursiveASTVisitor<Derived>
 class clang_ASTContext as "clang::ASTContext"
 class clang_ASTContext
+class clang_DiagnosticsEngine as "clang::DiagnosticsEngine"
+class clang_DiagnosticsEngine
 class clang_FileID as "clang::FileID"
 class clang_FileID
 class clang_Preprocessor as "clang::Preprocessor"
@@ -220,7 +224,7 @@ class TreeParserConsumer {
 	{method} +operator=
 	{method} +operator=
 	{method} +~TreeParserConsumer
-}
+; }
 class clang_ASTConsumer as "clang::ASTConsumer"
 class clang_ASTConsumer
 class TreeParserAction as "TreeParserAction"
@@ -233,7 +237,7 @@ class TreeParserAction {
 	{method} +operator=
 	{method} +~TreeParserAction
 	{method} +TreeParserAction
-}
+; }
 class clang_ASTFrontendAction as "clang::ASTFrontendAction"
 class clang_ASTFrontendAction
 abstract clang_FrontendAction as "clang::FrontendAction"
@@ -252,7 +256,7 @@ class UMLExporter {
 	{method} +UMLExporter
 	{method} +UMLExporter
 	{method} +UMLExporter
-}
+; }
 interface SequenceDiagram as "SequenceDiagram"
 interface SequenceDiagram
 
@@ -265,6 +269,7 @@ clang_ASTFrontendAction -up-|> clang_FrontendAction
 
 ' ---- Associations ==============================
 TreeParserVisitor --> clang_ASTContext
+TreeParserVisitor --> clang_DiagnosticsEngine
 TreeParserVisitor --> clang_FileID
 TreeParserVisitor --> clang_Preprocessor
 TreeParserVisitor --> NamespaceList
@@ -279,6 +284,7 @@ TreeParserVisitor ..> clang_FunctionDecl
 TreeParserVisitor ..> clang_Decl
 TreeParserConsumer ..> clang_ASTContext
 TreeParserConsumer ..> clang_Preprocessor
+TreeParserConsumer ..> clang_DiagnosticsEngine
 TreeParserAction ..> clang_CompilerInstance
 TreeParserAction ..> llvm_StringRef
 UMLExporter ..> UMLConfig
@@ -294,7 +300,7 @@ note left of UMLConfig
 end note
 note left of TreeParserVisitor
 -- Source Locations --
-  ../inc/TreeParser.h:77:1 [Full]
+  ../inc/TreeParser.h:78:1 [Full]
   ../inc/TreeParserClass.h:58:1
   ../inc/TreeParserComments.h:38:1
   ../inc/TreeParserOperation.h:55:1
@@ -303,11 +309,11 @@ note left of TreeParserVisitor
 end note
 note left of TreeParserConsumer
 -- Source Locations --
-  ../inc/TreeParser.h:242:1 [Full]
+  ../inc/TreeParser.h:268:1 [Full]
 end note
 note left of TreeParserAction
 -- Source Locations --
-  ../inc/TreeParser.h:273:1 [Full]
+  ../inc/TreeParser.h:303:1 [Full]
 end note
 note left of UMLExporter
 -- Source Locations --

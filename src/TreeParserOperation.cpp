@@ -28,15 +28,12 @@
 #include <MessageOccurrenceSpecification.h>
 #include <Type.h>
 
-#include <log4cxx/logger.h>
-#include <log4cxx/logmanager.h>
+#include <llvm/Support/Debug.h>			// for debug logging
 
 #include <clang/AST/Decl.h>
 #include <clang/AST/DeclCXX.h>
 
-using namespace log4cxx;
-
-static LoggerPtr	logger(LogManager::getLogger("TreeParserOperation"));
+#define DEBUG_TYPE "TreeParserOperation"
 
 static void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::TemplateArgumentList * arguments,
   TreeParserVisitor * treeParser)
@@ -156,9 +153,10 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 		}
 		else
 		{
-			LOG4CXX_ERROR(logger, "Potential Error:  firstArg " << isFirstArg
-			  << ", type " << parmTypeName
-			  << ", cardinality " << parmCardinality);
+			clang::FullSourceLoc	fullLocation(treeParser->getContext()->getFullLoc(functionDecl->getBeginLoc()));
+
+			treeParser->reportWarning(fullLocation,
+			  "Potential Error:  firstArg ", isFirstArg, ", type ", parmTypeName, ", cardinality ", parmCardinality);
 		}
 	}
 
@@ -375,7 +373,7 @@ void addTemplateParameters(std::shared_ptr<OperationImpl> op, clang::FunctionTem
 	{
 		std::string				name(parameter->getNameAsString());
 
-		LOG4CXX_TRACE(logger, "\t\tTemplate Parameter:  " << name << " in " << op->getName());
+		LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << op->getName();});
 
 		std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
 		std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());

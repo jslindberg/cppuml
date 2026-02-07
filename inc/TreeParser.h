@@ -15,6 +15,7 @@
 #include <map>
 #include <tuple>
 #include <memory>
+#include <sstream>
 
 #include <InteractionsEnumerations.h>
 
@@ -96,6 +97,9 @@ private:
 
 	clang::ASTContext *										m_context;
 	clang::Preprocessor *										m_preprocessor;
+	clang::DiagnosticsEngine *									m_diagnosticsEngine;
+	unsigned											m_warningDiagnostic;
+	unsigned											m_errorDiagnostic;
 
 	std::set<clang::FileID>										m_commentedFiles;
 	std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string>		m_comments;
@@ -118,6 +122,10 @@ public:
 	// Preserve the Preprocessor used to initialize this AST.
 	//
 	virtual void						setPreprocessor(clang::Preprocessor * preprocessor);
+	//
+	// Preserve the DiagnosticsEngine for interacting with Clang error reporting system.
+	//
+	virtual void						setDiagnosticsEngine(clang::DiagnosticsEngine * de);
 
 	//
 	// Visit functions implemented by this Visitor for accessing all of the parts of the AST that are of interest:
@@ -214,6 +222,24 @@ public:
 								{
 									m_classList.push_back(newClass);
 								}
+	//
+	// Report errors and warnings via clang, only usable during visitation.
+	//
+	template <typename... Args> void			reportWarning(clang::SourceLocation & location, Args&&... args)
+	{
+		std::stringstream	messageContent;
+
+		(messageContent << ... << std::forward<Args>(args));
+		m_diagnosticsEngine->Report(location, m_warningDiagnostic) << messageContent.str();
+	}
+
+	template <typename... Args> void			reportError(clang::SourceLocation & location, Args&&... args)
+	{
+		std::stringstream	messageContent;
+
+		(messageContent << ... << std::forward<Args>(args));
+		m_diagnosticsEngine->Report(location, m_errorDiagnostic) << messageContent.str();
+	}
 protected:
 	//
 	// Perform a simple search for the namespace.
@@ -242,11 +268,15 @@ protected:
 class TreeParserConsumer : public clang::ASTConsumer
 {
 public:
-	explicit TreeParserConsumer(TreeParserVisitor * visitor, clang::ASTContext * context, clang::Preprocessor * preprocessor) :
+	explicit TreeParserConsumer(TreeParserVisitor * visitor,
+	  clang::ASTContext * context,
+	  clang::Preprocessor * preprocessor,
+	  clang::DiagnosticsEngine * de) :
 	  m_visitor(visitor)
 	{
 		m_visitor->setContext(context);
 		m_visitor->setPreprocessor(preprocessor);
+		m_visitor->setDiagnosticsEngine(de);
 	}
 
 	virtual void	HandleTranslationUnit(clang::ASTContext & context)
@@ -277,8 +307,10 @@ public:
 	{
 		assert(getGlobalVisitor() && "No TreeParserVisitor provided to TreeParserAction.");
 
-		return
-		  std::make_unique<TreeParserConsumer>(getGlobalVisitor(), &compiler.getASTContext(), &compiler.getPreprocessor());
+		return std::make_unique<TreeParserConsumer>(getGlobalVisitor(),
+		  &compiler.getASTContext(),
+		  &compiler.getPreprocessor(),
+		  &compiler.getDiagnostics());
 	}
 };
 

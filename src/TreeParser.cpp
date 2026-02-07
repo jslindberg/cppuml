@@ -50,10 +50,7 @@
 #include <ValueSpecification.h>
 #include <Substitution.h>
 
-
-#include <log4cxx/logger.h>
-#include <log4cxx/basicconfigurator.h>
-#include <log4cxx/logmanager.h>
+#include <llvm/Support/Debug.h>			// for debug logging
 
 #include <clang/AST/Comment.h>
 #include <clang/AST/RawCommentList.h>
@@ -74,30 +71,7 @@
 #include <cstring>
 #include <tuple>
 
-using namespace log4cxx;
-
-static auto getLogger(const std::string & name) -> LoggerPtr
-{
-	static struct log4cxx_initializer
-	{
-		log4cxx_initializer()
-		{
-			log4cxx::LogManager::resetConfiguration();
-			log4cxx::BasicConfigurator::configure();
-			log4cxx::Logger::getRootLogger()->setAdditivity(false);
-		}
-		~log4cxx_initializer()
-		{
-			log4cxx::LogManager::shutdown();
-		}
-
-	} initAndShutdown;
-
-	return name.empty() ? log4cxx::LogManager::getRootLogger() : log4cxx::LogManager::getLogger(name);
-}
-
-static LoggerPtr	logger(getLogger("TreeParser"));
-//static LoggerPtr	logger(Logger::getLogger("TreeParser"));
+#define DEBUG_TYPE "TreeParserVisitor"
 
 TreeParserVisitor::TreeParserVisitor(void)
 {
@@ -129,6 +103,13 @@ void TreeParserVisitor::setContext(clang::ASTContext * context)
 void TreeParserVisitor::setPreprocessor(clang::Preprocessor * preprocessor)
 {
 	m_preprocessor	= preprocessor;
+}
+
+void TreeParserVisitor::setDiagnosticsEngine(clang::DiagnosticsEngine * de)
+{
+	m_diagnosticsEngine	= de;
+	m_warningDiagnostic	= de->getCustomDiagID(clang::DiagnosticsEngine::Warning, "AST Parsing warning:  %0");
+	m_errorDiagnostic	= de->getCustomDiagID(clang::DiagnosticsEngine::Warning, "AST Parsing error:  %0");
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -389,7 +370,7 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 
 			if (rc && !rc->isInvalid())
 			{
-				LOG4CXX_TRACE(logger, "\tRaw Comment A (" << comment.first << " = " <<
+				LLVM_DEBUG({llvm::dbgs() << "\tRaw Comment A (" << comment.first << " = " <<
 				  // This is just the relative directory.
 				  // ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
 				  //   fullLocation.getFileEntry()->getDir()->getName().str() : "<unspecified>") << "/" <<
@@ -406,7 +387,7 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 				  fullLocation.getColumnNumber() << " to " <<
 				  endLocation.getLineNumber() << ":" <<
 				  endLocation.getColumnNumber() <<
-				  "):  " << rc->getRawText(localContext.getSourceManager()).str());
+				  "):  " << rc->getRawText(localContext.getSourceManager()).str();});
 
 				recordComment
 				  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
@@ -431,29 +412,29 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 	// Retaining for instructional purposes.
 	//
 #if (0)
-	LOG4CXX_DEBUG(logger, "\t            -----------------------------------------------------------------------------");
+	LLVM_DEBUG({llvm::dbgs() << "\t            -----------------------------------------------------------------------------";});
 	clang::RawComment * rc(localContext.getRawCommentForDeclNoCache(declaration));
 	if (rc)
 	{
-		LOG4CXX_DEBUG(logger, "\tNamespace Comment:  " << rc->getBriefText(localContext));
-		LOG4CXX_DEBUG(logger, "\tNamespace Comment:  " << rc->getRawText(localContext.getSourceManager()).str());
+		LLVM_DEBUG({llvm::dbgs() << "\tNamespace Comment:  " << rc->getBriefText(localContext);});
+		LLVM_DEBUG({llvm::dbgs() << "\tNamespace Comment:  " << rc->getRawText(localContext.getSourceManager()).str();});
 	}
-	LOG4CXX_DEBUG(logger, "\t            -----------------------------------------------------------------------------");
+	LLVM_DEBUG({llvm::dbgs() << "\t            -----------------------------------------------------------------------------";});
 
-	LOG4CXX_DEBUG(logger, "\t" << localContext.DeclRawComments.size() << " Raw Comments");
+	LLVM_DEBUG({llvm::dbgs() << "\t" << localContext.DeclRawComments.size() << " Raw Comments";});
 	for (const llvm::detail::DenseMapPair<const clang::Decl*, const clang::RawComment*> & rcPair : localContext.DeclRawComments)
 	{
-		LOG4CXX_DEBUG(logger, "\tRaw Comment B:  " << rcPair.second->getRawText(localContext.getSourceManager()).str());
+		LLVM_DEBUG({llvm::dbgs() << "\tRaw Comment B:  " << rcPair.second->getRawText(localContext.getSourceManager()).str();});
 	}
-	LOG4CXX_DEBUG(logger, "\t            -----------------------------------------------------------------------------");
+	LLVM_DEBUG({llvm::dbgs() << "\t            -----------------------------------------------------------------------------";});
 
-	LOG4CXX_DEBUG(logger, "\t" << localContext.ParsedComments.size() << " Full Comments");
+	LLVM_DEBUG({llvm::dbgs() << "\t" << localContext.ParsedComments.size() << " Full Comments";});
 	for (const llvm::detail::DenseMapPair<const clang::Decl *, clang::comments::FullComment *> & fcPair :
 	  localContext.ParsedComments)
 	{
-		LOG4CXX_DEBUG(logger, "\tFull Comment:  " << fcPair.second);
+		LLVM_DEBUG({llvm::dbgs() << "\tFull Comment:  " << fcPair.second;});
 	}
-	LOG4CXX_DEBUG(logger, "\t            =============================================================================");
+	LLVM_DEBUG({llvm::dbgs() << "\t            =============================================================================";});
 #endif
 }
 
@@ -471,7 +452,7 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 	std::string	name(declaration->getNameAsString());
 	std::string	fullyQualifiedName(getPseudoQualifiedName(declaration));	// in place of getQualifiedNameAsString
 
-	LOG4CXX_TRACE(logger, "Namespace " << name << " is " << fullyQualifiedName);
+	LLVM_DEBUG({llvm::dbgs() << "Namespace " << name << " is " << fullyQualifiedName;});
 
 	std::shared_ptr<PackageImpl> existingPackage(dynamic_pointer_cast<PackageImpl>(findNamespace(fullyQualifiedName)));
 
@@ -526,20 +507,23 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 
 void TreeParserVisitor::listNamespaces(void) const
 {
-	if (!logger->isInfoEnabled() || m_namespaces.empty())
+	if (m_namespaces.empty())
 		return;
 
-	for (const std::shared_ptr<NamespaceTuple> p : m_namespaces)
-	{
-		std::shared_ptr<UML::CommonStructure::Comment>	comment(getLocationComment(std::get<2>(*p)));
-
-		LOG4CXX_TRACE(logger, "Namespace:  " << std::get<2>(*p)->getName() << "\n" <<
-		  (comment ? comment->getBody() : ""));
-	}
-
-	LOG4CXX_TRACE(logger, "");
-
-	listNamespaces(std::get<2>(*m_namespaces[0]), 0);
+	LLVM_DEBUG( \
+	{ \
+		for (const std::shared_ptr<NamespaceTuple> p : m_namespaces) \
+		{ \
+			std::shared_ptr<UML::CommonStructure::Comment>	comment(getLocationComment(std::get<2>(*p))); \
+			\
+			llvm::dbgs() << "Namespace:  " << std::get<2>(*p)->getName() << "\n" << \
+			  (comment ? comment->getBody() : ""); \
+		} \
+		\
+		llvm::dbgs() << ""; \
+		\
+		listNamespaces(std::get<2>(*m_namespaces[0]), 0); \
+	});
 }
 
 void TreeParserVisitor::listNamespaces(std::shared_ptr<const UML::CommonStructure::Namespace> package, unsigned indents) const
@@ -551,8 +535,8 @@ void TreeParserVisitor::listNamespaces(std::shared_ptr<const UML::CommonStructur
 
 	std::shared_ptr<UML::CommonStructure::Comment>	comment(getLocationComment(package));
 
-	LOG4CXX_TRACE(logger, indentation.str() << "Namespace:  " << package->getName() << "\n" <<
-	  (comment ? comment->getBody() : ""));
+	LLVM_DEBUG({llvm::dbgs() << indentation.str() << "Namespace:  " << package->getName() << "\n" <<
+	  (comment ? comment->getBody() : "");});
 
 	for (std::shared_ptr<const UML::CommonStructure::NamedElement> p : package->getOwnedMember())
 		if (std::shared_ptr<const UML::CommonStructure::Namespace> ns =
@@ -582,7 +566,7 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 	{
 		if (!std::get<2>(*c))
 		{
-			LOG4CXX_ERROR(logger, "NULL CLASS FOUND:  " << std::get<0>(*c));
+			LLVM_DEBUG({llvm::dbgs() << "NULL CLASS FOUND:  " << std::get<0>(*c);});
 			continue;
 		}
 		classes.emplace_back(std::get<2>(*c));
@@ -631,21 +615,21 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 
 	std::shared_ptr<ClassTuple>	classTuple(findClass(fullyQualifiedName));
 
-	LOG4CXX_TRACE(logger, "Class " << name << " is " << fullyQualifiedName);
+	LLVM_DEBUG({llvm::dbgs() << "Class " << name << " is " << fullyQualifiedName;});
 
 #if (0)	// Full Location Example
 	clang::FullSourceLoc		fullLocation(m_context->getFullLoc(declaration->getBeginLoc()));
 
 	if (fullLocation.isValid())
 //		llvm::outs() << "Found declaration of " << getPseudoQualifiedName(declaration) << " at " <<
-		LOG4CXX_ERROR(logger, "Found declaration of " << getPseudoQualifiedName(declaration).data() << " at " <<
+		LLVM_DEBUG({llvm::dbgs() << "Found declaration of " << getPseudoQualifiedName(declaration).data() << " at " <<
 		  ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
 		    fullLocation.getFileEntry()->getDir()->getName().data() : "<unspecified>") << "/" <<
 		  (fullLocation.getFileEntry() ? fullLocation.getFileEntry()->getName().data() : "<unspecified>") << ":" <<
 		  fullLocation.getSpellingLineNumber() << ":" <<
 		  fullLocation.getSpellingColumnNumber() << " (" <<
 		  fullLocation.getLineNumber() << ":" <<
-		  fullLocation.getColumnNumber() << ")\n");
+		  fullLocation.getColumnNumber() << ")\n";});
 #endif
 
 	const clang::FullSourceLoc &	beginLocation(m_context->getFullLoc(declaration->getBeginLoc()));
@@ -699,8 +683,8 @@ void TreeParserVisitor::resolveGeneralizations(void)
 	for (std::tuple<std::string, std::shared_ptr<GeneralizationImpl>> & unresolved : m_unresolvedGeneralizations)
 		if (!std::get<1>(unresolved))
 		{
-			LOG4CXX_ERROR(logger, std::get<0>(unresolved) <<
-			  " is somehow part of a generalization that is not a GeneralizationImpl.");
+			LLVM_DEBUG({llvm::dbgs() << std::get<0>(unresolved) <<
+			  " is somehow part of a generalization that is not a GeneralizationImpl.";});
 		}
 		else
 		{
@@ -708,7 +692,7 @@ void TreeParserVisitor::resolveGeneralizations(void)
 
 			if (!std::get<2>(*c))
 			{
-				LOG4CXX_ERROR(logger, std::get<0>(unresolved) << " is still unresolved?!?!");
+				LLVM_DEBUG({llvm::dbgs() << std::get<0>(unresolved) << " is still unresolved?!?!";});
 			}
 			else
 				std::get<1>(unresolved)->setGeneral(std::get<2>(*c));
@@ -745,7 +729,8 @@ void TreeParserVisitor::addPendingFriends(std::shared_ptr<ClassTuple> oldFriend)
 	  i!=multimapRange.second;
 	  i++)
 	{
-		LOG4CXX_TRACE(logger, "\t\tRestoring " << std::get<0>(*oldFriend) << " as friend to " <<i->second.first->getName());
+		LLVM_DEBUG({llvm::dbgs() << "\t\tRestoring " << std::get<0>(*oldFriend) << " as friend to " <<
+		  i->second.first->getName();});
 		addDependencyToClass(i->second.first, std::get<2>(*oldFriend), i->second.second);
 	}
 
@@ -804,8 +789,10 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 
 		if (opIter == methodClass->getOwnedOperationMutable().end())
 		{
-			LOG4CXX_WARN(logger, __FUNCTION__ << ":  " <<
-			  "No function definition found for " << methodClass->getName() << "::" << functionDecl->getNameAsString());
+			clang::FullSourceLoc		fullLocation(m_context->getFullLoc(functionDecl->getBeginLoc()));
+
+			reportWarning(fullLocation, __FUNCTION__, ":  ",
+			  "No function definition found for ", methodClass->getName(), "::", functionDecl->getNameAsString());
 
 			return true;
 		}

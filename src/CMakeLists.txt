@@ -60,7 +60,6 @@ set(LLVM_LINK_COMPONENTS Support)
 message(STATUS "Using libraries:  ${llvm_libs}")
 target_link_libraries(${PROJECT_NAME} PRIVATE
 	uml
-	log4cxx
 	clangTooling
 	clangFrontend
 	clangAST

@@ -24,16 +24,12 @@
 #include <TemplateableElement.h>
 #include <Type.h>
 
-#include <log4cxx/logger.h>
-#include <log4cxx/logmanager.h>
+#include <llvm/Support/Debug.h>			// for debug logging
 
 #include <clang/AST/Decl.h>
 #include <clang/AST/DeclCXX.h>
 
-using namespace log4cxx;
-
-static LoggerPtr	logger(LogManager::getLogger("TreeParserClass"));
-
+#define DEBUG_TYPE "TreeParserClass"
 
 void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
   const std::vector<std::string> & fqn,
@@ -118,7 +114,7 @@ void addGeneralizations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDec
 		return;
 	}
 
-	LOG4CXX_TRACE(logger, "\t\t" << declaration->getNumBases() << " base classes");
+	LLVM_DEBUG({llvm::dbgs() << "\t\t" << declaration->getNumBases() << " base classes";});
 
 	for (const clang::CXXBaseSpecifier & base : declaration->bases())
 	{
@@ -188,7 +184,7 @@ void addTemplateParameters(std::shared_ptr<UML::StructuredClassifiers::Class> ne
 	{
 		std::string				name(parameter->getNameAsString());
 
-		LOG4CXX_TRACE(logger, "\t\tTemplate Parameter:  " << name << " in " << newClass->getName());
+		LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << newClass->getName();});
 
 		std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
 		std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
@@ -214,7 +210,7 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 			//
 			auto [friendClass, friendClassName]	= getClassFromType(friendType->getType(), treeParser);
 
-			LOG4CXX_TRACE(logger, __FUNCTION__ << ":  Friend declaration with type " << friendClassName);
+			LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ":  Friend declaration with type " << friendClassName;});
 
 			if (friendClass)
 				addDependencyToClass(newClass, friendClass, std::make_shared<StereotypeFriend>());
@@ -237,7 +233,8 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 				clang::FunctionDecl *	specialization(funcDecl->findSpecialization());
 			}
 			else
-				LOG4CXX_TRACE(logger, __FUNCTION__ << ":  Unknown friend declaration " << friendDecl->getNameAsString());
+				LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ":  Unknown friend declaration " <<
+				  friendDecl->getNameAsString();});
 #endif
 		}
 		else if (frnd->getFriendTypeNumTemplateParameterLists() > 0)
@@ -295,9 +292,9 @@ void addAttributes(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 		clang::QualType				fieldQualType(attrDecl->getType());
 		auto [fieldType, fullTypeName, cardinality]	= buildType(fieldQualType, newClass, treeParser);
 
-		LOG4CXX_TRACE(logger, "\t\tAdding attribute:  '" << name << "' : '" <<
+		LLVM_DEBUG({llvm::dbgs() << "\t\tAdding attribute:  '" << name << "' : '" <<
 		  fullTypeName << "' <" << cardinality << "> = " <<
-		  fieldType.get());
+		  fieldType.get();});
 
 		std::shared_ptr<AttributeImpl>	attribute(std::make_shared<AttributeImpl>());
 
@@ -432,8 +429,8 @@ static const std::string getTypeQualifiedName(const clang::TemplateSpecializatio
 				return getTypeQualifiedName(static_cast<const clang::TemplateSpecializationType *>
 				  (elaboratedType->getNamedType().getTypePtr()), treeParser);
 			default:
-				LOG4CXX_TRACE(logger, "C1 Elaborated " << "<unknown>" << " contains " <<
-				  elaboratedType->getNamedType()->getTypeClassName());
+				LLVM_DEBUG({llvm::dbgs() << "C1 Elaborated " << "<unknown>" << " contains " <<
+				  elaboratedType->getNamedType()->getTypeClassName();});
 				assert(false && "Unexpected elaborated type in qualified name search.");
 			}
 		}

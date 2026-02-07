@@ -16,8 +16,7 @@
 #include <Element.h>
 #include <Substitution.h>
 
-#include <log4cxx/logger.h>
-#include <log4cxx/logmanager.h>
+#include <llvm/Support/Debug.h>			// for debug logging
 
 #include <clang/AST/Decl.h>
 #include <clang/Basic/SourceLocation.h>
@@ -27,15 +26,11 @@
 #include <tuple>
 #include <utility>
 
-using namespace log4cxx;
-
-static LoggerPtr	logger(LogManager::getLogger("TreeParserComments"));
+#define DEBUG_TYPE "TreeParserComment"
 
 static std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string>	comments;
 
-
 static void	mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c, const std::string & tdString, bool isDirect);
-
 
 bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
   const clang::FullSourceLoc & fullLocation,

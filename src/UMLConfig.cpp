@@ -22,7 +22,6 @@
 std::set<std::string>									UMLConfig::m_targetClasses;
 std::set<std::string>									UMLConfig::m_targetFunctions;
 std::set<std::string>									UMLConfig::m_excludeClasses;
-std::set<std::string>									UMLConfig::m_excludeFunctions;
 std::set<std::string>									UMLConfig::m_noOperationBlock;
 std::set<std::string>									UMLConfig::m_noAttributeBlock;
 std::set<DiagramTypes>									UMLConfig::m_generatedTypes;

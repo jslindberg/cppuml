@@ -40,9 +40,8 @@
 #include <InteractionConstraint.h>
 #include <Substitution.h>
 
-#include <log4cxx/logger.h>
-#include <log4cxx/basicconfigurator.h>
-#include <log4cxx/logmanager.h>
+#include <llvm/Support/Debug.h>			// for debug logging
+#include <llvm/Support/raw_ostream.h>		// for error logging
 
 #include <sstream>
 #include <iostream>
@@ -51,31 +50,7 @@
 #include <cassert>
 #include <queue>
 
-using namespace log4cxx;
-
-#if (0)
-static auto getLogger(const std::string & name) -> LoggerPtr
-{
-	static struct log4cxx_initializer
-	{
-		log4cxx_initializer()
-		{
-			log4cxx::BasicConfigurator::configure();
-			log4cxx::Logger::getRootLogger()->setAdditivity(false);
-		}
-		~log4cxx_initializer()
-		{
-			log4cxx::LogManager::shutdown();
-		}
-
-	} initAndShutdown;
-
-	return name.empty() ? log4cxx::LogManager::getRootLogger() : log4cxx::LogManager::getLogger(name);
-}
-#endif
-
-//static LoggerPtr	logger(getLogger("UMLExporter"));
-static LoggerPtr	logger(Logger::getLogger("UMLExporter"));
+#define DEBUG_TYPE "UMLExporter"
 
 static const std::string	basicTypes[]	=
 {
@@ -266,10 +241,10 @@ void UMLExporter::writeFile(const std::stringstream & umlString, const std::stri
 		outFile << umlString.str();
 
 		if (outFile.bad())
-			LOG4CXX_ERROR(logger, "Error encountered writing output to " << filename << ".");
+			llvm::errs() << "Error encountered writing output to " << filename << ".\n";
 	}
 	else
-		LOG4CXX_ERROR(logger, "Unable to open " << filename << " for writing.");
+		llvm::errs() << "Unable to open " << filename << " for writing.\n";
 }
 
 const std::string & UMLExporter::openDiagram(void) const
@@ -330,7 +305,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 	{
 		if (!c)
 		{
-			LOG4CXX_TRACE(logger, "Found NULL class");
+			LLVM_DEBUG({llvm::dbgs() << "Found NULL class\n"; });
 			continue;
 		}
 
@@ -354,17 +329,17 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 
 		if (isPureVirtual(c))
 		{
-			LOG4CXX_TRACE(logger, c->getName() << " is PURE VIRTUAL.");
+			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is PURE VIRTUAL.\n"; });
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, interfaceString, outClasses);
 		}
 		else if (isAbstract(c))
 		{
-			LOG4CXX_TRACE(logger, c->getName() << " is ABSTRACT.");
+			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is ABSTRACT.\n"; });
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, abstractString, outClasses);
 		}
 		else
 		{
-			LOG4CXX_TRACE(logger, c->getName() << " is CONCRETE.");
+			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is CONCRETE.\n"; });
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, classString, outClasses);
 			isConcrete	= true;
 		}
@@ -377,7 +352,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		  (config.isNoAttributeBlock(c, localFlags) ? "" : attributes) <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<
 		  (config.isNoOperationBlock(c, localFlags) ? "" : operations) <<
-		  indent << "}\n" <<
+		  indent << "; }\n" <<
 		  packageClose;
 
 		if (!config.getDrawSTD())
@@ -589,7 +564,7 @@ void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::Struc
 
 		if (!generalClass)
 		{
-			LOG4CXX_ERROR(logger, "getGeneral does not refer to a Class.");
+			LLVM_DEBUG({llvm::dbgs() << "getGeneral does not refer to a Class.\n"; });
 			continue;
 		}
 
@@ -1356,7 +1331,7 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 	{
 		if (!c)
 		{
-			LOG4CXX_TRACE(logger, "Found NULL class");
+			LLVM_DEBUG({llvm::dbgs() << "Found NULL class\n"; });
 			continue;
 		}
 
@@ -1387,8 +1362,8 @@ void UMLExporter::generateSequenceDiagram(const UMLConfig & config,
 			{
 				if (op->getMethod().empty())
 				{
-					LOG4CXX_WARN(logger, "Requested function " << className << "::" << op->getName() <<
-					  " not drawn because no function body is defined.");
+					LLVM_DEBUG({llvm::dbgs() << "Requested function " << className << "::" << op->getName() <<
+					  " not drawn because no function body is defined.\n"; });
 				}
 				else
 				{
@@ -1550,8 +1525,8 @@ bool UMLExporter::drawFunction(SequenceDiagram & diagram,
 
 	if (!beSpec)
 	{
-		LOG4CXX_WARN(logger, "Requested function " << className << "::" << op->getName() <<
-		  " not drawn because malformed function has no BehaviorExecutionSpecification.");
+		LLVM_DEBUG({llvm::dbgs() << "Requested function " << className << "::" << op->getName() <<
+		  " not drawn because malformed function has no BehaviorExecutionSpecification.\n"; });
 		return explicitReturn;
 	}
 
@@ -1706,9 +1681,9 @@ bool UMLExporter::extractBlock(SequenceDiagram & diagram,
 
 						if (!beSpec)
 						{
-							LOG4CXX_WARN(logger, "Requested block in " << classAlias <<
+							LLVM_DEBUG({llvm::dbgs() << "Requested block in " << classAlias <<
 							  " not drawn because malformed interaction has no "
-							  "BehaviorExecutionSpecification.");
+							  "BehaviorExecutionSpecification.\n"; });
 							continue;
 						}
 
@@ -1970,7 +1945,7 @@ void UMLExporter::gatherAncestors(const UMLConfig & config,
 	{
 		if (!c)
 		{
-			LOG4CXX_TRACE(logger, "Found NULL class");
+			LLVM_DEBUG({llvm::dbgs() << "Found NULL class\n"; });
 			continue;
 		}
 
@@ -2008,7 +1983,7 @@ void UMLExporter::gatherDescendants(const UMLConfig & config,
 	{
 		if (!c)
 		{
-			LOG4CXX_TRACE(logger, "Found NULL class");
+			LLVM_DEBUG({llvm::dbgs() << "Found NULL class\n"; });
 			continue;
 		}
 
@@ -2070,17 +2045,17 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 
 		if (isPureVirtual(c))
 		{
-			LOG4CXX_TRACE(logger, c->getName() << " is PURE VIRTUAL.");
+			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is PURE VIRTUAL.\n"; });
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, interfaceString, outClasses);
 		}
 		else if (isAbstract(c))
 		{
-			LOG4CXX_TRACE(logger, c->getName() << " is ABSTRACT.");
+			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is ABSTRACT.\n"; });
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, abstractString, outClasses);
 		}
 		else
 		{
-			LOG4CXX_TRACE(logger, c->getName() << " is CONCRETE.");
+			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is CONCRETE.\n"; });
 			std::tie(indent, packageClose)	= generateClass(config, localFlags, c, classString, outClasses);
 			isConcrete	= true;
 		}
@@ -2093,7 +2068,7 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 		  (config.isNoAttributeBlock(c, localFlags) ? "" : attributes) <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<
 		  (config.isNoOperationBlock(c, localFlags) ? "" : operations) <<
-		  indent << "}\n" <<
+		  indent << "; }\n" <<
 		  packageClose;
 
 		for (const std::shared_ptr<const UML::Classification::Generalization> generalization : c->getGeneralization())

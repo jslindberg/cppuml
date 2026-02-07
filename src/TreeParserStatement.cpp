@@ -28,15 +28,12 @@
 #include <Lifeline.h>
 #include <MessageOccurrenceSpecification.h>
 
-#include <log4cxx/logger.h>
-#include <log4cxx/logmanager.h>
+#include <llvm/Support/Debug.h>			// for debug logging
 
 #include <clang/AST/Decl.h>
 #include <clang/AST/Expr.h>
 
-using namespace log4cxx;
-
-static LoggerPtr	logger(LogManager::getLogger("TreeParserOperation"));
+#define DEBUG_TYPE "TreeParserStatement"
 
 static bool ignoreMacroContent(clang::SourceRange sourceRange, TreeParserVisitor * treeParser)
 {
@@ -609,7 +606,7 @@ static std::string getConstructorName(const clang::FunctionDecl * constructor)
 		functionName	= constructor->getNameAsString();
 		break;
 	case clang::FunctionDecl::TK_FunctionTemplate:
-		LOG4CXX_ERROR(logger, __FUNCTION__ << ":  2 ");
+		LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ":  2 ";});
 		functionName	= constructor->getDescribedFunctionTemplate()->getNameAsString();
 		break;
 	case clang::FunctionDecl::TK_MemberSpecialization:
@@ -649,8 +646,8 @@ void buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owning
 {
 	if (!function->getMethod().empty())
 	{
-		LOG4CXX_TRACE(logger, __FUNCTION__ <<
-		  ":  Skipping already implemented function " << owningClass->getName() << "::" << function->getName());
+		LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ <<
+		  ":  Skipping already implemented function " << owningClass->getName() << "::" << function->getName();});
 
 		return;
 	}
@@ -672,8 +669,8 @@ void buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owning
 		  treeParser);
 	}
 	else
-		LOG4CXX_TRACE(logger, __FUNCTION__ <<
-		  ":  No function definition found for " << owningClass->getName() << "::" << function->getName());
+		LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ <<
+		  ":  No function definition found for " << owningClass->getName() << "::" << function->getName();});
 }
 
 void appendFunctionCall(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
@@ -737,7 +734,7 @@ void buildStatement(std::shared_ptr<UML::StructuredClassifiers::Class> owningCla
 {
 	if (!compoundStatement)
 	{
-		LOG4CXX_TRACE(logger, "Skipping null statement.");
+		LLVM_DEBUG({llvm::dbgs() << "Skipping null statement.";});
 		return;
 	}
 
@@ -829,7 +826,7 @@ void buildExpression(std::shared_ptr<UML::StructuredClassifiers::Class> owningCl
 {
 	if (!expression)
 	{
-		LOG4CXX_TRACE(logger, "Skipping null expression.");
+		LLVM_DEBUG({llvm::dbgs() << "Skipping null expression.";});
 		return;
 	}
 
@@ -1051,7 +1048,7 @@ std::stringstream & buildExpression(std::shared_ptr<UML::StructuredClassifiers::
 {
 	if (!expression)
 	{
-		LOG4CXX_TRACE(logger, "Skipping null expression string.");
+		LLVM_DEBUG({llvm::dbgs() << "Skipping null expression string.";});
 		return sstream;
 	}
 
@@ -2163,8 +2160,8 @@ void buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ownin
 {
 	if (!cxxDeleteExpr->getDestroyedType().getTypePtrOrNull())
 	{
-		LOG4CXX_WARN(logger, __FUNCTION__ << ":  Delete of type identified by template parameter.  "
-		  "Future work to find the type for this particular method instantiation.");
+		LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ":  Delete of type identified by template parameter.  "
+		  "Future work to find the type for this particular method instantiation.";});
 		return;
 	}
 	else if (!cxxDeleteExpr->getDestroyedType()->isClassType() &&
@@ -2172,8 +2169,8 @@ void buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ownin
 	  !cxxDeleteExpr->getDestroyedType()->isUnionType() &&
 	  !cxxDeleteExpr->getDestroyedType()->isStructureType())
 	{
-		LOG4CXX_WARN(logger, __FUNCTION__ <<
-		  ":  Delete of templated type.  Future work to find the type for this particular template instantiation.");
+		LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ <<
+		  ":  Delete of templated type.  Future work to find the type for this particular template instantiation.";});
 		return;
 	}
 

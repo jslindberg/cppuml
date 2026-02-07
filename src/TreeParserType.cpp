@@ -24,15 +24,12 @@
 #include <TemplateableElement.h>
 #include <Type.h>
 
-#include <log4cxx/logger.h>
-#include <log4cxx/logmanager.h>
+#include <llvm/Support/Debug.h>			// for debug logging
 
 #include <clang/AST/Decl.h>
 #include <clang/AST/DeclCXX.h>
 
-using namespace log4cxx;
-
-static LoggerPtr	logger(LogManager::getLogger("TreeParserType"));
+#define DEBUG_TYPE "TreeParserType"
 
 static const std::string & buildQualifierString(const clang::QualType & qType)
 {
@@ -348,7 +345,8 @@ static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::Templateab
 		}
 		else
 		{
-			LOG4CXX_WARN(logger, "Unable to find parameter type for template argument " << returnTypeName << ".");
+			LLVM_DEBUG({llvm::dbgs() << "Unable to find parameter type for template argument " << returnTypeName <<
+			  ".";});
 			std::shared_ptr<ClassifierImpl>
 			  nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("UnknownArgument_" + returnTypeName)));
 
@@ -506,14 +504,14 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 	if (baseType->getTypeClass() == clang::Type::Paren)
 	{
-		LOG4CXX_TRACE(logger, "Descending paren around function pointer.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending paren around function pointer.";});
 		clang::QualType	parenType(baseType->castAs<clang::ParenType>()->getInnerType());
 
 		return buildType(parenType, containerType, treeParser);
 	}
 	else if (baseType->getTypeClass() == clang::Type::Typedef)
 	{
-		LOG4CXX_TRACE(logger, "Descending typedef around because of getTypeClass.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending typedef around because of getTypeClass.";});
 		clang::QualType	tdType(baseType->castAs<clang::TypedefType>()->getDecl()->getCanonicalDecl()->getUnderlyingType());
 		auto		tdTuple(buildType(tdType, containerType, treeParser));
 		std::string	alias(getPseudoQualifiedName(baseType->castAs<clang::TypedefType>()->getDecl()));
@@ -528,7 +526,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else if (const clang::TypedefType * tdt = baseType->getAs<clang::TypedefType>())
 	{
-		LOG4CXX_TRACE(logger, "Descending typedef around because of dyn_cast<TypedefType>.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending typedef around because of dyn_cast<TypedefType>.";});
 		clang::QualType	tdType(tdt->getDecl()->getUnderlyingType());
 		auto		tdTuple(buildType(tdType, containerType, treeParser));
 		std::string	alias(getPseudoQualifiedName(tdt->getDecl()));
@@ -587,7 +585,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		else if (baseType->getTypeClass() != clang::Type::FunctionNoProto)
 		{
 			// TODO:  This TypeClass might be AttributedType, but something else TBD, also.
-			LOG4CXX_ERROR(logger, "Class " << baseType->getTypeClassName());
+			LLVM_DEBUG({llvm::dbgs() << "Class " << baseType->getTypeClassName();});
 			assert(false && "Unknown FunctionType subclass.");
 		}
 
@@ -638,13 +636,13 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		fullyQualifiedName	= getPseudoQualifiedName(baseClass);
 
-		LOG4CXX_TRACE(logger, "Descending class/record/union/struct " << fullyQualifiedName);
+		LLVM_DEBUG({llvm::dbgs() << "Descending class/record/union/struct " << fullyQualifiedName;});
 
 		const clang::TemplateSpecializationType *	tsType(baseType->getAs<clang::TemplateSpecializationType>());
 
 		if (fullyQualifiedName.contains("(anonymous)"))
 		{
-			LOG4CXX_WARN(logger, "Found anonymous buildType Class " << fullyQualifiedName);
+			LLVM_DEBUG({llvm::dbgs() << "Found anonymous buildType Class " << fullyQualifiedName;});
 
 			std::shared_ptr<ClassTuple>	classTuple(new ClassTuple(fullyQualifiedName,
 			  buildNameStringVector(fullyQualifiedName),
@@ -665,7 +663,8 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 			//
 			std::tie(umlType, fullyQualifiedName)	= getTemplateFromName(tsType->getTemplateName(), treeParser);
 
-			LOG4CXX_TRACE(logger, "Descending class branch Template Specialization not sugared. " << fullyQualifiedName);
+			LLVM_DEBUG({llvm::dbgs() << "Descending class branch Template Specialization not sugared. " <<
+			  fullyQualifiedName;});
 
 			if (umlType)
 			{
@@ -675,13 +674,13 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 					umlType				= makeTemplateInstantiation(umlType, tsType, treeParser);
 				else
 				{
-					LOG4CXX_TRACE(logger,
-					  "Class Template Specialization without parameters???  " << fullyQualifiedName);
+					LLVM_DEBUG({llvm::dbgs() << 	
+					  "Class Template Specialization without parameters???  " << fullyQualifiedName;});
 				}
 			}
 			else
 			{
-				LOG4CXX_TRACE(logger, "Unknown template specialization " << baseType->getTypeClassName());
+				LLVM_DEBUG({llvm::dbgs() << "Unknown template specialization " << baseType->getTypeClassName();});
 
 				fullyQualifiedName	= baseType->getTypeClassName();
 				umlType			= makeSimpleType(fullyQualifiedName);
@@ -741,7 +740,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else if (baseType->isDecltypeType())
 	{
-		LOG4CXX_TRACE(logger, "Descending decltype.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending decltype.";});
 
 		const clang::DecltypeType *	decltypeType(baseType->castAs<clang::DecltypeType>());
 
@@ -754,7 +753,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else if (baseType->getTypeClass() == clang::Type::Elaborated)
 	{
-		LOG4CXX_TRACE(logger, "Descending elaborated type.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending elaborated type.";});
 
 		const clang::ElaboratedType *	elaboratedType(baseType->castAs<clang::ElaboratedType>());
 
@@ -762,7 +761,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else if (baseType->isTemplateTypeParmType())
 	{
-		LOG4CXX_TRACE(logger, "Descending TemplateTypeParm.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending TemplateTypeParm.";});
 
 		const clang::TemplateTypeParmType *	ttpType(baseType->castAs<clang::TemplateTypeParmType>());
 
@@ -775,7 +774,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else if (baseType->getTypeClass() == clang::Type::DependentName)
 	{
-		LOG4CXX_TRACE(logger, "Descending DependentName.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending DependentName.";});
 
 		const clang::DependentNameType *	ttpType(baseType->castAs<clang::DependentNameType>());
 
@@ -786,7 +785,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else if (baseType->getTypeClass() == clang::Type::InjectedClassName)
 	{
-		LOG4CXX_TRACE(logger, "Descending Injected class name.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending Injected class name.";});
 
 		const clang::InjectedClassNameType *	icnType(baseType->castAs<clang::InjectedClassNameType>());
 
@@ -810,8 +809,8 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		{
 			if (std::get<2>(*existingType))
 			{
-				LOG4CXX_TRACE(logger,
-				  "Partially instantiated template without its parameters???  " << fullyQualifiedName);
+				LLVM_DEBUG({llvm::dbgs() << 	
+				  "Partially instantiated template without its parameters???  " << fullyQualifiedName;});
 				umlType	= std::get<2>(*existingType);
 			}
 			else
@@ -829,7 +828,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		// There used to be a call here to call buildType recursively on basetype->desugar(), but this appears
 		// to take us back to the template instead of the template instantiation.
 		//
-		LOG4CXX_TRACE(logger, "Descending Template Specialization not sugared.");
+		LLVM_DEBUG({llvm::dbgs() << "Descending Template Specialization not sugared.";});
 
 		std::tie(umlType, fullyQualifiedName)	= getTemplateFromName(tsType->getTemplateName(), treeParser);
 
@@ -840,11 +839,12 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 			if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
 				umlType				= makeTemplateInstantiation(umlType, tsType, treeParser);
 			else
-				LOG4CXX_TRACE(logger, "Template Specialization without parameters???  " << fullyQualifiedName);
+				LLVM_DEBUG({llvm::dbgs() << "Template Specialization without parameters???  " <<
+				  fullyQualifiedName;});
 		}
 		else
 		{
-			LOG4CXX_TRACE(logger, "Unknown template specialization " << baseType->getTypeClassName());
+			LLVM_DEBUG({llvm::dbgs() << "Unknown template specialization " << baseType->getTypeClassName();});
 
 			fullyQualifiedName	= baseType->getTypeClassName();
 			umlType			= makeSimpleType(fullyQualifiedName);
@@ -852,7 +852,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	}
 	else
 	{
-		LOG4CXX_TRACE(logger, "Unknown attribute type " << baseType->getTypeClassName());
+		LLVM_DEBUG({llvm::dbgs() << "Unknown attribute type " << baseType->getTypeClassName();});
 
 		fullyQualifiedName	= baseType->getTypeClassName();
 		umlType			= makeSimpleType(fullyQualifiedName);
@@ -875,7 +875,7 @@ std::tuple<std::shared_ptr<ClassImpl>, std::string> getClassFromType(const clang
 
 	if (!returnType)
 	{
-		LOG4CXX_WARN(logger, __FUNCTION__ << " found no type for description " << description);
+		LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << " found no type for description " << description;});
 	}
 
 	return std::make_tuple(std::dynamic_pointer_cast<ClassImpl>(returnType), description);
@@ -904,7 +904,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 			std::get<2>(*rootClass)	=
 			  std::dynamic_pointer_cast<ClassImpl>(std::get<2>(*rootClass)->getTemplateBinding()[0]->getBoundElement());
 
-		LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
+		LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tTemplate from name " << fullyQualifiedName;});
 
 		return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
 	}
@@ -912,7 +912,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 	{
 		const clang::QualifiedTemplateName *	qualifiedTemplate(templateName.getAsQualifiedTemplateName());
 
-		LOG4CXX_TRACE(logger, "\t\t\t\tOverloaded template name");
+		LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tOverloaded template name";});
 
 		return getTemplateFromName(qualifiedTemplate->getUnderlyingTemplate(), treeParser);
 	}
@@ -924,7 +924,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 		//
 		// These won't occur for classes, just function templates.
 		//
-		LOG4CXX_TRACE(logger, "\t\t\t\tOther template name");
+		LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tOther template name";});
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
 	case clang::TemplateName::UsingTemplate:
@@ -940,12 +940,12 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 			const std::string		fullyQualifiedName(getPseudoQualifiedName(templateClass));
 			std::shared_ptr<ClassTuple>	rootClass(treeParser->findClass(fullyQualifiedName));
 
-			LOG4CXX_TRACE(logger, "\t\t\t\tTemplate from name " << fullyQualifiedName);
+			LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tTemplate from name " << fullyQualifiedName;});
 
 			return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
 		}
 
-		LOG4CXX_TRACE(logger, "\t\t\t\tIncomplete using template name");
+		LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tIncomplete using template name";});
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
 	}
@@ -958,8 +958,8 @@ void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableE
 {
 	if (!binding->getParameterSubstitution().empty())
 	{
-		LOG4CXX_WARN(logger, "TreeParserVisitor::" << __FUNCTION__ <<
-		  ":  Skipping binding template arguments for template that is already bound.");
+		LLVM_DEBUG({llvm::dbgs() << "TreeParserVisitor::" << __FUNCTION__ <<
+		  ":  Skipping binding template arguments for template that is already bound.";});
 		return;
 	}
 
@@ -1012,19 +1012,19 @@ void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableE
 			break;
 		}
 		case clang::TemplateArgument::Declaration:
-			LOG4CXX_ERROR(logger, "A " << __FUNCTION__);
+			LLVM_DEBUG({llvm::dbgs() << "A " << __FUNCTION__;});
 			break;
 		case clang::TemplateArgument::NullPtr:
-			LOG4CXX_ERROR(logger, "B " << __FUNCTION__);
+			LLVM_DEBUG({llvm::dbgs() << "B " << __FUNCTION__;});
 			break;
 		case clang::TemplateArgument::Integral:
 			parameterName = "TBD_Integer";
 			break;
 		case clang::TemplateArgument::TemplateExpansion:
-			LOG4CXX_ERROR(logger, "D " << __FUNCTION__);
+			LLVM_DEBUG({llvm::dbgs() << "D " << __FUNCTION__;});
 			break;
 		case clang::TemplateArgument::Pack:
-			LOG4CXX_ERROR(logger, "E " << __FUNCTION__);
+			LLVM_DEBUG({llvm::dbgs() << "E " << __FUNCTION__;});
 			break;
 		}
 
