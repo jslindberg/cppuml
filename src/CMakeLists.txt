@@ -8,7 +8,7 @@ find_package(Clang REQUIRED CONFIG)
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-set(CMAKE_INSTALL_RPATH "/usr/lib/llvm-18/lib")
+set(CMAKE_INSTALL_RPATH "/usr/lib/llvm-21/lib")
 
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
 message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")

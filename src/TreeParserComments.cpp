@@ -284,17 +284,74 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::AddressSpace:
 			comment << "AddressSpace";
 			break;
+		case clang::attr::Kind::Allocating:
+			comment << "Allocating";
+			break;
+		case clang::attr::Kind::AnnotateType:
+			comment << "AnnotateType";
+			break;
+		case clang::attr::Kind::ArmAgnostic:
+			comment << "ArmAgnostic";
+			break;
+		case clang::attr::Kind::ArmIn:
+			comment << "ArmIn";
+			break;
+		case clang::attr::Kind::ArmInOut:
+			comment << "ArmInOut";
+			break;
 		case clang::attr::Kind::ArmMveStrictPolymorphism:
 			comment << "ArmMveStrictPolymorphism";
+			break;
+		case clang::attr::Kind::ArmOut:
+			comment << "ArmOut";
+			break;
+		case clang::attr::Kind::ArmPreserves:
+			comment << "ArmPreserves";
+			break;
+		case clang::attr::Kind::ArmStreaming:
+			comment << "ArmStreaming";
+			break;
+		case clang::attr::Kind::ArmStreamingCompatible:
+			comment << "ArmStreamingCompatible";
 			break;
 		case clang::attr::Kind::BTFTypeTag:
 			comment << "BTFTypeTag";
 			break;
+		case clang::attr::Kind::Blocking:
+			comment << "Blocking";
+			break;
+		case clang::attr::Kind::CFIUncheckedCallee:
+			comment << "CFIUncheckedCallee";
+			break;
 		case clang::attr::Kind::CmseNSCall:
 			comment << "CmseNSCall";
 			break;
+		case clang::attr::Kind::ExtVectorType:
+			comment << "ExtVectorType";
+			break;
+		case clang::attr::Kind::HLSLContainedType:
+			comment << "HLSLContainedType";
+			break;
+		case clang::attr::Kind::HLSLGroupSharedAddressSpace:
+			comment << "HLSLGroupSharedAddressSpace";
+			break;
+		case clang::attr::Kind::HLSLROV:
+			comment << "HLSLROV";
+			break;
+		case clang::attr::Kind::HLSLRawBuffer:
+			comment << "HLSLRawBuffer";
+			break;
+		case clang::attr::Kind::HLSLResourceClass:
+			comment << "HLSLResourceClass";
+			break;
 		case clang::attr::Kind::NoDeref:
 			comment << "NoDeref";
+			break;
+		case clang::attr::Kind::NonAllocating:
+			comment << "NonAllocating";
+			break;
+		case clang::attr::Kind::NonBlocking:
+			comment << "NonBlocking";
 			break;
 		case clang::attr::Kind::ObjCGC:
 			comment << "ObjCGC";
@@ -326,6 +383,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::OpenCLPrivateAddressSpace:
 			comment << "OpenCLPrivateAddressSpace";
 			break;
+		case clang::attr::Kind::PointerAuth:
+			comment << "PointerAuth";
+			break;
 		case clang::attr::Kind::Ptr32:
 			comment << "Ptr32";
 			break;
@@ -340,9 +400,6 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::TypeNullUnspecified:
 			comment << "TypeNullUnspecified";
-			break;
-		case clang::attr::Kind::TypeNullable:
-			comment << "TypeNullable";
 			break;
 		case clang::attr::Kind::TypeNullableResult:
 			comment << "TypeNullableResult";
@@ -383,6 +440,15 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::CDecl:
 			comment << "CDecl";
 			break;
+		case clang::attr::Kind::CountedBy:
+			comment << "CountedBy";
+			break;
+		case clang::attr::Kind::CountedByOrNull:
+			comment << "CountedByOrNull";
+			break;
+		case clang::attr::Kind::DeviceKernel:
+			comment << "DeviceKernel";
+			break;
 		case clang::attr::Kind::FastCall:
 			comment << "FastCall";
 			break;
@@ -391,6 +457,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::LifetimeBound:
 			comment << "LifetimeBound";
+			break;
+		case clang::attr::Kind::LifetimeCaptureBy:
+			comment << "LifetimeCaptureBy";
 			break;
 		case clang::attr::Kind::MSABI:
 			comment << "MSABI";
@@ -413,8 +482,23 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::PreserveMost:
 			comment << "PreserveMost";
 			break;
+		case clang::attr::Kind::PreserveNone:
+			comment << "PreserveNone";
+			break;
+		case clang::attr::Kind::RISCVVLSCC:
+			comment << "RISCVVLSCC";
+			break;
+		case clang::attr::Kind::RISCVVectorCC:
+			comment << "RISCVVectorCC";
+			break;
 		case clang::attr::Kind::RegCall:
 			comment << "RegCall";
+			break;
+		case clang::attr::Kind::SizedBy:
+			comment << "SizedBy";
+			break;
+		case clang::attr::Kind::SizedByOrNull:
+			comment << "SizedByOrNull";
 			break;
 		case clang::attr::Kind::StdCall:
 			comment << "StdCall";
@@ -431,8 +515,14 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::ThisCall:
 			comment << "ThisCall";
 			break;
+		case clang::attr::Kind::TypeNullable:
+			comment << "TypeNullable";
+			break;
 		case clang::attr::Kind::VectorCall:
 			comment << "VectorCall";
+			break;
+		case clang::attr::Kind::HLSLParamModifier:
+			comment << "HLSLParamModifier";
 			break;
 		case clang::attr::Kind::SwiftAsyncContext:
 			comment << "SwiftAsyncContext";
@@ -473,6 +563,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::UseHandle:
 			comment << "UseHandle";
 			break;
+		case clang::attr::Kind::AMDGPUMaxNumWorkGroups:
+			comment << "AMDGPUMaxNumWorkGroups";
+			break;
 		case clang::attr::Kind::AMDGPUFlatWorkGroupSize:
 			comment << "AMDGPUFlatWorkGroupSize";
 			break;
@@ -487,6 +580,12 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::ARMInterrupt:
 			comment << "ARMInterrupt";
+			break;
+		case clang::attr::Kind::ARMInterruptSaveFP:
+			comment << "ARMInterruptSaveFP";
+			break;
+		case clang::attr::Kind::ARMSaveFP:
+			comment << "ARMSaveFP";
 			break;
 		case clang::attr::Kind::AVRInterrupt:
 			comment << "AVRInterrupt";
@@ -551,20 +650,14 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::AssertCapability:
 			comment << "AssertCapability";
 			break;
-		case clang::attr::Kind::AssertExclusiveLock:
-			comment << "AssertExclusiveLock";
-			break;
-		case clang::attr::Kind::AssertSharedLock:
-			comment << "AssertSharedLock";
-			break;
 		case clang::attr::Kind::AssumeAligned:
 			comment << "AssumeAligned";
 			break;
-		case clang::attr::Kind::Assumption:
-			comment << "Assumption";
-			break;
 		case clang::attr::Kind::Availability:
 			comment << "Availability";
+			break;
+		case clang::attr::Kind::BPFFastCall:
+			comment << "BPFFastCall";
 			break;
 		case clang::attr::Kind::BPFPreserveAccessIndex:
 			comment << "BPFPreserveAccessIndex";
@@ -617,6 +710,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::CUDADeviceBuiltinTextureType:
 			comment << "CUDADeviceBuiltinTextureType";
 			break;
+		case clang::attr::Kind::CUDAGridConstant:
+			comment << "CUDAGridConstant";
+			break;
 		case clang::attr::Kind::CUDAGlobal:
 			comment << "CUDAGlobal";
 			break;
@@ -650,6 +746,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::Cleanup:
 			comment << "Cleanup";
 			break;
+		case clang::attr::Kind::ClspvLibclcBuiltin:
+			comment << "ClspvLibclcBuiltin";
+			break;
 		case clang::attr::Kind::CmseNSEntry:
 			comment << "CmseNSEntry";
 			break;
@@ -682,6 +781,12 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::Convergent:
 			comment << "Convergent";
+			break;
+		case clang::attr::Kind::CoroAwaitElidable:
+			comment << "CoroAwaitElidable";
+			break;
+		case clang::attr::Kind::CoroAwaitElidableArgument:
+			comment << "CoroAwaitElidableArgument";
 			break;
 		case clang::attr::Kind::DLLExport:
 			comment << "DLLExport";
@@ -734,8 +839,8 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::ExcludeFromExplicitInstantiation:
 			comment << "ExcludeFromExplicitInstantiation";
 			break;
-		case clang::attr::Kind::ExclusiveTrylockFunction:
-			comment << "ExclusiveTrylockFunction";
+		case clang::attr::Kind::ExplicitInit:
+			comment << "ExplicitInit";
 			break;
 		case clang::attr::Kind::ExternalSourceSymbol:
 			comment << "ExternalSourceSymbol";
@@ -751,6 +856,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::Format:
 			comment << "Format";
+			break;
+		case clang::attr::Kind::FormatMatches:
+			comment << "FormatMatches";
 			break;
 		case clang::attr::Kind::FormatArg:
 			comment << "FormatArg";
@@ -778,6 +886,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::IBOutletCollection:
 			comment << "IBOutletCollection";
+			break;
+		case clang::attr::Kind::InferredNoReturn:
+			comment << "InferredNoReturn";
 			break;
 		case clang::attr::Kind::InitPriority:
 			comment << "InitPriority";
@@ -872,6 +983,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::NoCommon:
 			comment << "NoCommon";
 			break;
+		case clang::attr::Kind::NoConvergent:
+			comment << "NoConvergent";
+			break;
 		case clang::attr::Kind::NoDebug:
 			comment << "NoDebug";
 			break;
@@ -902,6 +1016,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::NoSanitize:
 			comment << "NoSanitize";
 			break;
+		case clang::attr::Kind::NoSpecializations:
+			comment << "NoSpecializations";
+			break;
 		case clang::attr::Kind::NoSpeculativeLoadHardening:
 			comment << "NoSpeculativeLoadHardening";
 			break;
@@ -917,14 +1034,26 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::NoThrow:
 			comment << "NoThrow";
 			break;
+		case clang::attr::Kind::NoTrivialAutoVarInit:
+			comment << "NoTrivialAutoVarInit";
+			break;
 		case clang::attr::Kind::NoUniqueAddress:
 			comment << "NoUniqueAddress";
+			break;
+		case clang::attr::Kind::NoUwtable:
+			comment << "NoUwtable";
+			break;
+		case clang::attr::Kind::NonString:
+			comment << "NonString";
 			break;
 		case clang::attr::Kind::NotTailCalled:
 			comment << "NotTailCalled";
 			break;
 		case clang::attr::Kind::OMPAllocateDecl:
 			comment << "OMPAllocateDecl";
+			break;
+		case clang::attr::Kind::OMPAssume:
+			comment << "OMPAssume";
 			break;
 		case clang::attr::Kind::OMPCaptureNoInit:
 			comment << "OMPCaptureNoInit";
@@ -998,11 +1127,14 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::ObjCSubclassingRestricted:
 			comment << "ObjCSubclassingRestricted";
 			break;
+		case clang::attr::Kind::OpenACCRoutineAnnot:
+			comment << "OpenACCRoutineAnnot";
+			break;
+		case clang::attr::Kind::OpenACCRoutineDecl:
+			comment << "OpenACCRoutineDecl";
+			break;
 		case clang::attr::Kind::OpenCLIntelReqdSubGroupSize:
 			comment << "OpenCLIntelReqdSubGroupSize";
-			break;
-		case clang::attr::Kind::OpenCLKernel:
-			comment << "OpenCLKernel";
 			break;
 		case clang::attr::Kind::OptimizeNone:
 			comment << "OptimizeNone";
@@ -1058,11 +1190,23 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::RISCVInterrupt:
 			comment << "RISCVInterrupt";
 			break;
+		case clang::attr::Kind::RandomizeLayout:
+			comment << "RandomizeLayout";
+			break;
+		case clang::attr::Kind::ReadOnlyPlacement:
+			comment << "ReadOnlyPlacement";
+			break;
+		case clang::attr::Kind::ReentrantCapability:
+			comment << "ReentrantCapability";
+			break;
 		case clang::attr::Kind::Reinitializes:
 			comment << "Reinitializes";
 			break;
 		case clang::attr::Kind::ReleaseCapability:
 			comment << "ReleaseCapability";
+			break;
+		case clang::attr::Kind::Replaceable:
+			comment << "Replaceable";
 			break;
 		case clang::attr::Kind::ReqdWorkGroupSize:
 			comment << "ReqdWorkGroupSize";
@@ -1085,8 +1229,8 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::ReturnsTwice:
 			comment << "ReturnsTwice";
 			break;
-		case clang::attr::Kind::SYCLKernel:
-			comment << "SYCLKernel";
+		case clang::attr::Kind::SYCLKernelEntryPoint:
+			comment << "SYCLKernelEntryPoint";
 			break;
 		case clang::attr::Kind::SYCLSpecialClass:
 			comment << "SYCLSpecialClass";
@@ -1105,9 +1249,6 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::SetTypestate:
 			comment << "SetTypestate";
-			break;
-		case clang::attr::Kind::SharedTrylockFunction:
-			comment << "SharedTrylockFunction";
 			break;
 		case clang::attr::Kind::SpeculativeLoadHardening:
 			comment << "SpeculativeLoadHardening";
@@ -1166,6 +1307,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::TrivialABI:
 			comment << "TrivialABI";
 			break;
+		case clang::attr::Kind::TriviallyRelocatable:
+			comment << "TriviallyRelocatable";
+			break;
 		case clang::attr::Kind::TryAcquireCapability:
 			comment << "TryAcquireCapability";
 			break;
@@ -1192,6 +1336,9 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 			break;
 		case clang::attr::Kind::Uuid:
 			comment << "Uuid";
+			break;
+		case clang::attr::Kind::VTablePointerAuthentication:
+			comment << "VTablePointerAuthentication";
 			break;
 		case clang::attr::Kind::VecReturn:
 			comment << "VecReturn";
@@ -1316,11 +1463,23 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 		case clang::attr::Kind::Overloadable:
 			comment << "Overloadable";
 			break;
-		case clang::attr::Kind::RenderScriptKernel:
-			comment << "RenderScriptKernel";
+		case clang::attr::Kind::RootSignature:
+			comment << "RootSignature";
+			break;
+		case clang::attr::Kind::SwiftNullability:
+			comment << "SwiftNullability";
 			break;
 		case clang::attr::Kind::SwiftObjCMembers:
 			comment << "SwiftObjCMembers";
+			break;
+		case clang::attr::Kind::SwiftType:
+			comment << "SwiftType";
+			break;
+		case clang::attr::Kind::SwiftVersionedAddition:
+			comment << "SwiftVersionedAddition";
+			break;
+		case clang::attr::Kind::SwiftVersionedRemoval:
+			comment << "SwiftVersionedRemoval";
 			break;
 		case clang::attr::Kind::Thread:
 			comment << "Thread";

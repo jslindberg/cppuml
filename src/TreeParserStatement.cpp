@@ -83,7 +83,6 @@ static std::string extractNestedName(clang::NestedNameSpecifier * qualifier, Tre
 	case clang::NestedNameSpecifier::NamespaceAlias:
 		return getPseudoQualifiedName(qualifier->getAsNamespaceAlias()) + "::";
 	case clang::NestedNameSpecifier::TypeSpec:
-	case clang::NestedNameSpecifier::TypeSpecWithTemplate:
 	{
 		std::shared_ptr<clang::QualType>
 		  tempQualType(std::make_shared<clang::QualType>(qualifier->getAsType(), 0));

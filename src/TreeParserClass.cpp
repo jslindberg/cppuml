@@ -286,7 +286,7 @@ void addAttributes(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 	for (clang::FieldDecl * attrDecl : declaration->fields())
 	{
 		attrDecl				= attrDecl->getCanonicalDecl();
-		std::string				name((attrDecl->isBitField() && attrDecl->isUnnamedBitfield()) ?
+		std::string				name((attrDecl->isBitField() && !attrDecl->getIdentifier()) ?
 							  "<unnamed>" : attrDecl->getNameAsString());
 		UML::CommonStructure::VisibilityKind	visibility(getVisibilityFromAccessSpecifier(attrDecl->getAccess()));
 		clang::QualType				fieldQualType(attrDecl->getType());
