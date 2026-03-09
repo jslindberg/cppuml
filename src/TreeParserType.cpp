@@ -300,23 +300,6 @@ static std::shared_ptr<UML::CommonStructure::Type>
 	return instantiation;
 }
 
-static std::shared_ptr<UML::CommonStructure::TemplateParameter>
-  findTemplateParameter(std::shared_ptr<UML::CommonStructure::TemplateSignature> signature, const std::string & parameterName)
-{
-	for (const std::shared_ptr<UML::CommonStructure::TemplateParameter> sigParam : signature->getOwnedParameter())
-	{
-		std::shared_ptr<UML::CommonStructure::ParameterableElement>
-		  parameteredElement(sigParam->getParameteredElement());
-		std::shared_ptr<UML::Classification::Property>
-		  property(std::dynamic_pointer_cast<UML::Classification::Property>(parameteredElement));
-
-		if (property && property->getName() == parameterName)
-			return sigParam;
-	}
-
-	return std::shared_ptr<UML::CommonStructure::TemplateParameter>();
-}
-
 static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
   std::shared_ptr<TemplateBindingImpl> binding,
   std::shared_ptr<TemplateParameterSubstitutionImpl> parameter,
@@ -375,6 +358,7 @@ static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::Templateab
 			nullType->setTemplateParameter(parameter->getFormal());
 			parameter->setOwnedActual(nullType);
 		}
+		break;
 	}
 	case clang::TemplateArgument::NullPtr:
 	{
@@ -400,6 +384,7 @@ static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::Templateab
 		dt->setName(cString);
 		dt->setTemplateParameter(parameter->getFormal());
 		parameter->setOwnedActual(dt);
+		break;
 	}
 	case clang::TemplateArgument::StructuralValue:
 	{
@@ -412,17 +397,21 @@ static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::Templateab
 	}
 	case clang::TemplateArgument::Template:
 	{
-		std::shared_ptr<ClassifierImpl>
-		  nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("TBDTemplateTemplateArgument")));
-
-		nullType->setTemplateParameter(parameter->getFormal());
-		parameter->setOwnedActual(nullType);
-#if (0)
 		auto [returnTemplateType, returnTypeName]	= getTemplateFromName(arg.getAsTemplate(), treeParser);
+
+		if (!returnTemplateType)
+		{
+			std::string	fallbackName("templateUnknown");
+
+			if (const clang::TemplateDecl * td = arg.getAsTemplate().getAsTemplateDecl())
+				fallbackName	= td->getQualifiedNameAsString();
+
+			returnTemplateType	= makeSimpleType(fallbackName);
+		}
 
 		returnTemplateType->setTemplateParameter(parameter->getFormal());
 		parameter->setOwnedActual(returnTemplateType);
-#endif
+
 		break;
 	}
 	case clang::TemplateArgument::TemplateExpansion:
@@ -430,10 +419,19 @@ static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::Templateab
 		break;
 	case clang::TemplateArgument::Expression:
 	{
-		std::shared_ptr<ClassifierImpl>	nullType(std::dynamic_pointer_cast<ClassifierImpl>(makeSimpleType("TBDExpression")));
+		std::stringstream	expressionText;
 
-		nullType->setTemplateParameter(parameter->getFormal());
-		parameter->setOwnedActual(nullType);
+		std::shared_ptr<UML::StructuredClassifiers::Class>
+		  owningClass(std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(baseTemplate));
+
+		if (arg.getAsExpr())
+			(void )buildExpression(owningClass, expressionText, arg.getAsExpr(), treeParser);
+
+		std::shared_ptr<DataTypeImpl>	expressionActual(std::make_shared<DataTypeImpl>());
+
+		expressionActual->setName(expressionText.str().empty() ? "<expr>" : expressionText.str());
+		expressionActual->setTemplateParameter(parameter->getFormal());
+		parameter->setOwnedActual(expressionActual);
 		break;
 	}
 	case clang::TemplateArgument::Pack:
@@ -671,7 +669,11 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 				auto	baseTemplateClassifier(std::dynamic_pointer_cast<UML::Classification::Classifier>(umlType));
 
 				if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
+				{
 					umlType				= makeTemplateInstantiation(umlType, tsType, treeParser);
+
+					addDependencyToClass(containerType, umlType);
+				}
 				else
 				{
 					LLVM_DEBUG({llvm::dbgs() << 	
@@ -804,6 +806,8 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
 		{
 			umlType	= makeTemplateInstantiation(std::get<2>(*existingType), icnType->getInjectedTST(), treeParser);
+
+			addDependencyToClass(containerType, umlType);
 		}
 		else
 		{
@@ -815,7 +819,6 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 			}
 			else
 				umlType	= makeSimpleType(fullyQualifiedName);
-//			umlType	= makeTemplateInstantiation(makeSimpleType(fullyQualifiedName), icnType->getInjectedTST(), treeParser);
 		}
 
 		addDependencyToClass(containerType, umlType);
@@ -837,7 +840,11 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 			auto	baseTemplateClassifier(std::dynamic_pointer_cast<UML::Classification::Classifier>(umlType));
 
 			if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
+			{
 				umlType				= makeTemplateInstantiation(umlType, tsType, treeParser);
+
+				addDependencyToClass(containerType, umlType);
+			}
 			else
 				LLVM_DEBUG({llvm::dbgs() << "Template Specialization without parameters???  " <<
 				  fullyQualifiedName;});
@@ -889,6 +896,17 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 	case clang::TemplateName::Template:
 	{
 		const clang::TemplateDecl *	templateDecl(templateName.getAsTemplateDecl());
+
+		if (const clang::TypeAliasTemplateDecl * aliasDecl =
+		  clang::dyn_cast<const clang::TypeAliasTemplateDecl>(templateDecl))
+		{
+			auto [aliasType, aliasName, aliasCardinality] =buildType(aliasDecl->getTemplatedDecl()->getUnderlyingType(),
+			  std::shared_ptr<UML::CommonStructure::Type>(),
+			  treeParser);
+
+			return std::make_tuple(aliasType, aliasName);
+		}
+
 		const clang::ClassTemplateDecl *templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 		const clang::CXXRecordDecl *	templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 		const std::string
@@ -928,11 +946,23 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
 	case clang::TemplateName::UsingTemplate:
+	{
 		const clang::UsingShadowDecl *	usingDecl(templateName.getAsUsingShadowDecl()->getCanonicalDecl());
 		const clang::TemplateDecl *	templateDecl(dynamic_cast<clang::TemplateDecl *>(usingDecl->getTargetDecl()));
 
 		if (templateDecl)
 		{
+			if (const clang::TypeAliasTemplateDecl * aliasDecl =
+			  clang::dyn_cast<const clang::TypeAliasTemplateDecl>(templateDecl))
+			{
+				auto [aliasType, aliasName, aliasCardinality] =
+				  buildType(aliasDecl->getTemplatedDecl()->getUnderlyingType(),
+				  std::shared_ptr<UML::CommonStructure::Type>(),
+				  treeParser);
+
+				return std::make_tuple(aliasType, aliasName);
+			}
+
 			const clang::ClassTemplateDecl *
 			  templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 			const clang::CXXRecordDecl *
@@ -949,6 +979,9 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 
 		return std::make_tuple(std::shared_ptr<UML::CommonStructure::Type>(), "");
 	}
+	case clang::TemplateName::DeducedTemplate:
+		return getTemplateFromName(templateName.getAsDeducedTemplateName()->getUnderlying(), treeParser);
+	}
 }
 
 void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
@@ -963,9 +996,24 @@ void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableE
 		return;
 	}
 
-	for (const clang::TemplateArgument & arg : args)
+	int	argCount(0);
+
+	auto attachParameterSubstitution([&](const clang::TemplateArgument & arg)
 	{
 		std::shared_ptr<TemplateParameterSubstitutionImpl>	parameter(new TemplateParameterSubstitutionImpl);
+
+		binding->addParameterSubstitution(parameter);
+		parameter->setTemplateBinding(binding);
+llvm::dbgs() << argCount << "\n";
+llvm::dbgs() << (unsigned long long)(baseTemplate.get()) << "\n";
+llvm::dbgs() << (unsigned long long)(baseTemplate->getOwnedTemplateSignature().get()) << "\n";
+llvm::dbgs() << baseTemplate->getOwnedTemplateSignature()->getOwnedParameter().size() << "\n";
+		parameter->setFormal(baseTemplate->getOwnedTemplateSignature()->getOwnedParameter()[argCount]);
+		setTemplateArgument(baseTemplate, binding, parameter, arg, treeParser);
+	} );
+
+	for (const clang::TemplateArgument & arg : args)
+	{
 		std::string						parameterName;
 		std::shared_ptr<UML::CommonStructure::Type>		parameterType;
 
@@ -975,68 +1023,31 @@ void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableE
 			assert(false && "Unexpected TemplateArgument of type Null");
 			break;
 		case clang::TemplateArgument::Type:
-			if (arg.getAsType()->getTypeClass() == clang::Type::TemplateTypeParm)
-			{
-				auto	ttpt(static_cast<const clang::TemplateTypeParmType *>(arg.getAsType().getTypePtr()));
-				const clang::TemplateTypeParmDecl *	parmDecl(ttpt->getDecl());
-
-				if (!parmDecl)
-					continue;	// Unbound parameter in partial specialization
-
-				parameterName	= parmDecl->getNameAsString();
-
-				break;
-			}
-			else
-			{
-				auto [paramType, paramTypeName, paramCardinality]	=
-				  buildType(arg.getAsType(), makeSimpleType("__DummyType__"), treeParser);
-
-				parameterName	= paramTypeName;
-				break;
-			}
-		case clang::TemplateArgument::Template:
-			std::tie(parameterType, parameterName)	= getTemplateFromName(arg.getAsTemplate(), treeParser);
-			break;
-		case clang::TemplateArgument::Expression:
-		case clang::TemplateArgument::StructuralValue:
-		{
-			std::stringstream	paramStream;
-
-			(void )buildExpression(std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(baseTemplate),
-			  paramStream,
-			  arg.getAsExpr(),
-			  treeParser);
-
-			parameterName	= paramStream.str();
-			break;
-		}
 		case clang::TemplateArgument::Declaration:
-			LLVM_DEBUG({llvm::dbgs() << "A " << __FUNCTION__;});
-			break;
 		case clang::TemplateArgument::NullPtr:
-			LLVM_DEBUG({llvm::dbgs() << "B " << __FUNCTION__;});
-			break;
 		case clang::TemplateArgument::Integral:
-			parameterName = "TBD_Integer";
+		case clang::TemplateArgument::Template:
+		case clang::TemplateArgument::StructuralValue:
+		case clang::TemplateArgument::Expression:
+llvm::dbgs() << "A ---------------\n";
+			attachParameterSubstitution(arg);
 			break;
 		case clang::TemplateArgument::TemplateExpansion:
+llvm::dbgs() << "B ---------------\n";
 			LLVM_DEBUG({llvm::dbgs() << "D " << __FUNCTION__;});
+
+			attachParameterSubstitution(arg.getPackExpansionPattern());
 			break;
 		case clang::TemplateArgument::Pack:
+llvm::dbgs() << "C ---------------\n";
 			LLVM_DEBUG({llvm::dbgs() << "E " << __FUNCTION__;});
+
+			for (const clang::TemplateArgument & packArg : arg.pack_elements())
+				attachParameterSubstitution(packArg);
+
 			break;
 		}
 
-		binding->addParameterSubstitution(parameter);
-		parameter->setTemplateBinding(binding);
-
-		std::shared_ptr<UML::CommonStructure::TemplateParameter>
-		  signatureParameter(findTemplateParameter(baseTemplate->getOwnedTemplateSignature(), parameterName));
-
-//		assert(signatureParameter && "No match for template parameter.");
-		parameter->setFormal(signatureParameter);
-
-		setTemplateArgument(baseTemplate, binding, parameter, arg, treeParser);
+		++argCount;
 	}
 }

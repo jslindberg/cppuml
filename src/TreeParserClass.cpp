@@ -165,14 +165,69 @@ static clang::CXXRecordDecl * getTypeDeclaration(const clang::TemplateSpecializa
 	}
 }
 
+static void collectEnclosingTemplateParameterLists(const clang::DeclContext * dc,
+  std::vector<const clang::TemplateParameterList *> &out)
+{
+	if (!dc)
+		return;
+
+	collectEnclosingTemplateParameterLists(dc->getParent(), out);
+
+	if (const clang::CXXRecordDecl * record = clang::dyn_cast<clang::CXXRecordDecl>(dc))
+	{
+		if (const clang::ClassTemplateDecl * ctd = record->getDescribedClassTemplate())
+			out.push_back(ctd->getTemplateParameters());
+	}
+	else if (const clang::FunctionDecl * func = clang::dyn_cast<clang::FunctionDecl>(dc))
+	{
+		if (const clang::FunctionTemplateDecl * ftd = func->getDescribedFunctionTemplate())
+			out.push_back(ftd->getTemplateParameters());
+	}
+}
+
+//
+// Versions of these two functions would also be needed for VisitTypeAliasTemplateDecl and VisitVarTemplateDecl
+// if TreeParserVisitor were expanded to implement those visit functions.  The current implementation finds
+// type aliases by other means.
+//
+static void collectTemplateParameterLists(const clang::ClassTemplateDecl * decl,
+  std::vector<const clang::TemplateParameterList *> &out)
+{
+	if (!decl)
+		return;
+
+	decl	= decl->getCanonicalDecl();
+
+	collectEnclosingTemplateParameterLists(decl->getDeclContext(), out);
+
+	if (decl->getTemplateParameters())
+		out.push_back(decl->getTemplateParameters());
+}
+
+void collectTemplateParameterLists(const clang::FunctionTemplateDecl * decl,
+  std::vector<const clang::TemplateParameterList *> &out)
+{
+	if (!decl)
+		return;
+
+	decl	= decl->getCanonicalDecl();
+
+	collectEnclosingTemplateParameterLists(decl->getDeclContext(), out);
+
+	if (decl->getTemplateParameters())
+		out.push_back(decl->getTemplateParameters());
+}
+
 void addTemplateParameters(std::shared_ptr<UML::StructuredClassifiers::Class> newClass, clang::ClassTemplateDecl * declaration)
 {
 	if (!declaration || !(declaration = declaration->getCanonicalDecl()))
 		return;
 
-	clang::TemplateParameterList *	parameterList(declaration->getTemplateParameters());
+	std::vector<const clang::TemplateParameterList *>	parameterLists;
 
-	if (!parameterList)
+	collectTemplateParameterLists(declaration, parameterLists);
+
+	if (parameterLists.empty())
 		return;
 
 	std::shared_ptr<TemplateSignatureImpl>	templateSignature(std::make_shared<TemplateSignatureImpl>());
@@ -180,20 +235,21 @@ void addTemplateParameters(std::shared_ptr<UML::StructuredClassifiers::Class> ne
 	newClass->setOwnedTemplateSignature(templateSignature);
 	templateSignature->setTemplateKW(newClass);
 
-	for (clang::NamedDecl * parameter : parameterList->asArray())
-	{
-		std::string				name(parameter->getNameAsString());
+	for (const clang::TemplateParameterList * parameterList : parameterLists)
+		for (const clang::NamedDecl * parameter : parameterList->asArray())
+		{
+			std::string				name(parameter->getNameAsString());
 
-		LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << newClass->getName();});
+			LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << newClass->getName();});
 
-		std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
-		std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
+			std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
+			std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
 
-		parameteredElement->setName(!name.empty() ? name : "<anonymous>");
-		umlTemplateParameter->setSignature(templateSignature);
-		umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
-		templateSignature->addOwnedParameter(umlTemplateParameter);
-	}
+			parameteredElement->setName(!name.empty() ? name : "<anonymous>");
+			umlTemplateParameter->setSignature(templateSignature);
+			umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
+			templateSignature->addOwnedParameter(umlTemplateParameter);
+		}
 }
 
 void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * declaration, TreeParserVisitor * treeParser)

@@ -88,6 +88,43 @@ const clang::TemplateArgumentList * getClassTemplateArguments(const clang::CXXRe
 	}
 }
 
+//
+// Get the class template parameters for the method by querying its base class.
+//
+static void addTemplateParameters(std::shared_ptr<OperationImpl> op, clang::FunctionTemplateDecl * declaration)
+{
+	if (!declaration || !(declaration = declaration->getCanonicalDecl()))
+		return;
+
+	std::vector<const clang::TemplateParameterList *>	parameterLists;
+
+	collectTemplateParameterLists(declaration, parameterLists);
+
+	if (parameterLists.empty())
+		return;
+
+	std::shared_ptr<TemplateSignatureImpl>	templateSignature(std::make_shared<TemplateSignatureImpl>());
+
+	op->setOwnedTemplateSignature(templateSignature);
+	templateSignature->setTemplateKW(op);
+
+	for (const clang::TemplateParameterList * parameterList : parameterLists)
+		for (const clang::NamedDecl * parameter : parameterList->asArray())
+		{
+			std::string				name(parameter->getNameAsString());
+
+			LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << op->getName();});
+
+			std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
+			std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
+
+			parameteredElement->setName(!name.empty() ? name : "<anonymous>");
+			umlTemplateParameter->setSignature(templateSignature);
+			umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
+			templateSignature->addOwnedParameter(umlTemplateParameter);
+		}
+}
+
 std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
   std::shared_ptr<UML::CommonStructure::Type> resultType,
   std::shared_ptr<UML::StructuredClassifiers::Class> parentClass,
@@ -349,38 +386,4 @@ std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
 	}
 
 	assert(false && "Interaction found without a BehaviorExecutionSpecification.");
-}
-
-//
-// Get the class template parameters for the method by querying its base class.
-//
-void addTemplateParameters(std::shared_ptr<OperationImpl> op, clang::FunctionTemplateDecl * declaration)
-{
-	if (!declaration || !(declaration = declaration->getCanonicalDecl()))
-		return;
-
-	clang::TemplateParameterList *	parameterList(declaration->getTemplateParameters());
-
-	if (!parameterList)
-		return;
-
-	std::shared_ptr<TemplateSignatureImpl>	templateSignature(std::make_shared<TemplateSignatureImpl>());
-
-	op->setOwnedTemplateSignature(templateSignature);
-	templateSignature->setTemplateKW(op);
-
-	for (clang::NamedDecl * parameter : parameterList->asArray())
-	{
-		std::string				name(parameter->getNameAsString());
-
-		LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << op->getName();});
-
-		std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
-		std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
-
-		parameteredElement->setName(!name.empty() ? name : "<anonymous>");
-		umlTemplateParameter->setSignature(templateSignature);
-		umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
-		templateSignature->addOwnedParameter(umlTemplateParameter);
-	}
 }

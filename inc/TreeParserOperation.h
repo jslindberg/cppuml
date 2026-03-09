@@ -50,6 +50,7 @@ namespace clang
 	class FunctionDecl;
 	class FunctionTemplateDecl;
 	class TemplateArgumentList;
+	class TemplateParameerList;
 }
 
 class TreeParserVisitor;
@@ -65,10 +66,10 @@ class InteractionImpl;
 // parentClass.  parentClass must be provided.  Non-class functions will be attached to a utility class.
 //
 std::shared_ptr<OperationImpl>		buildOperation(const std::string & functionName,
-							  std::shared_ptr<UML::CommonStructure::Type> resultType,
-							  std::shared_ptr<UML::StructuredClassifiers::Class> parentClass,
-							  const clang::FunctionDecl * functionDecl,
-							  TreeParserVisitor * treeParser);
+					  std::shared_ptr<UML::CommonStructure::Type> resultType,
+					  std::shared_ptr<UML::StructuredClassifiers::Class> parentClass,
+					  const clang::FunctionDecl * functionDecl,
+					  TreeParserVisitor * treeParser);
 
 //
 // Implement all of the UML boilerplate defining the implementation of the function in the owningClass.  This includes
@@ -76,40 +77,40 @@ std::shared_ptr<OperationImpl>		buildOperation(const std::string & functionName,
 //
 std::shared_ptr<UML::Interactions::Interaction>
 					buildFunctionFoundation
-							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::shared_ptr<OperationImpl> function);
+					  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
+					  std::shared_ptr<OperationImpl> function);
 
 //
 // Implement all of the UML boilerplate defining an Interaction attached to a Lifeline.  This is used
 // for the main body of any function, and for each distinct block within the function.
 //
 void					initializeInteraction
-							  (std::shared_ptr<UML::Interactions::Interaction> interaction,
-							  std::shared_ptr<UML::Interactions::Lifeline> lifeline);
+					  (std::shared_ptr<UML::Interactions::Interaction> interaction,
+					  std::shared_ptr<UML::Interactions::Lifeline> lifeline);
 
 //
 // Implement all of the UML boilerplate defining an Operand, that is, a call out from the current function to
 // another function.
 //
 void					initializeOperand(std::shared_ptr<UML::Interactions::CombinedFragment> cf,
-							  std::shared_ptr<UML::Interactions::InteractionOperand> operand,
-							  std::shared_ptr<InteractionImpl> interaction,
-							  std::shared_ptr<InteractionImpl> interactionBody,
-							  std::shared_ptr<UML::Interactions::Interaction> fragment);
+					  std::shared_ptr<UML::Interactions::InteractionOperand> operand,
+					  std::shared_ptr<InteractionImpl> interaction,
+					  std::shared_ptr<InteractionImpl> interactionBody,
+					  std::shared_ptr<UML::Interactions::Interaction> fragment);
 
 //
 // Implement all of the UML boilerplate attaching a statement to an Interaction.
 //
 void					appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
-							  std::shared_ptr<UML::Interactions::Interaction> newStmt,
-							  std::shared_ptr<UML::Interactions::CombinedFragment> cf);
+					  std::shared_ptr<UML::Interactions::Interaction> newStmt,
+					  std::shared_ptr<UML::Interactions::CombinedFragment> cf);
 
 //
 // Return the enclosing Behavior containing the Interaction.
 //
 std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
 					getBehaviorSpecification
-							  (std::shared_ptr<UML::Interactions::Interaction> compoundStmt);
+					  (std::shared_ptr<UML::Interactions::Interaction> compoundStmt);
 
 //
 // Get the template arguments of the class 'c' for later use with a function on that class.
@@ -119,7 +120,8 @@ const clang::TemplateArgumentList *	getClassTemplateArguments(const clang::CXXRe
 //
 // Extract the template parameters of op from declaration.
 //
-void	addTemplateParameters(std::shared_ptr<OperationImpl> op, clang::FunctionTemplateDecl * declaration);
+void					collectTemplateParameterLists(const clang::FunctionTemplateDecl * decl,
+					  std::vector<const clang::TemplateParameterList *> &out);
 
 //
 // Extract the template arguments, i.e., the types associated with a particular instantiation of a function

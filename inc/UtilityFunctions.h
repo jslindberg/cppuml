@@ -7,8 +7,9 @@
 #ifndef UTILITYFUNCTIONS_H
 #define UTILITYFUNCTIONS_H
 
-#include <string>
 #include <memory>
+#include <ranges>
+#include <string>
 #include <tuple>
 #include <vector>
 
