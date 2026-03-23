@@ -53,7 +53,9 @@ namespace clang
 
 class ClassImpl;
 class OperationImpl;
+class PropertyImpl;
 class TemplateBindingImpl;
+class TemplateParameterImpl;
 class TemplateParameterSubstitutionImpl;
 class TreeParserVisitor;
 
@@ -80,7 +82,17 @@ void	addGeneralizations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDec
 // Examine the declaration for template parameters of newClass.  If any are present, construct a TemplateSignature
 // to hold them in newClass.
 //
-void	addTemplateParameters(std::shared_ptr<UML::StructuredClassifiers::Class> newClass, clang::ClassTemplateDecl * declaration);
+void	addTemplateParameters(std::shared_ptr<UML::CommonStructure::TemplateableElement> newClass,
+	  clang::ClassTemplateDecl * declaration,
+	  TreeParserVisitor * treeParser);
+
+//
+// Construct a Property representing a template parameter, preserving the kind of parameter and any available
+// type/default metadata for later export.
+//
+std::shared_ptr<PropertyImpl>	buildTemplateParameterElement(const clang::NamedDecl * parameter,
+	  std::shared_ptr<TemplateParameterImpl> umlTemplateParameter,
+	  TreeParserVisitor * treeParser);
 
 //
 // Examine the declaration for various types of friend relationships of newClass.  Add these as dependencies of newClass

@@ -11,6 +11,7 @@
 
 #include <Namespace.h>
 #include <Class.h>
+#include <DataType.h>
 #include <Operation.h>
 #include <Property.h>
 #include <Parameter.h>
@@ -49,6 +50,7 @@
 #include <algorithm>
 #include <cassert>
 #include <queue>
+#include <utility>
 
 #define DEBUG_TYPE "UMLExporter"
 
@@ -352,7 +354,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		  (config.isNoAttributeBlock(c, localFlags) ? "" : attributes) <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<
 		  (config.isNoOperationBlock(c, localFlags) ? "" : operations) <<
-		  indent << "; }\n" <<
+		  indent << "}\n" <<
 		  packageClose;
 
 		if (!config.getDrawSTD())
@@ -365,12 +367,12 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 			removeNSClasses(attrTypes, "__gnu_cxx");
 			removeNSClasses(opTypes, "__gnu_cxx");
 		}
-		generateGeneralizations(c, isConcrete, config.isGeneralizationVisibility(localFlags),
+		generateGeneralizations(config, c, isConcrete, config.isGeneralizationVisibility(localFlags),
 		  drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
-		generateBindingRealizations(attrTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
+		generateBindingRealizations(config, attrTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 
 		for (const std::shared_ptr<const UML::Classification::Classifier> nc : c->getNestedClassifier())
-			addAssociation(c, nc, drawnClasses, outClasses, outNestedClassifiers, nestedString, writtenNested);
+			addAssociation(config, c, nc, drawnClasses, outClasses, outNestedClassifiers, nestedString, writtenNested);
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> attrType : attrTypes)
 		{
@@ -385,7 +387,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 						break;
 					}
 
-			addAssociation(c, attrType, drawnClasses, outClasses, outAssociations, associationString,
+			addAssociation(config, c, attrType, drawnClasses, outClasses, outAssociations, associationString,
 			  writtenAssociations, stereotypes.str());
 		}
 
@@ -395,7 +397,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 		writtenAssociations.insert(writtenGeneralizations.begin(), writtenGeneralizations.end());
 		writtenAssociations.insert(writtenNested.begin(), writtenNested.end());
 
-		generateBindingRealizations(opTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
+		generateBindingRealizations(config, opTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> opType : opTypes)
 		{
@@ -410,7 +412,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 						break;
 					}
 
-			addAssociation(c, opType, drawnClasses, outClasses, outDependencies, dependencyString, writtenAssociations,
+			addAssociation(config, c, opType, drawnClasses, outClasses, outDependencies, dependencyString, writtenAssociations,
 			  stereotypes.str());
 		}
 
@@ -427,7 +429,7 @@ void UMLExporter::generateClassDiagram(const UMLConfig & config,
 
 			for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
 				if (writtenAssociations.find(buildQualifiedName(supplier)) == writtenAssociations.end())
-					addAssociation(c, supplier, drawnClasses, outClasses, outDependencies, dependencyString,
+					addAssociation(config, c, supplier, drawnClasses, outClasses, outDependencies, dependencyString,
 					  writtenAssociations, stereotypes);
 		}
 
@@ -548,7 +550,8 @@ void UMLExporter::removeNSClasses(std::set<std::shared_ptr<const UML::CommonStru
 	}
 }
 
-void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+void UMLExporter::generateGeneralizations(const UMLConfig & config,
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
   bool isConcrete,
   GenVisFlags genVisFlag,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
@@ -577,18 +580,19 @@ void UMLExporter::generateGeneralizations(const std::shared_ptr<const UML::Struc
 		//
 		bool	generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
 		if (isConcrete && generalIsConcrete)
-			addAssociation(c, generalClass, drawnClasses, outClasses, outGeneralizations, realizationString,
+			addAssociation(config, c, generalClass, drawnClasses, outClasses, outGeneralizations, realizationString,
 			  writtenGeneralizations, makeAssociationStereotypeString(generalization, genVisFlag));
 		else
-			addAssociation(c, generalClass,  drawnClasses, outClasses, outGeneralizations, generalizationString,
+			addAssociation(config, c, generalClass,  drawnClasses, outClasses, outGeneralizations, generalizationString,
 			  writtenGeneralizations, makeAssociationStereotypeString(generalization, genVisFlag));
 
-		generateGeneralizations(generalClass, generalIsConcrete, genVisFlag, drawnClasses, outClasses, outGeneralizations,
+		generateGeneralizations(config, generalClass, generalIsConcrete, genVisFlag, drawnClasses, outClasses, outGeneralizations,
 		  writtenGeneralizations);
 	}
 }
 
-void UMLExporter::generateBindingRealizations(std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
+void UMLExporter::generateBindingRealizations(const UMLConfig & config,
+  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
   std::stringstream & outClasses,
   std::stringstream & outGeneralizations,
@@ -608,7 +612,7 @@ void UMLExporter::generateBindingRealizations(std::set<std::shared_ptr<const UML
 				  generalClass(std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>
 				    (binding->getBoundElement()));
 
-				addAssociation(type, generalClass, drawnClasses, outClasses, outGeneralizations, realizationString,
+				addAssociation(config, type, generalClass, drawnClasses, outClasses, outGeneralizations, realizationString,
 				  writtenGeneralizations);
 			}
 		}
@@ -677,7 +681,8 @@ std::string UMLExporter::getStereotypeString(const std::shared_ptr<UML::Packages
 		return "unknown";
 }
 
-void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
+void UMLExporter::addAssociation(const UMLConfig & config,
+  std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
   std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
   std::stringstream & outClasses,
@@ -686,12 +691,19 @@ void UMLExporter::addAssociation(std::shared_ptr<const UML::CommonStructure::Nam
   std::set<std::string> & writtenAssociations,
   const std::string & stereotypes) const
 {
+	if (!toClass || isBuiltInType(toClass->getName()) ||
+	  std::dynamic_pointer_cast<const UML::SimpleClassifiers::DataType>(toClass))
+		return;
+
 	std::string	fromAlias(buildAlias(fromClass));
 	std::string	alias(buildAlias(toClass));
 	std::string	writtenTest(fromAlias + " " + alias + " " + stereotypes);
 	bool		alreadyPresent(writtenAssociations.insert(writtenTest).second);
 
-	if ((fromAlias == alias && arrowType == dependencyString) || !alreadyPresent)
+	if ((fromAlias == alias && arrowType == dependencyString) ||
+	  (arrowType == dependencyString && config.isSkipSTDObjects() &&
+	  buildQualifiedName(toClass).starts_with("std::")) ||
+	  !alreadyPresent)
 		return;
 
 	if (drawnClasses.insert(toClass).second)
@@ -1296,7 +1308,7 @@ void UMLExporter::getTemplateParameterBindingStrings
 				std::string							paramName
 				  (ownedActual ? buildQualifiedName(ownedActual) : "anonymous");
 
-				parameterStrings.emplace_back(ownedActual->getName());
+				parameterStrings.emplace_back(paramName);
 			}
 		}
 	}
@@ -1714,6 +1726,127 @@ bool UMLExporter::extractBlock(SequenceDiagram & diagram,
 	return explicitReturn;
 }
 
+static bool isVirtualPointerDispatchMessage(const std::shared_ptr<UML::Interactions::Message> & message)
+{
+	for (const std::shared_ptr<UML::CommonStructure::Comment> & comment : message->getOwnedComment())
+		if (comment->getBody().starts_with(VIRTUAL_POINTER_CALL_COMMENT_START))
+			return true;
+
+	return false;
+}
+
+static std::string buildTypeIdentity(const std::shared_ptr<const UML::CommonStructure::Type> & type)
+{
+	if (!type)
+		return "<null>";
+
+	if (const std::shared_ptr<const UML::CommonStructure::NamedElement> namedType =
+	  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(type))
+		return buildQualifiedName(namedType);
+
+	return type->getName();
+}
+
+static bool operationsMatch(const std::shared_ptr<const UML::Classification::Operation> & lhs,
+  const std::shared_ptr<const UML::Classification::Operation> & rhs)
+{
+	if (!lhs || !rhs || lhs->getName() != rhs->getName())
+		return false;
+
+	const auto & lhsParameters(lhs->getOwnedParameterRedefined());
+	const auto & rhsParameters(rhs->getOwnedParameterRedefined());
+
+	if (lhsParameters.size() != rhsParameters.size())
+		return false;
+
+	for (std::vector<std::shared_ptr<UML::Classification::Parameter>>::size_type p = 0; p < lhsParameters.size(); ++p)
+		if (buildTypeIdentity(lhsParameters[p]->getType()) != buildTypeIdentity(rhsParameters[p]->getType()))
+			return false;
+
+	return true;
+}
+
+static bool classDerivesFrom(const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate,
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> & baseClass,
+  std::set<const UML::StructuredClassifiers::Class *> & visited)
+{
+	if (!candidate || !baseClass || !visited.insert(candidate.get()).second)
+		return false;
+
+	for (const std::shared_ptr<const UML::Classification::Generalization> & generalization : candidate->getGeneralization())
+		if (const std::shared_ptr<const UML::StructuredClassifiers::Class> parentClass =
+		  std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(generalization->getGeneral()))
+			if (parentClass == baseClass || classDerivesFrom(parentClass, baseClass, visited))
+				return true;
+
+	return false;
+}
+
+static std::shared_ptr<const UML::Classification::Operation> resolveVirtualDispatchOperation(
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate,
+  const std::shared_ptr<const UML::Classification::Operation> & prototype,
+  std::set<const UML::StructuredClassifiers::Class *> & visited)
+{
+	if (!candidate || !prototype || !visited.insert(candidate.get()).second)
+		return std::shared_ptr<const UML::Classification::Operation>();
+
+	for (const std::shared_ptr<const UML::Classification::Operation> & candidateOp : candidate->getOwnedOperation())
+		if (operationsMatch(candidateOp, prototype))
+			return candidateOp;
+
+	for (const std::shared_ptr<const UML::Classification::Generalization> & generalization : candidate->getGeneralization())
+		if (const std::shared_ptr<const UML::StructuredClassifiers::Class> parentClass =
+		  std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(generalization->getGeneral()))
+			if (const std::shared_ptr<const UML::Classification::Operation> resolvedOp =
+			  resolveVirtualDispatchOperation(parentClass, prototype, visited))
+				return resolvedOp;
+
+	return std::shared_ptr<const UML::Classification::Operation>();
+}
+
+static std::vector<std::pair<std::shared_ptr<const UML::StructuredClassifiers::Class>,
+  std::shared_ptr<const UML::Classification::Operation>>> collectVirtualDispatchTargets(
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> & baseClass,
+  const std::shared_ptr<const UML::Classification::Operation> & prototype,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes)
+{
+	std::vector<std::pair<std::shared_ptr<const UML::StructuredClassifiers::Class>,
+	  std::shared_ptr<const UML::Classification::Operation>>>	targets;
+	std::set<const UML::Classification::Operation *>				uniqueOperations;
+
+	auto appendTarget =
+	  [& targets, & uniqueOperations, & prototype]
+	  (const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate)
+	  {
+		std::set<const UML::StructuredClassifiers::Class *>	visited;
+		std::shared_ptr<const UML::Classification::Operation>	resolvedOp
+		  (resolveVirtualDispatchOperation(candidate, prototype, visited));
+
+		if (!resolvedOp || !uniqueOperations.insert(resolvedOp.get()).second)
+			return;
+
+		std::shared_ptr<const UML::StructuredClassifiers::Class> receiverClass
+		  (std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(resolvedOp->getClassKW()));
+
+		targets.emplace_back(receiverClass ? receiverClass : candidate, resolvedOp);
+	  };
+
+	appendTarget(baseClass);
+
+	for (const std::shared_ptr<UML::StructuredClassifiers::Class> & candidate : classes)
+	{
+		if (candidate == baseClass)
+			continue;
+
+		std::set<const UML::StructuredClassifiers::Class *>	visited;
+
+		if (classDerivesFrom(candidate, baseClass, visited))
+			appendTarget(candidate);
+	}
+
+	return targets;
+}
+
 void UMLExporter::extractFunction(SequenceDiagram & diagram,
   std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event,
   std::shared_ptr<UML::Interactions::Message> message,
@@ -1763,6 +1896,126 @@ void UMLExporter::extractFunction(SequenceDiagram & diagram,
 
 		funcLocalFlags	= diagram.config.getLocalFlags(op);
 		classLocalFlags	= diagram.config.getLocalFlags(actualReceiver);
+	}
+
+	auto drawResolvedCall =
+	  [& diagram, & classes, & classAlias, & message, & localFlags, & createDestroyFlag, this]
+	  (const std::shared_ptr<const UML::StructuredClassifiers::Class> & resolvedReceiver,
+	  const std::string & resolvedReceiverName,
+	  const std::string & resolvedReceiverAlias,
+	  const std::shared_ptr<const UML::Classification::Operation> & resolvedOp,
+	  bool emitComments)
+	  {
+		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
+		const std::set<ConfigFlags> &	funcLocalFlags(diagram.config.getLocalFlags(resolvedOp));
+		const std::set<ConfigFlags> &	classLocalFlags(diagram.config.getLocalFlags(resolvedReceiver));
+
+		if (diagram.config.isNoDrawFunction(resolvedOp, funcLocalFlags) ||
+		  diagram.config.isNoDrawFunction(resolvedReceiver, classLocalFlags))
+			return;
+
+		diagram.outMessages << classAlias << " -> " << resolvedReceiverAlias <<
+		  createDestroyFlag << " : " <<
+		  buildOperationSignature(resolvedOp,
+		  allTypeNames,
+		  false,
+		  false,
+		  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
+		  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
+		  diagram.config.isOperationNames(diagram.initialClass, localFlags),
+		  diagram.config.isOperationQualifyParameters(diagram.initialClass, localFlags),
+		  false) << "\n";
+
+		if (emitComments)
+			addSequenceComments(message->getOwnedComment(),
+			  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
+			    diagram.config.isDrawCallLocationComments(diagram.initialClass, localFlags),
+			  "",
+			  diagram.outMessages);
+
+		bool	explicitReturn(false);
+
+		if (diagram.descent <= diagram.config.getMaxDescent() &&
+		  !diagram.config.isNoDescendFunction(resolvedOp, funcLocalFlags) &&
+		  !diagram.config.isNoDescendFunction(resolvedReceiver, localFlags))
+		{
+			std::string	fullName(buildQualifiedFunctionIdentifier(resolvedReceiverName, resolvedOp));
+
+			if (!ifStackContains(diagram.recursionStack, fullName))
+			{
+				++diagram.descent;
+				explicitReturn	= drawFunction(diagram, classes, resolvedReceiverName, resolvedReceiverAlias,
+				  classAlias, message->getSignature()->getName(), resolvedOp, false);
+				--diagram.descent;
+			}
+		}
+
+		if (!explicitReturn)
+			diagram.outMessages << classAlias << " <-- " << resolvedReceiverAlias << " : " <<
+			  message->getSignature()->getName() << "\n";
+
+		std::string	fixedReceiverAlias(resolvedReceiverAlias);
+
+		fixReceiverName(fixedReceiverAlias);
+
+		if (!isSequenceClassDrawn(fixedReceiverAlias, diagram.drawnClasses))
+		{
+			diagram.drawnClasses.insert(resolvedReceiver);
+
+			std::stringstream	nameStream;
+
+			nameStream << (UMLConfig().isSimpleSequenceObjects() ? resolvedReceiver->getName() : resolvedReceiverName);
+
+			if (UMLConfig().isSequenceObjectTemplates())
+			{
+				std::string	templateString(getTemplateBindingString(resolvedReceiver));
+
+				if (templateString.empty())
+					templateString	= getTemplateString(resolvedReceiver);
+
+				nameStream << templateString;
+			}
+
+			std::stringstream	typedefs;
+			std::string		separator;
+
+			if (!resolvedReceiver->getSubstitution().empty())
+				for (std::shared_ptr<UML::Classification::Substitution> substitution = resolvedReceiver->getSubstitution()[0];
+				  substitution;
+				  substitution = substitution->getContract()->getSubstitution().empty() ?
+				    std::shared_ptr<UML::Classification::Substitution>() :
+				    substitution->getContract()->getSubstitution()[0])
+				{
+					typedefs << separator << substitution->getContract()->getName();
+					separator	= "\n";
+				}
+
+			drawSequenceClass(diagram.outClasses, nameStream.str(), fixedReceiverAlias, typedefs.str());
+		}
+	  };
+
+	if (actualReceiver && isVirtualPointerDispatchMessage(message))
+	{
+		const auto dispatchTargets(collectVirtualDispatchTargets(actualReceiver, op, classes));
+		bool	firstTarget(true);
+		std::string	groupType("alt");
+
+		for (const auto & [resolvedReceiver, resolvedOp] : dispatchTargets)
+		{
+			diagram.outMessages << groupType << " virtual call in " << buildQualifiedName(resolvedReceiver) << "\n";
+			drawResolvedCall(resolvedReceiver,
+			  buildQualifiedName(resolvedReceiver),
+			  buildAlias(resolvedReceiver),
+			  resolvedOp,
+			  std::exchange(firstTarget, false));
+			groupType	= "else";
+		}
+
+		if (!dispatchTargets.empty())
+		{
+			diagram.outMessages << "end\n";
+			return;
+		}
 	}
 
 	if (!diagram.config.isNoDrawFunction(op, funcLocalFlags) &&
@@ -2068,7 +2321,7 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 		  (config.isNoAttributeBlock(c, localFlags) ? "" : attributes) <<
 		  (operations.empty() ? "" : (indent + "--\n")) <<
 		  (config.isNoOperationBlock(c, localFlags) ? "" : operations) <<
-		  indent << "; }\n" <<
+		  indent << "}\n" <<
 		  packageClose;
 
 		for (const std::shared_ptr<const UML::Classification::Generalization> generalization : c->getGeneralization())
@@ -2085,11 +2338,11 @@ void UMLExporter::generateGeneralizationDiagram(const UMLConfig & config,
 			//
 			bool	generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
 			if (isConcrete && generalIsConcrete)
-				addAssociation(c, generalClass, unusedDrawnClasses, outClasses, outGeneralizations,
+				addAssociation(config, c, generalClass, unusedDrawnClasses, outClasses, outGeneralizations,
 				  realizationString, unusedWrittenGeneralizations,
 				  makeAssociationStereotypeString(generalization, config.isGeneralizationVisibility(localFlags)));
 			else
-				addAssociation(c, generalClass,  unusedDrawnClasses, outClasses, outGeneralizations,
+				addAssociation(config, c, generalClass,  unusedDrawnClasses, outClasses, outGeneralizations,
 				  generalizationString, unusedWrittenGeneralizations,
 				  makeAssociationStereotypeString(generalization, config.isGeneralizationVisibility(localFlags)));
 		}

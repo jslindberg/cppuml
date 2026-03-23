@@ -39,9 +39,11 @@ echo First Test "===============================================================
 echo Second Test "===================================================================================================="
 ../build/cppuml --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
 	--class=TreeParserVisitor.txt=TreeParserVisitor \
+	--class=NamespaceList.txt=NamespaceList,TreeParserVisitor \
 	--sequence=ExportSequence.txt=UMLExporter::writeUML \
 	--draw-comments \
 	--include-location-comments \
+	--include-typedef-comments \
 	--enable-autonumber \
 	--classes=UMLConfig \
 	--skip-std-objects \

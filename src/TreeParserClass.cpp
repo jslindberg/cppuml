@@ -28,6 +28,7 @@
 
 #include <clang/AST/Decl.h>
 #include <clang/AST/DeclCXX.h>
+#include <clang/Lex/Lexer.h>
 
 #define DEBUG_TYPE "TreeParserClass"
 
@@ -218,7 +219,128 @@ void collectTemplateParameterLists(const clang::FunctionTemplateDecl * decl,
 		out.push_back(decl->getTemplateParameters());
 }
 
-void addTemplateParameters(std::shared_ptr<UML::StructuredClassifiers::Class> newClass, clang::ClassTemplateDecl * declaration)
+std::shared_ptr<PropertyImpl> buildTemplateParameterElement(const clang::NamedDecl * parameter,
+  std::shared_ptr<TemplateParameterImpl> umlTemplateParameter,
+  TreeParserVisitor * treeParser)
+{
+	std::shared_ptr<PropertyImpl>	parameteredElement(std::make_shared<PropertyImpl>());
+
+	if (const clang::TemplateTypeParmDecl * typeParameter = clang::dyn_cast<clang::TemplateTypeParmDecl>(parameter))
+	{
+		std::string	name(typeParameter->getNameAsString());
+		std::shared_ptr<UML::CommonStructure::Type>	defaultType;
+		std::string					defaultTypeName;
+
+		if (typeParameter->hasDefaultArgument())
+		{
+			const clang::TemplateArgumentLoc	defaultArgument(typeParameter->getDefaultArgument());
+
+			if (defaultArgument.getArgument().getKind() == clang::TemplateArgument::Type)
+			{
+				auto [parsedDefaultType, parsedDefaultTypeName, defaultCardinality] =
+				  buildType(defaultArgument.getArgument().getAsType(),
+				    std::shared_ptr<UML::CommonStructure::Type>(), treeParser);
+
+				defaultType	= parsedDefaultType;
+				defaultTypeName	= parsedDefaultTypeName;
+
+				if (defaultType)
+					umlTemplateParameter->setDefaultKW(defaultType);
+			}
+			else
+			{
+				std::string	defaultName("<default>");
+
+				if (treeParser && treeParser->getContext())
+				{
+					clang::CharSourceRange	range(clang::Lexer::getAsCharRange(defaultArgument.getSourceRange(),
+					  treeParser->getContext()->getSourceManager(), clang::LangOptions()));
+					std::string		text(clang::Lexer::getSourceText(range,
+					  treeParser->getContext()->getSourceManager(), clang::LangOptions()).str());
+
+					if (!text.empty())
+						defaultName	= text;
+				}
+
+				std::shared_ptr<DataTypeImpl>	defaultValue(std::make_shared<DataTypeImpl>());
+
+				defaultValue->setName(defaultName);
+				umlTemplateParameter->setDefaultKW(defaultValue);
+			}
+		}
+
+		if (name.empty() && !defaultTypeName.empty())
+			name	= defaultTypeName;
+
+		if (name.empty() && treeParser && treeParser->getContext())
+		{
+			clang::CharSourceRange	range(clang::Lexer::getAsCharRange(typeParameter->getSourceRange(),
+			  treeParser->getContext()->getSourceManager(), clang::LangOptions()));
+			std::string		text(clang::Lexer::getSourceText(range,
+			  treeParser->getContext()->getSourceManager(), clang::LangOptions()).str());
+
+			if (!text.empty())
+				name	= text;
+		}
+
+		if (name.empty())
+			name	= (typeParameter->wasDeclaredWithTypename() ? "typename" : "class");
+
+		if (typeParameter->isParameterPack() && !name.ends_with("..."))
+			name += "...";
+
+		parameteredElement->setName(name);
+		parameteredElement->setType(makeSimpleType("typename"));
+	}
+	else if (const clang::NonTypeTemplateParmDecl * nonTypeParameter =
+	  clang::dyn_cast<clang::NonTypeTemplateParmDecl>(parameter))
+	{
+		std::string	name(nonTypeParameter->getNameAsString());
+
+		if (name.empty())
+			name	= "value";
+
+		if (nonTypeParameter->isParameterPack())
+			name += "...";
+
+		parameteredElement->setName(name);
+
+		if (!nonTypeParameter->getType().isNull())
+		{
+			auto [parameterType, parameterTypeName, parameterCardinality] =
+			  buildType(nonTypeParameter->getType(), std::shared_ptr<UML::CommonStructure::Type>(), treeParser);
+
+			if (parameterType)
+				parameteredElement->setType(parameterType);
+		}
+	}
+	else if (const clang::TemplateTemplateParmDecl * templateParameter =
+	  clang::dyn_cast<clang::TemplateTemplateParmDecl>(parameter))
+	{
+		std::string	name(templateParameter->getNameAsString());
+
+		if (name.empty())
+			name	= "template";
+
+		if (templateParameter->isParameterPack())
+			name += "...";
+
+		parameteredElement->setName(name);
+		parameteredElement->setType(makeSimpleType("template"));
+	}
+	else
+	{
+		std::string	name(parameter->getNameAsString());
+
+		parameteredElement->setName(!name.empty() ? name : "_");
+	}
+
+	return parameteredElement;
+}
+
+void addTemplateParameters(std::shared_ptr<UML::CommonStructure::TemplateableElement> newClass,
+  clang::ClassTemplateDecl * declaration,
+  TreeParserVisitor * treeParser)
 {
 	if (!declaration || !(declaration = declaration->getCanonicalDecl()))
 		return;
@@ -239,13 +361,16 @@ void addTemplateParameters(std::shared_ptr<UML::StructuredClassifiers::Class> ne
 		for (const clang::NamedDecl * parameter : parameterList->asArray())
 		{
 			std::string				name(parameter->getNameAsString());
+			std::shared_ptr<UML::CommonStructure::NamedElement>
+			  namedElement(std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(newClass));
 
-			LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << newClass->getName();});
+			LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " <<
+			  (namedElement ? namedElement->getName() : "<templateable>");});
 
 			std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
-			std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
+			std::shared_ptr<PropertyImpl>
+			  parameteredElement(buildTemplateParameterElement(parameter, umlTemplateParameter, treeParser));
 
-			parameteredElement->setName(!name.empty() ? name : "<anonymous>");
 			umlTemplateParameter->setSignature(templateSignature);
 			umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
 			templateSignature->addOwnedParameter(umlTemplateParameter);

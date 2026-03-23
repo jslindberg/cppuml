@@ -133,20 +133,22 @@ protected:
 					  const std::string & topLevelNS)
 					  const;
 
-	virtual void			generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
-					  bool isConcrete,
-					  GenVisFlags genVisFlag,
-					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
-					  std::stringstream & outClasses,
-					  std::stringstream & outGeneralizations,
-					  std::set<std::string> & writtenGeneralizations) const;
+		virtual void			generateGeneralizations(const UMLConfig & config,
+						  const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+						  bool isConcrete,
+						  GenVisFlags genVisFlag,
+						  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
+						  std::stringstream & outClasses,
+						  std::stringstream & outGeneralizations,
+						  std::set<std::string> & writtenGeneralizations) const;
 
-	virtual void			generateBindingRealizations
-					  (std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
-					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
-					  std::stringstream & outClasses,
-					  std::stringstream & outGeneralizations,
-					  std::set<std::string> & writtenGeneralizations) const;
+		virtual void			generateBindingRealizations
+						  (const UMLConfig & config,
+						  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
+						  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
+						  std::stringstream & outClasses,
+						  std::stringstream & outGeneralizations,
+						  std::set<std::string> & writtenGeneralizations) const;
 
 	virtual std::string		makeAssociationStereotypeString
 					  (const std::shared_ptr<const UML::CommonStructure::Element> assoc,
@@ -155,11 +157,12 @@ protected:
 	virtual std::string		getStereotypeString(const std::shared_ptr<UML::Packages::Stereotype> st,
 					  GenVisFlags genVisFlag = GenVisFlags::ALL) const;
 
-	virtual void			addAssociation(std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
-					  std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
-					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
-					  std::stringstream & outClasses,
-					  std::stringstream & outAssociations,
+		virtual void			addAssociation(const UMLConfig & config,
+						  std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
+						  std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
+						  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
+						  std::stringstream & outClasses,
+						  std::stringstream & outAssociations,
 					  const std::string & associationString,
 					  std::set<std::string> & writtenAssociations,
 					  const std::string & stereotypes = "") const;

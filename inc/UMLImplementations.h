@@ -62,6 +62,7 @@ public:
 class TemplateParameterImpl : public virtual UML::CommonStructure::TemplateParameter
 {
 public:
+	using UML::CommonStructure::TemplateParameter::setDefaultKW;
 };
 class ClassifierImpl : public virtual UML::Classification::Classifier
 {
@@ -94,6 +95,7 @@ public:
 	using UML::Classification::Operation::clearLower;
 	using UML::Classification::Operation::setUpper;
 	using UML::Classification::Operation::clearUpper;
+	using UML::CommonStructure::NamedElement::addClientDependency;
 };
 class ParameterImpl : public virtual UML::Classification::Parameter
 {

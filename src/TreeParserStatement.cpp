@@ -26,6 +26,7 @@
 #include <InteractionConstraint.h>
 #include <InteractionOperand.h>
 #include <Lifeline.h>
+#include <Comment.h>
 #include <MessageOccurrenceSpecification.h>
 
 #include <llvm/Support/Debug.h>			// for debug logging
@@ -672,7 +673,21 @@ void buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owning
 		  ":  No function definition found for " << owningClass->getName() << "::" << function->getName();});
 }
 
-void appendFunctionCall(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
+static bool isVirtualPointerCall(const clang::CXXMemberCallExpr * memberCallExpr)
+{
+	if (!memberCallExpr || !memberCallExpr->getMethodDecl() || !memberCallExpr->getMethodDecl()->isVirtual())
+		return false;
+
+	if (const clang::MemberExpr * memberExpr = clang::dyn_cast<clang::MemberExpr>
+	  (memberCallExpr->getCallee()->IgnoreParenImpCasts()))
+		return memberExpr->isArrow();
+
+	const clang::Expr * objectArgument(memberCallExpr->getImplicitObjectArgument());
+
+	return objectArgument && objectArgument->IgnoreParenImpCasts()->getType()->isPointerType();
+}
+
+std::shared_ptr<MessageImpl> appendFunctionCall(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
   std::shared_ptr<OperationImpl> operation,
   std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
   const clang::FullSourceLoc & callLocation,
@@ -723,6 +738,8 @@ void appendFunctionCall(std::shared_ptr<UML::Interactions::Interaction> compound
 	message->setSignature(operation);
 
 	(void )appendLocationCommentOnce(message, callLocation, "");
+
+	return message;
 }
 
 void buildStatement(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -1253,6 +1270,36 @@ std::stringstream & buildExpression(std::shared_ptr<UML::StructuredClassifiers::
 	}
 }
 
+//
+// These dependencies are not used anywhere in the current diagrams, but capturing the information
+// could be useful for other purposes.
+//
+static void addDependencyToOperation(std::shared_ptr<OperationImpl> containerOp,
+  std::shared_ptr<UML::CommonStructure::Type> dependentType,
+  std::shared_ptr<UML::Packages::Stereotype> stereotype = nullptr)
+{
+	if (!containerOp)
+		return;
+
+	std::shared_ptr<DependencyImpl>	dependency(std::make_shared<DependencyImpl>());
+
+	//
+	// Exclude duplicate types.
+	//
+	for (const std::shared_ptr<UML::CommonStructure::Dependency> oldDep : containerOp->getClientDependency())
+		for (const std::shared_ptr<UML::CommonStructure::NamedElement> oldSupplier : oldDep->getSupplier())
+			if (oldSupplier->getName() == dependentType->getName())
+				return;
+
+	dependency->addClient(containerOp);
+	dependency->addSupplier(dependentType);
+
+	if (stereotype)
+		dependency->addStereotype(stereotype);
+
+	containerOp->addClientDependency(dependency);
+}
+
 void buildDeclStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
   std::shared_ptr<OperationImpl> function,
   std::shared_ptr<UML::Interactions::Interaction> fragment,
@@ -1263,7 +1310,18 @@ void buildDeclStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 	{
 		const clang::VarDecl *	varDecl(clang::dyn_cast<clang::VarDecl>(decl));
 
-		if (varDecl && varDecl->isThisDeclarationADefinition() && varDecl->hasInit())
+		if (!varDecl || !varDecl->isThisDeclarationADefinition())
+			continue;
+
+		if (!varDecl->getType().isNull())
+		{
+			auto	varType(std::get<0>(buildType(varDecl->getType(), owningClass, treeParser)));
+
+			addDependencyToClass(owningClass, varType);
+			addDependencyToOperation(function, varType);
+		}
+
+		if (varDecl->hasInit())
 			buildExpression(owningClass, function, fragment, varDecl->getInit(), treeParser);
 	}
 }
@@ -3172,8 +3230,17 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 		dummyClass->addOwnedOperation(op);
 	}
 
-	appendFunctionCall(fragment, op, otherLifeline, treeParser->getContext()->getFullLoc(callExpr->getBeginLoc()),
-	  UML::Interactions::SYNCHCALL);
+	std::shared_ptr<MessageImpl>	message(appendFunctionCall(fragment, op, otherLifeline,
+	  treeParser->getContext()->getFullLoc(callExpr->getBeginLoc()), UML::Interactions::SYNCHCALL));
+
+	if (isVirtualPointerCall(clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr)))
+	{
+		std::shared_ptr<UML::CommonStructure::Comment>	virtualDispatchComment(std::make_shared<UML::CommonStructure::Comment>());
+
+		virtualDispatchComment->setBody(VIRTUAL_POINTER_CALL_COMMENT_START);
+		message->addOwnedComment(virtualDispatchComment);
+		virtualDispatchComment->addAnnotatedElement(message);
+	}
 }
  
 std::stringstream & buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,

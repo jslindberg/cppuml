@@ -144,6 +144,7 @@ namespace clang
 
 class OperationImpl;
 class InteractionImpl;
+class MessageImpl;
 class TreeParserVisitor;
 
 //
@@ -163,7 +164,7 @@ void					buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> ow
 // Insert a call to operation into the existing sequence of statements in compoundStmt.  This does
 // all of the linkage manipulation to make sure that the block's statements remain in order.
 //
-void					appendFunctionCall(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
+std::shared_ptr<MessageImpl>		appendFunctionCall(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
 							  std::shared_ptr<OperationImpl> operation,
 							  std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
 							  const clang::FullSourceLoc & callLocation,

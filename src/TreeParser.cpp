@@ -308,7 +308,7 @@ std::shared_ptr<DummyEndpointTuple> TreeParserVisitor::findDummyClass(const clan
 
 	if (dummyClass)
 	{
-		addTemplateParameters(endpoint, dummyClass->getDescribedClassTemplate());
+			addTemplateParameters(endpoint, dummyClass->getDescribedClassTemplate(), this);
 		addTemplateArguments(endpoint, getClassTemplateArguments(dummyClass), this);
 	}
 
@@ -669,7 +669,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 
 	UMLConfig().recordLocation(newClass, beginLocation, endLocation);
 	addGeneralizations(newClass, declaration, this);
-	addTemplateParameters(newClass, declaration->getDescribedClassTemplate());
+	addTemplateParameters(newClass, declaration->getDescribedClassTemplate(), this);
 	addPendingFriends(classTuple);
 	addFriends(newClass, declaration, this);
 	addAttributes(newClass, declaration, this);

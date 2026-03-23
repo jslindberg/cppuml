@@ -78,6 +78,7 @@ extern std::string buildPackageClose(const std::shared_ptr<const UML::CommonStru
 
 extern const std::string	COMMENT_START;
 extern const std::string	TYPEDEF_COMMENT_START;
+extern const std::string	VIRTUAL_POINTER_CALL_COMMENT_START;
 
 	//
 	// True if all operations on the class other than constructors and destructors have the IsAbstract property set.

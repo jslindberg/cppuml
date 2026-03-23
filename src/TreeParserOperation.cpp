@@ -91,7 +91,9 @@ const clang::TemplateArgumentList * getClassTemplateArguments(const clang::CXXRe
 //
 // Get the class template parameters for the method by querying its base class.
 //
-static void addTemplateParameters(std::shared_ptr<OperationImpl> op, clang::FunctionTemplateDecl * declaration)
+static void addTemplateParameters(std::shared_ptr<OperationImpl> op,
+  clang::FunctionTemplateDecl * declaration,
+  TreeParserVisitor * treeParser)
 {
 	if (!declaration || !(declaration = declaration->getCanonicalDecl()))
 		return;
@@ -116,9 +118,9 @@ static void addTemplateParameters(std::shared_ptr<OperationImpl> op, clang::Func
 			LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << op->getName();});
 
 			std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
-			std::shared_ptr<PropertyImpl>		parameteredElement(std::make_shared<PropertyImpl>());
+			std::shared_ptr<PropertyImpl>
+			  parameteredElement(buildTemplateParameterElement(parameter, umlTemplateParameter, treeParser));
 
-			parameteredElement->setName(!name.empty() ? name : "<anonymous>");
 			umlTemplateParameter->setSignature(templateSignature);
 			umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
 			templateSignature->addOwnedParameter(umlTemplateParameter);
@@ -145,7 +147,7 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 		op->setType(makeSimpleType("void"));
 	}
 
-	addTemplateParameters(op, functionDecl->getPrimaryTemplate());
+	addTemplateParameters(op, functionDecl->getPrimaryTemplate(), treeParser);
 	addTemplateArguments(op, functionDecl->getTemplateSpecializationArgs(), treeParser);
 	if (functionDecl->getTemplateSpecializationInfo())
 		addTemplateArguments(op, functionDecl->getTemplateSpecializationInfo()->TemplateArguments, treeParser);
