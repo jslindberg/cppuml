@@ -7,6 +7,7 @@
 #ifndef TREEPARSEROPERATION_H
 #define TREEPARSEROPERATION_H
 
+#include <OperationIdentity.h>
 #include <TreeParserTypes.h>
 
 #include <InteractionsEnumerations.h>
@@ -20,6 +21,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace UML
 {

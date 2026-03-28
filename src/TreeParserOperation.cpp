@@ -155,6 +155,47 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 	op->setOwner(parentClass);
 	op->setClassKW(parentClass);
 	parentClass->addOwnedOperation(op);
+	op->setIsVariadic(functionDecl->isVariadic());
+
+	if (const clang::CXXMethodDecl * methodDecl = clang::dyn_cast<clang::CXXMethodDecl>(functionDecl))
+	{
+		op->setIsConstMethod(methodDecl->isConst());
+		op->setIsVolatileMethod(methodDecl->isVolatile());
+
+		if (methodDecl->isConst())
+			op->addStereotype(std::make_shared<StereotypeConst>());
+		if (methodDecl->isVolatile())
+			op->addStereotype(std::make_shared<StereotypeVolatile>());
+
+		switch(methodDecl->getRefQualifier())
+		{
+		case clang::RQ_LValue:
+			op->setRefQualifier(OperationRefQualifier::LValue);
+			op->addStereotype(std::make_shared<StereotypeLValueRefQualified>());
+			break;
+		case clang::RQ_RValue:
+			op->setRefQualifier(OperationRefQualifier::RValue);
+			op->addStereotype(std::make_shared<StereotypeRValueRefQualified>());
+			break;
+		case clang::RQ_None:
+			op->setRefQualifier(OperationRefQualifier::None);
+			break;
+		}
+	}
+
+	if (functionDecl->isVariadic())
+		op->addStereotype(std::make_shared<StereotypeVariadic>());
+
+	if (resultType)
+	{
+		std::shared_ptr<ParameterImpl>	returnParameter(std::make_shared<ParameterImpl>());
+
+		returnParameter->setDirection(UML::Classification::RETURN);
+		returnParameter->setName("_return");
+		returnParameter->setType(resultType);
+		returnParameter->setOperation(op);
+		op->addOwnedParameterRedefined(returnParameter);
+	}
 
 	bool isFirstArg(true);
 

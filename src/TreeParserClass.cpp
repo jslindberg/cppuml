@@ -556,6 +556,18 @@ void addOperations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 		auto [resultType, resultTypeName, resultCardinality]	= buildType(methodDecl->getReturnType(), newClass, treeParser);
 
 		std::shared_ptr<OperationImpl>	op(buildOperation(functionName, resultType, newClass, methodDecl, treeParser));
+		std::string			signatureKey(buildOperationSignatureKey(*op));
+		std::shared_ptr<OperationImpl>	existingOperation(treeParser->findOperationBySignature(newClass, signatureKey));
+
+		if (existingOperation && existingOperation.get() != op.get())
+		{
+			clang::FullSourceLoc	fullLocation(treeParser->getContext()->getFullLoc(methodDecl->getBeginLoc()));
+
+			treeParser->reportWarning(fullLocation, __FUNCTION__, ":  ",
+			  "Duplicate operation signature in ", newClass->getName(), "::", signatureKey);
+		}
+
+		treeParser->indexOperationDecl(methodDecl, op);
 
 		op->setVisibility(getVisibilityFromAccessSpecifier(methodDecl->getAccess()));
 		op->setLower(resultCardinality == "*" ? 0 : 1);

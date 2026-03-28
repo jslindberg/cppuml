@@ -8,6 +8,7 @@
 #include "UMLExporter.h"
 #include "UtilityFunctions.h"
 #include "CPPStereotypes.h"
+#include "OperationIdentity.h"
 
 #include <Namespace.h>
 #include <Class.h>
@@ -653,6 +654,16 @@ std::string UMLExporter::getStereotypeString(const std::shared_ptr<UML::Packages
 		return "implicit";
 	else if (dynamic_cast<StereotypeMutable *>(st.get()))
 		return "mutable";
+	else if (dynamic_cast<StereotypeConst *>(st.get()))
+		return "const";
+	else if (dynamic_cast<StereotypeVolatile *>(st.get()))
+		return "volatile";
+	else if (dynamic_cast<StereotypeLValueRefQualified *>(st.get()))
+		return "&";
+	else if (dynamic_cast<StereotypeRValueRefQualified *>(st.get()))
+		return "&&";
+	else if (dynamic_cast<StereotypeVariadic *>(st.get()))
+		return "variadic";
 	else if (StereotypeVisibility * visibility = dynamic_cast<StereotypeVisibility *>(st.get()))
 	{
 		switch(visibility->getVisibility())
@@ -789,8 +800,32 @@ void UMLExporter::addStereotypeComments(const std::shared_ptr<const UML::Structu
 	for (const std::shared_ptr<const UML::Classification::Operation> o : c->getOwnedOperation())
 		if (!o->getStereotype().empty())
 		{
-			outComments << "note left of " << commentOwner << "::" << o->getName() << "\n" <<
-			  "<< implicit >> " << "\nendnote\n";
+			std::string	separator;
+			bool		wroteStereotype(false);
+			std::stringstream	stereotypeNote;
+
+			for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : o->getStereotype())
+			{
+				if (dynamic_cast<StereotypeConst *>(stereotype.get()) ||
+				  dynamic_cast<StereotypeVolatile *>(stereotype.get()) ||
+				  dynamic_cast<StereotypeLValueRefQualified *>(stereotype.get()) ||
+				  dynamic_cast<StereotypeRValueRefQualified *>(stereotype.get()) ||
+				  dynamic_cast<StereotypeVariadic *>(stereotype.get()))
+					continue;
+
+				std::string	stereotypeString(getStereotypeString(stereotype));
+
+				if (!stereotypeString.empty())
+				{
+					stereotypeNote << separator << "<<" << stereotypeString << ">>";
+					separator	= " ";
+					wroteStereotype	= true;
+				}
+			}
+
+			if (wroteStereotype)
+				outComments << "note left of " << commentOwner << "::" << o->getName() << "\n" <<
+				  stereotypeNote.str() << "\nendnote\n";
 		}
 }
 
@@ -952,6 +987,7 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
   bool includeDefaults) const
 {
 	std::stringstream	signature;
+	std::stringstream	qualifierStereotypes;
 
 	if (includeClass)
 	{
@@ -1046,6 +1082,25 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
 		else
 			signature << " : void";	// This shouldn't happen.
 	}
+
+	std::string		qualifierSeparator(" ");
+
+	for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : op->getStereotype())
+		if (dynamic_cast<StereotypeConst *>(stereotype.get()) ||
+		  dynamic_cast<StereotypeVolatile *>(stereotype.get()) ||
+		  dynamic_cast<StereotypeLValueRefQualified *>(stereotype.get()) ||
+		  dynamic_cast<StereotypeRValueRefQualified *>(stereotype.get()) ||
+		  dynamic_cast<StereotypeVariadic *>(stereotype.get()))
+		{
+			std::string	stereotypeString(getStereotypeString(stereotype));
+
+			if (!stereotypeString.empty())
+			{
+				qualifierStereotypes << qualifierSeparator << "<<" << stereotypeString << ">>";
+			}
+		}
+
+	signature << qualifierStereotypes.str();
 
 	return signature.str();
 }
@@ -1735,35 +1790,10 @@ static bool isVirtualPointerDispatchMessage(const std::shared_ptr<UML::Interacti
 	return false;
 }
 
-static std::string buildTypeIdentity(const std::shared_ptr<const UML::CommonStructure::Type> & type)
-{
-	if (!type)
-		return "<null>";
-
-	if (const std::shared_ptr<const UML::CommonStructure::NamedElement> namedType =
-	  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(type))
-		return buildQualifiedName(namedType);
-
-	return type->getName();
-}
-
 static bool operationsMatch(const std::shared_ptr<const UML::Classification::Operation> & lhs,
   const std::shared_ptr<const UML::Classification::Operation> & rhs)
 {
-	if (!lhs || !rhs || lhs->getName() != rhs->getName())
-		return false;
-
-	const auto & lhsParameters(lhs->getOwnedParameterRedefined());
-	const auto & rhsParameters(rhs->getOwnedParameterRedefined());
-
-	if (lhsParameters.size() != rhsParameters.size())
-		return false;
-
-	for (std::vector<std::shared_ptr<UML::Classification::Parameter>>::size_type p = 0; p < lhsParameters.size(); ++p)
-		if (buildTypeIdentity(lhsParameters[p]->getType()) != buildTypeIdentity(rhsParameters[p]->getType()))
-			return false;
-
-	return true;
+	return lhs && rhs && buildOperationSignatureKey(*lhs) == buildOperationSignatureKey(*rhs);
 }
 
 static bool classDerivesFrom(const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate,

@@ -11,6 +11,11 @@ class StereotypeUnion : public UML::Packages::Stereotype {};
 class StereotypeImplicit : public UML::Packages::Stereotype {};
 class StereotypeFriend : public UML::Packages::Stereotype {};
 class StereotypeMutable : public UML::Packages::Stereotype {};
+class StereotypeConst : public UML::Packages::Stereotype {};
+class StereotypeVolatile : public UML::Packages::Stereotype {};
+class StereotypeLValueRefQualified : public UML::Packages::Stereotype {};
+class StereotypeRValueRefQualified : public UML::Packages::Stereotype {};
+class StereotypeVariadic : public UML::Packages::Stereotype {};
 
 // Used for Generalizations and other concepts that are not NamedElements.
 class StereotypeVisibility : public UML::Packages::Stereotype

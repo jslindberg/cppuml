@@ -86,8 +86,21 @@ class DependencyImpl : public virtual UML::CommonStructure::Dependency
 {
 public:
 };
+
+enum class OperationRefQualifier
+{
+	None,
+	LValue,
+	RValue
+};
+
 class OperationImpl : public virtual UML::Classification::Operation
 {
+private:
+	bool			m_isConstMethod = false;
+	bool			m_isVolatileMethod = false;
+	bool			m_isVariadic = false;
+	OperationRefQualifier	m_refQualifier = OperationRefQualifier::None;
 public:
 	using UML::CommonStructure::Element::setOwner;
 	using UML::Classification::Operation::setType;
@@ -96,6 +109,15 @@ public:
 	using UML::Classification::Operation::setUpper;
 	using UML::Classification::Operation::clearUpper;
 	using UML::CommonStructure::NamedElement::addClientDependency;
+
+	void				setIsConstMethod(bool isConstMethod)		{ m_isConstMethod = isConstMethod; }
+	bool				isConstMethod(void) const			{ return m_isConstMethod; }
+	void				setIsVolatileMethod(bool isVolatileMethod)	{ m_isVolatileMethod = isVolatileMethod; }
+	bool				isVolatileMethod(void) const			{ return m_isVolatileMethod; }
+	void				setIsVariadic(bool isVariadic)			{ m_isVariadic = isVariadic; }
+	bool				isVariadic(void) const				{ return m_isVariadic; }
+	void				setRefQualifier(OperationRefQualifier refQualifier)	{ m_refQualifier = refQualifier; }
+	OperationRefQualifier		getRefQualifier(void) const			{ return m_refQualifier; }
 };
 class ParameterImpl : public virtual UML::Classification::Parameter
 {

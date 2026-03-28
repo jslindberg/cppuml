@@ -11,35 +11,35 @@ class UMLConfig {
 	{method} +addDiagram
 	{method} +addDiagram
 	{method} +extractLocalFlags
-	{method} +getLocalFlags
-	{method} +hasDiagram
+	{method} +getLocalFlags <<const>>
+	{method} +hasDiagram <<const>>
 	{method} +addTargetClass
-	{method} +beginTargetClasses
-	{method} +endTargetClasses
+	{method} +beginTargetClasses <<const>>
+	{method} +endTargetClasses <<const>>
 	{method} +addTargetFunction
-	{method} +beginTargetFunctions
-	{method} +endTargetFunctions
+	{method} +beginTargetFunctions <<const>>
+	{method} +endTargetFunctions <<const>>
 	{method} +addExcludeClass
-	{method} +beginExcludeClasses
-	{method} +endExcludeClasses
+	{method} +beginExcludeClasses <<const>>
+	{method} +endExcludeClasses <<const>>
 	{method} +addClassDiagram
-	{method} +getClassDiagrams
+	{method} +getClassDiagrams <<const>>
 	{method} +addSequenceDiagram
-	{method} +getSequenceDiagrams
+	{method} +getSequenceDiagrams <<const>>
 	{method} +addAncestorDiagram
-	{method} +getAncestorDiagrams
+	{method} +getAncestorDiagrams <<const>>
 	{method} +addDescendantDiagram
-	{method} +getDescendantDiagrams
+	{method} +getDescendantDiagrams <<const>>
 	{method} +addParentChildDiagram
-	{method} +getParentChildDiagrams
+	{method} +getParentChildDiagrams <<const>>
 	{method} +addNoOperationBlock
 	{method} +addNoAttributeBlock
 	{method} +setOutputFilename
-	{method} +getOutputFilename
+	{method} +getOutputFilename <<const>>
 	{method} +setCommentFlag
-	{method} +getCommentFlag
+	{method} +getCommentFlag <<const>>
 	{method} +setElisionFlag
-	{method} +getElisionFlag
+	{method} +getElisionFlag <<const>>
 	{method} +setWriteComplexTypes
 	{method} +clearWriteComplexTypes
 	{method} +setDrawPackages
@@ -73,11 +73,11 @@ class UMLConfig {
 	{method} +setSequenceObjectTemplates
 	{method} +clearSequenceObjectTemplates
 	{method} +setUtilityPseudoclass
-	{method} +getUtilityPseudoclass
+	{method} +getUtilityPseudoclass <<const>>
 	{method} +setOperatorPseudoclass
-	{method} +getOperatorPseudoclass
+	{method} +getOperatorPseudoclass <<const>>
 	{method} +setScale
-	{method} +getScale
+	{method} +getScale <<const>>
 	{method} +setEnableAutonumber
 	{method} +clearEnableAutonumber
 	{method} +setHideDependencies
@@ -93,58 +93,58 @@ class UMLConfig {
 	{method} +setSkipSTDObjects
 	{method} +clearSkipSTDObjects
 	{method} +recordLocation
-	{method} +getLocation
+	{method} +getLocation <<const>>
 	{method} +setDrawSTD
-	{method} +getDrawSTD
+	{method} +getDrawSTD <<const>>
 	{method} +setDrawGNUCXX
-	{method} +getDrawGNUCXX
+	{method} +getDrawGNUCXX <<const>>
 	{method} +addNoDrawFunction
-	{method} +beginNoDrawFunctions
-	{method} +endNoDrawFunctions
+	{method} +beginNoDrawFunctions <<const>>
+	{method} +endNoDrawFunctions <<const>>
 	{method} +addNoDescendFunction
-	{method} +beginNoDescendFunctions
-	{method} +endNoDescendFunctions
+	{method} +beginNoDescendFunctions <<const>>
+	{method} +endNoDescendFunctions <<const>>
 	{method} +addIgnoredMacro
-	{method} +beginIgnoredMacros
-	{method} +endIgnoredMacros
+	{method} +beginIgnoredMacros <<const>>
+	{method} +endIgnoredMacros <<const>>
 	{method} +setMaxDescent
-	{method} +getMaxDescent
+	{method} +getMaxDescent <<const>>
 	{method} +setPublicOnly
 	{method} +clearPublicOnly
-	{method} +isDrawNamedElement
-	{method} +isWriteComplexTypes
-	{method} +isDrawPackages
-	{method} +isDrawComments
-	{method} +isDrawLocationComments
-	{method} +isDrawCallLocationComments
-	{method} +isDrawBlockLocationComments
-	{method} +isDrawTypedefComments
-	{method} +isDrawFunction
-	{method} +isCanonicalLocations
-	{method} +isFileOnlyLocations
-	{method} +isGeneralizationVisibility
-	{method} +isFullDefinitionLocation
-	{method} +isOmitLocationLine
-	{method} +isQualifyExprCallees
-	{method} +isSimpleSequenceObjects
-	{method} +isSequenceObjectTemplates
-	{method} +isEnableAutonumber
-	{method} +isHideDependencies
-	{method} +isOperationTemplates
-	{method} +isOperationParameters
-	{method} +isOperationNames
-	{method} +isOperationQualifyParameters
-	{method} +isSkipSTDObjects
-	{method} +isNoDrawFunction
-	{method} +isNoDrawFunction
-	{method} +isNoDescendFunction
-	{method} +isPublicOnly
-	{method} +isNoOperationBlock
-	{method} +isNoAttributeBlock
+	{method} +isDrawNamedElement <<const>>
+	{method} +isWriteComplexTypes <<const>>
+	{method} +isDrawPackages <<const>>
+	{method} +isDrawComments <<const>>
+	{method} +isDrawLocationComments <<const>>
+	{method} +isDrawCallLocationComments <<const>>
+	{method} +isDrawBlockLocationComments <<const>>
+	{method} +isDrawTypedefComments <<const>>
+	{method} +isDrawFunction <<const>>
+	{method} +isCanonicalLocations <<const>>
+	{method} +isFileOnlyLocations <<const>>
+	{method} +isGeneralizationVisibility <<const>>
+	{method} +isFullDefinitionLocation <<const>>
+	{method} +isOmitLocationLine <<const>>
+	{method} +isQualifyExprCallees <<const>>
+	{method} +isSimpleSequenceObjects <<const>>
+	{method} +isSequenceObjectTemplates <<const>>
+	{method} +isEnableAutonumber <<const>>
+	{method} +isHideDependencies <<const>>
+	{method} +isOperationTemplates <<const>>
+	{method} +isOperationParameters <<const>>
+	{method} +isOperationNames <<const>>
+	{method} +isOperationQualifyParameters <<const>>
+	{method} +isSkipSTDObjects <<const>>
+	{method} +isNoDrawFunction <<const>>
+	{method} +isNoDrawFunction <<const>>
+	{method} +isNoDescendFunction <<const>>
+	{method} +isPublicOnly <<const>>
+	{method} +isNoOperationBlock <<const>>
+	{method} +isNoAttributeBlock <<const>>
 }
 interface UMLConfig_DiagramDescription as "UMLConfig::DiagramDescription"
 interface UMLConfig_DiagramDescription
-class clang_FullSourceLoc as "clang::FullSourceLoc"
+class clang_FullSourceLoc as "FullSourceLoc"
 class clang_FullSourceLoc
 class TreeParserVisitor as "TreeParserVisitor"
 class TreeParserVisitor {
@@ -153,34 +153,40 @@ class TreeParserVisitor {
 	{field} -anonymousClassCount : unsigned_int = 0
 	{field} -m_dummyEndpoints : std::vector<_Tp : std::shared_ptr<_Tp : DummyEndpointTuple>>
 	{field} -m_pendingFriends : std::multimap<_Key : std::string, _Tp : std::pair<_T1 : std::shared_ptr<_Tp : ClassImpl>, _T2 : std::shared_ptr<_Tp : UML::Packages::Stereotype>>>
-	{field} -m_context : clang::ASTContext
-	{field} -m_preprocessor : clang::Preprocessor
-	{field} -m_diagnosticsEngine : clang::DiagnosticsEngine
+	{field} -m_context : ASTContext
+	{field} -m_preprocessor : Preprocessor
+	{field} -m_diagnosticsEngine : DiagnosticsEngine
 	{field} -m_warningDiagnostic : unsigned_int
 	{field} -m_errorDiagnostic : unsigned_int
 	{field} -m_commentedFiles : std::set<_Key : clang::FileID>
 	{field} -m_comments : std::map<_Key : std::tuple<typename... : std::string, unsigned_int, unsigned_int, unsigned_int, unsigned_int>, _Tp : std::string>
 	{field} -m_cachedIgnoredMacros : std::set<_Key : std::string>
 	{field} -m_unresolvedGeneralizations : std::vector<_Tp : std::tuple<typename... : std::string, std::shared_ptr<_Tp : GeneralizationImpl>>>
+	{field} -m_operationsByCanonicalDecl : std::unordered_map<_Key : FunctionDecl, _Tp : std::shared_ptr<_Tp : OperationImpl>>
+	{field} -m_operationsBySignature : std::unordered_map<_Key : ClassImpl, _Tp : std::unordered_map<_Key : std::string, _Tp : std::shared_ptr<_Tp : OperationImpl>>>
 --
 	{method} +TreeParserVisitor
 	{method} +setContext
-	{method} +getContext
+	{method} +getContext <<const>>
 	{method} +setPreprocessor
 	{method} +setDiagnosticsEngine
 	{method} +VisitNamespaceDecl
 	{method} +VisitCXXRecordDecl
 	{method} +VisitFunctionDecl
 	{method} +extractConfigurationFromComments
-	{method} +listNamespaces
+	{method} +listNamespaces <<const>>
 	{method} +resolveGeneralizations
-	{method} +getNamespaces
-	{method} +getClasses
+	{method} +getNamespaces <<const>>
+	{method} +getClasses <<const>>
 	{method} +findContainingNamespace
 	{method} +findContainingClass
 	{method} +saveGeneralizationForLater
 	{method} +insertPendingFriend
 	{method} +findClass
+	{method} +findOperationByDecl <<const>>
+	{method} +findOperationBySignature <<const>>
+	{method} +findOperationBySignature
+	{method} +indexOperationDecl
 	{method} +findDummyClass
 	{method} +isMacroCached
 	{method} +cacheMacro
@@ -201,13 +207,17 @@ class UML_Packages_Stereotype as "UML::Packages::Stereotype"
 class UML_Packages_Stereotype
 interface GeneralizationImpl as "GeneralizationImpl"
 interface GeneralizationImpl
-class clang_ASTContext as "clang::ASTContext"
+class OperationImpl as "OperationImpl"
+class OperationImpl
+class clang_ASTContext as "ASTContext"
 class clang_ASTContext
-class clang_DiagnosticsEngine as "clang::DiagnosticsEngine"
+class clang_FunctionDecl as "FunctionDecl"
+class clang_FunctionDecl
+class clang_DiagnosticsEngine as "DiagnosticsEngine"
 class clang_DiagnosticsEngine
 class clang_FileID as "clang::FileID"
 class clang_FileID
-class clang_Preprocessor as "clang::Preprocessor"
+class clang_Preprocessor as "Preprocessor"
 class clang_Preprocessor
 interface NamespaceList as "NamespaceList"
 interface NamespaceList
@@ -215,16 +225,14 @@ interface ClassList as "ClassList"
 interface ClassList
 interface DummyEndpointTuple as "DummyEndpointTuple"
 interface DummyEndpointTuple
-class clang_NamespaceDecl as "clang::NamespaceDecl"
+class clang_NamespaceDecl as "NamespaceDecl"
 class clang_NamespaceDecl
-class clang_CXXRecordDecl as "clang::CXXRecordDecl"
+class clang_CXXRecordDecl as "CXXRecordDecl"
 class clang_CXXRecordDecl
-class clang_FunctionDecl as "clang::FunctionDecl"
-class clang_FunctionDecl
-class clang_Decl as "clang::Decl"
+class clang_Decl as "Decl"
 class clang_Decl
 interface __gnu_cxx___normal_iterator_std_shared_ptr_std_vector as "__gnu_cxx::__normal_iterator"
-interface __gnu_cxx___normal_iterator_std_shared_ptr_std_vector<std::shared_ptr<_Tp>, std::vector<_Tp, _Alloc>>
+interface __gnu_cxx___normal_iterator_std_shared_ptr_std_vector<shared_ptr<_Tp>, std::vector<_Tp, _Alloc>>
 class clang_RawComment as "clang::RawComment"
 class clang_RawComment
 class TreeParserConsumer as "TreeParserConsumer"
@@ -254,16 +262,16 @@ class TreeParserAction {
 }
 class clang_ASTFrontendAction as "clang::ASTFrontendAction"
 class clang_ASTFrontendAction
-abstract clang_FrontendAction as "clang::FrontendAction"
+abstract clang_FrontendAction as "FrontendAction"
 abstract clang_FrontendAction
-class clang_CompilerInstance as "clang::CompilerInstance"
+class clang_CompilerInstance as "CompilerInstance"
 class clang_CompilerInstance
-class llvm_StringRef as "llvm::StringRef"
+class llvm_StringRef as "StringRef"
 class llvm_StringRef
 class UMLExporter as "UMLExporter"
 class UMLExporter {
 --
-	{method} +writeUML
+	{method} +writeUML <<const>>
 	{method} +operator=
 	{method} +operator=
 	{method} +~UMLExporter
@@ -285,7 +293,9 @@ clang_ASTFrontendAction -up-|> clang_FrontendAction
 TreeParserVisitor --> ClassImpl
 TreeParserVisitor --> UML_Packages_Stereotype
 TreeParserVisitor --> GeneralizationImpl
+TreeParserVisitor --> OperationImpl
 TreeParserVisitor --> clang_ASTContext
+TreeParserVisitor --> clang_FunctionDecl
 TreeParserVisitor --> clang_DiagnosticsEngine
 TreeParserVisitor --> clang_FileID
 TreeParserVisitor --> clang_Preprocessor
@@ -298,7 +308,6 @@ TreeParserConsumer --> TreeParserVisitor
 UMLConfig ..> clang_FullSourceLoc
 TreeParserVisitor ..> clang_NamespaceDecl
 TreeParserVisitor ..> clang_CXXRecordDecl
-TreeParserVisitor ..> clang_FunctionDecl
 TreeParserVisitor ..> clang_Decl
 TreeParserVisitor ..> clang_FullSourceLoc
 TreeParserVisitor ..> __gnu_cxx___normal_iterator_std_shared_ptr_std_vector
@@ -325,20 +334,21 @@ note left of UMLConfig
 end note
 note left of TreeParserVisitor
 -- Source Locations --
-  ../inc/TreeParser.h:78:1 [Full]
+  ../inc/TreeParser.h:79:1 [Full]
+  ../inc/OperationIdentity.h:25:1
+  ../inc/TreeParserType.h:45:1
   ../inc/TreeParserClass.h:60:1
   ../inc/TreeParserComments.h:38:1
-  ../inc/TreeParserOperation.h:56:1
+  ../inc/TreeParserOperation.h:58:1
   ../inc/TreeParserStatement.h:148:1
-  ../inc/TreeParserType.h:45:1
 end note
 note left of TreeParserConsumer
 -- Source Locations --
-  ../inc/TreeParser.h:268:1 [Full]
+  ../inc/TreeParser.h:290:1 [Full]
 end note
 note left of TreeParserAction
 -- Source Locations --
-  ../inc/TreeParser.h:303:1 [Full]
+  ../inc/TreeParser.h:325:1 [Full]
 end note
 note left of UMLExporter
 -- Source Locations --

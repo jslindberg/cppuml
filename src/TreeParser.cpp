@@ -713,6 +713,55 @@ std::shared_ptr<ClassTuple> TreeParserVisitor::findClass(const std::string & ful
 	return m_classList.back();
 }
 
+std::shared_ptr<OperationImpl> TreeParserVisitor::findOperationByDecl(const clang::FunctionDecl * functionDecl) const
+{
+	if (!functionDecl)
+		return std::shared_ptr<OperationImpl>();
+
+	const clang::FunctionDecl * canonicalDecl(functionDecl->getCanonicalDecl());
+	auto			found(m_operationsByCanonicalDecl.find(canonicalDecl));
+
+	return found == m_operationsByCanonicalDecl.end() ? std::shared_ptr<OperationImpl>() : found->second;
+}
+
+std::shared_ptr<OperationImpl> TreeParserVisitor::findOperationBySignature(std::shared_ptr<ClassImpl> owningClass,
+  const std::string & signatureKey) const
+{
+	if (!owningClass)
+		return std::shared_ptr<OperationImpl>();
+
+	auto	classOperations(m_operationsBySignature.find(owningClass.get()));
+
+	if (classOperations == m_operationsBySignature.end())
+		return std::shared_ptr<OperationImpl>();
+
+	auto	found(classOperations->second.find(signatureKey));
+
+	return found == classOperations->second.end() ? std::shared_ptr<OperationImpl>() : found->second;
+}
+
+std::shared_ptr<OperationImpl> TreeParserVisitor::findOperationBySignature(std::shared_ptr<ClassImpl> owningClass,
+  const clang::FunctionDecl * functionDecl)
+{
+	if (!owningClass || !functionDecl)
+		return std::shared_ptr<OperationImpl>();
+
+	return findOperationBySignature(owningClass, buildFunctionDeclSignatureKey(*functionDecl, this));
+}
+
+void TreeParserVisitor::indexOperationDecl(const clang::FunctionDecl * functionDecl,
+  std::shared_ptr<OperationImpl> operation)
+{
+	if (!functionDecl || !operation)
+		return;
+
+	m_operationsByCanonicalDecl[functionDecl->getCanonicalDecl()]	= operation;
+
+	if (std::shared_ptr<ClassImpl> owningClass =
+	  std::dynamic_pointer_cast<ClassImpl>(operation->getClassKW()))
+		m_operationsBySignature[owningClass.get()][buildOperationSignatureKey(*operation)]	= operation;
+}
+
 #if (0)
 void TreeParserVisitor::addClasstuple(std::shared_ptr<ClassTuple> newClass)
 {
@@ -774,6 +823,7 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 
 	if (clang::CXXMethodDecl * methodDecl = clang::dyn_cast<clang::CXXMethodDecl>(functionDecl))
 	{
+		std::string		signatureKey(buildFunctionDeclSignatureKey(*functionDecl, this));
 		clang::CXXRecordDecl *	parentClassDecl(methodDecl->getParent());
 		std::string		fullyQualifiedName(getPseudoQualifiedName(parentClassDecl));
 		ClassList::iterator	parentClass(std::find_if(m_classList.begin(), m_classList.end(),
@@ -782,25 +832,25 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 		assert(parentClass != m_classList.end() && "Class not found when visiting function decl.");
 
 		methodClass	= std::get<2>(**parentClass);
+		op		= findOperationByDecl(functionDecl);
 
-		std::vector<std::shared_ptr<UML::Classification::Operation>>::iterator
-		  opIter(std::find_if(methodClass->getOwnedOperationMutable().begin(), methodClass->getOwnedOperationMutable().end(),
-		  [ & functionDecl ] ( auto & o ) { return o->getName() == functionDecl->getNameAsString(); }));
+		if (!op)
+			op	= findOperationBySignature(methodClass, signatureKey);
 
-		if (opIter == methodClass->getOwnedOperationMutable().end())
+		if (!op)
 		{
 			clang::FullSourceLoc		fullLocation(m_context->getFullLoc(functionDecl->getBeginLoc()));
 
 			reportWarning(fullLocation, __FUNCTION__, ":  ",
-			  "No function definition found for ", methodClass->getName(), "::", functionDecl->getNameAsString());
+			  "No matching operation signature found for ", methodClass->getName(), "::",
+			  signatureKey);
 
 			return true;
 		}
-		else
-			op	= std::dynamic_pointer_cast<OperationImpl>(*opIter);
 	}
 	else
 	{
+		std::string		signatureKey(buildFunctionDeclSignatureKey(*functionDecl, this));
 		std::shared_ptr<ClassTuple>		classTuple(findClass(UTILITY_CLASS_LABEL));
 
 		if (!std::get<2>(*classTuple))
@@ -810,12 +860,12 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 		}
 
 		methodClass	= std::get<2>(*classTuple);
+		op		= findOperationByDecl(functionDecl);
 
-		std::vector<std::shared_ptr<UML::Classification::Operation>>::iterator
-		  opIter(std::find_if(methodClass->getOwnedOperationMutable().begin(), methodClass->getOwnedOperationMutable().end(),
-		  [ & functionDecl ] ( auto & o ) { return o->getName() == functionDecl->getNameAsString(); }));
+		if (!op)
+			op	= findOperationBySignature(methodClass, signatureKey);
 
-		if (opIter == methodClass->getOwnedOperationMutable().end())
+		if (!op)
 		{
 			extractConfigurationFromComments(functionDecl);
 
@@ -829,6 +879,7 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 			  this);
 
 			op	= buildOperation(functionName, resultType, methodClass, functionDecl, this);
+			indexOperationDecl(functionDecl, op);
 
 			op->setVisibility(UML::CommonStructure::PUBLIC);
 			op->setLower(resultCardinality == "*" ? 0 : 1);
@@ -836,8 +887,6 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 			op->setUpper
 			  (resultCardinality == "*" ? std::numeric_limits<unsigned>::max() : std::atoi(resultCardinality.c_str()));
 		}
-		else
-			op	= std::dynamic_pointer_cast<OperationImpl>(*opIter);
 	}
 
 	buildFunctionBody(methodClass, op, functionDecl, this);

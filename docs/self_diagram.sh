@@ -49,11 +49,10 @@ echo Second Test "==============================================================
 	--skip-std-objects \
 	--no-draw-function=UMLConfig,llvm,clang \
 	--no-descend-function=log4cxx \
-	--no-operation-block=clang::RecursiveASTVisitor,UMLConfig \
+	--no-operation-block=clang::RecursiveASTVisitor \
 	--max-descent=2 \
 	--scale-diagram=0.75 \
 	--ignore-macro=LOG4CXX \
-	--public-only \
 	../src/*.cpp \
 	-- -I ../inc \
 	-I ../../../../Documents/TestUMLOutput \

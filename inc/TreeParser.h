@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <unordered_map>
 #include <tuple>
 #include <memory>
 #include <sstream>
@@ -107,6 +108,8 @@ private:
 
 	std::vector<std::tuple<std::string /* fully qualified name */, std::shared_ptr<GeneralizationImpl>>>
 													m_unresolvedGeneralizations;
+	std::unordered_map<const clang::FunctionDecl *, std::shared_ptr<OperationImpl>>			m_operationsByCanonicalDecl;
+	std::unordered_map<const ClassImpl *, std::unordered_map<std::string, std::shared_ptr<OperationImpl>>>	m_operationsBySignature;
 public:
 	explicit TreeParserVisitor(void);
 
@@ -201,6 +204,25 @@ public:
 	// if the requested class is not already present.
 	//
 	virtual std::shared_ptr<ClassTuple>			findClass(const std::string & fullyQualifiedName);
+	//
+	// Look up a previously created operation using the canonical declaration of the given function.
+	//
+	virtual std::shared_ptr<OperationImpl>			findOperationByDecl(const clang::FunctionDecl * functionDecl) const;
+	//
+	// Look up a previously created operation in the owningClass by normalized method signature.
+	//
+	virtual std::shared_ptr<OperationImpl>			findOperationBySignature(std::shared_ptr<ClassImpl> owningClass,
+								  const std::string & signatureKey) const;
+	//
+	// Look up a previously created operation in the owningClass by the signature of the given function.
+	//
+	virtual std::shared_ptr<OperationImpl>			findOperationBySignature(std::shared_ptr<ClassImpl> owningClass,
+								  const clang::FunctionDecl * functionDecl);
+	//
+	// Associate the canonical declaration of functionDecl with the given operation for later lookup.
+	//
+	virtual void						indexOperationDecl(const clang::FunctionDecl * functionDecl,
+								  std::shared_ptr<OperationImpl> operation);
 	//
 	// Used by the statement parsing functions to make dummy references to utility classes.
 	//
