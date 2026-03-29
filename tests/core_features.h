@@ -1,0 +1,161 @@
+#pragma once
+
+namespace testbed::core {
+
+/// Runtime modes for parser fixture classes.
+enum class Mode : unsigned short {
+    idle,
+    active,
+    failed
+};
+
+union Payload {
+    int integer;
+    double floating;
+    char bytes[8];
+
+    constexpr Payload() : integer(0) {}
+};
+
+struct Flags {
+    unsigned enabled : 1;
+    unsigned visible : 1;
+    unsigned reserved : 2;
+};
+
+/// Alias used to exercise typedef comment handling.
+typedef int Index;
+using Counter = unsigned long;
+
+class Interface {
+public:
+    virtual ~Interface() = default;
+    virtual int step(int value) = 0;
+};
+
+class Base {
+public:
+    using ValueType = int;
+    typedef Payload PayloadType;
+
+    Base();
+    virtual ~Base() = default;
+    virtual int compute(int seed, int factor = 2) const &;
+    virtual int mutate(int &target) volatile &&;
+    static int helper(int lhs, int rhs);
+
+protected:
+    int state;
+    Flags flags;
+    Payload payload;
+};
+
+class Auditor;
+int inspect(const class PublicEngine &engine);
+
+/// Public engine combines inheritance, friends, nesting, and operators.
+class PublicEngine : public Base, public virtual Interface {
+public:
+    enum Kind {
+        warm,
+        cold,
+        hybrid
+    };
+
+    class Nested {
+    public:
+        explicit Nested(int value = 0) : value(value) {}
+
+        int value;
+    };
+
+    PublicEngine();
+    int step(int value) override;
+    int compute(int seed, int factor = 2) const & override;
+    PublicEngine &operator+=(int delta);
+    bool operator==(const PublicEngine &other) const;
+
+    Nested nested;
+
+private:
+    int secret;
+
+    friend class Auditor;
+    friend int inspect(const PublicEngine &engine);
+};
+
+class HiddenEngine : protected Base {
+public:
+    HiddenEngine();
+    using Base::helper;
+    int expose(int value);
+};
+
+class Auditor {
+public:
+    int audit(PublicEngine &engine) const;
+};
+
+inline Base::Base() : state(1), flags{1, 0, 0}, payload() {}
+
+inline int Base::compute(int seed, int factor) const &
+{
+    return seed + factor + state;
+}
+
+inline int Base::mutate(int &target) volatile &&
+{
+    target += 1;
+    return target;
+}
+
+inline int Base::helper(int lhs, int rhs)
+{
+    return lhs + rhs;
+}
+
+inline PublicEngine::PublicEngine() : Base(), nested(4), secret(7)
+{
+    flags.visible = 1;
+}
+
+inline int PublicEngine::step(int value)
+{
+    return compute(value, nested.value);
+}
+
+inline int PublicEngine::compute(int seed, int factor) const &
+{
+    return Base::compute(seed, factor) + secret;
+}
+
+inline PublicEngine &PublicEngine::operator+=(int delta)
+{
+    secret += delta;
+    return *this;
+}
+
+inline bool PublicEngine::operator==(const PublicEngine &other) const
+{
+    return secret == other.secret;
+}
+
+inline HiddenEngine::HiddenEngine() : Base() {}
+
+inline int HiddenEngine::expose(int value)
+{
+    return helper(value, state);
+}
+
+inline int Auditor::audit(PublicEngine &engine) const
+{
+    engine += 1;
+    return inspect(engine);
+}
+
+inline int inspect(const PublicEngine &engine)
+{
+    return engine.secret;
+}
+
+} // namespace testbed::core

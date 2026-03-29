@@ -165,7 +165,8 @@ protected:
 						  std::stringstream & outAssociations,
 					  const std::string & associationString,
 					  std::set<std::string> & writtenAssociations,
-					  const std::string & stereotypes = "") const;
+					  const std::string & stereotypes = "",
+					  std::shared_ptr<const UML::CommonStructure::Element> association = nullptr) const;
 
 	virtual void			addClassComments
 					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
@@ -234,6 +235,7 @@ protected:
 					  bool useTemplateBinding) const;
 
 	virtual bool			isBuiltInType(const std::string & t) const;
+	virtual bool			isSimpleDrawableType(const std::shared_ptr<const UML::CommonStructure::NamedElement> & type) const;
 
 	virtual std::string		getTemplateString
 					  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement)

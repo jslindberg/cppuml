@@ -131,6 +131,7 @@ private:
 	static bool											m_operationNames;
 	static bool											m_operationQualifyParams;
 	static bool											m_skipSTDObjects;
+	static bool											m_noDrawCreate;
 	static std::set<std::string>									m_noDrawFunctions;
 	static std::set<std::string>									m_noDescendFunctions;
 	static unsigned											m_maxDescent;
@@ -313,6 +314,9 @@ public:
 	void				setSkipSTDObjects(bool newFlag)				{ m_skipSTDObjects = newFlag; }
 	void				clearSkipSTDObjects(void)				{ m_skipSTDObjects = false; }
 
+	void				setNoDrawCreate(bool newFlag)				{ m_noDrawCreate = newFlag; }
+	void				clearNoDrawCreate(void)				{ m_noDrawCreate = false; }
+
 	void				recordLocation
 					  (std::shared_ptr<UML::CommonStructure::Element> element,
 					  const clang::FullSourceLoc & beginLocation,
@@ -399,6 +403,7 @@ public:
 	bool		isOperationQualifyParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isSkipSTDObjects(void) const		{ return m_skipSTDObjects; }
+	bool		isNoDrawCreate(void) const		{ return m_noDrawCreate; }
 	bool		isNoDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isNoDrawFunction(const std::string & fullyQualifiedName) const;

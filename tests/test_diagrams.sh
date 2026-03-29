@@ -1,0 +1,80 @@
+#!/bin/bash
+
+set -eu
+
+script_dir="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+repo_dir="$(dirname "$script_dir")"
+output_dir="$script_dir/output"
+
+mkdir -p "$output_dir"
+
+if [ -x "$repo_dir/build/cppuml" ]; then
+    cppuml_bin="$repo_dir/build/cppuml"
+elif [ -x "$repo_dir/build-codex/cppuml" ]; then
+    cppuml_bin="$repo_dir/build-codex/cppuml"
+else
+    cppuml_bin="$repo_dir/build/cppuml"
+fi
+
+source_file="$script_dir/parser_fixture.cpp"
+common_args=(
+    "$source_file"
+    --
+    -I "$script_dir"
+    -std=gnu++2b
+    -fparse-all-comments
+)
+
+echo "Fixture Test 1 ================================================================================================"
+"$cppuml_bin" --diagram=class \
+    --draw-comments \
+    --include-location-comments \
+    --include-typedef-comments \
+    --draw-packages \
+    --generalization-visibility=all \
+    --classes=testbed::core::Base,testbed::core::PublicEngine,testbed::relations::Aggregator,testbed::templates::Buffer,testbed::sequences::Coordinator \
+    --output="$output_dir/class_fixture.txt" \
+    "${common_args[@]}"
+
+echo "Fixture Test 2 ================================================================================================"
+"$cppuml_bin" --diagram=class \
+    --diagram=sequence \
+    --classes=testbed::core::PublicEngine,testbed::relations::Aggregator,testbed::sequences::Coordinator \
+    --functions=testbed::entry::run_all,testbed::sequences::Coordinator::orchestrate \
+    --draw-comments \
+    --include-location-comments \
+    --include-call-location-comments \
+    --include-block-location-comments \
+    --enable-autonumber \
+    --operation-templates \
+    --operation-parameters \
+    --operation-names \
+    --operation-qualify-parameters \
+    --sequence-object-templates \
+    --qualify-expr-callees \
+    --simple-sequence-objects \
+    --scale-diagram=0.85 \
+    --max-descent=4 \
+    --no-draw-function=testbed::sequences::variadic_passthrough \
+    --no-descend-function=testbed::sequences::recursive_probe \
+    --xclass=testbed::sequences::LocalOnly \
+    --output="$output_dir/mixed_fixture.txt" \
+    "${common_args[@]}"
+
+echo "Fixture Test 3 ================================================================================================"
+"$cppuml_bin" --class="$output_dir/focused_class.txt=testbed::core::PublicEngine,testbed::relations::Aggregator,testbed::templates::Holder" \
+    --ancestor="$output_dir/ancestors.txt=testbed::core::PublicEngine" \
+    --descendant="$output_dir/descendants.txt=testbed::core::Base" \
+    --parentchild="$output_dir/parentchild.txt=testbed::core::Base,testbed::core::PublicEngine,testbed::core::HiddenEngine" \
+    --sequence="$output_dir/sequence.txt=testbed::entry::run_all,testbed::othernamespace::run_all" \
+    --draw-comments \
+    --include-location-comments \
+    --include-typedef-comments \
+    --no-draw-create \
+    --hide-dependencies \
+    --simple-types \
+    --utility-pseudoclass=FixtureUtilities \
+    --operator-pseudoclass=FixtureOperators \
+    --functions=testbed::sequences::Coordinator::orchestrate \
+    --classes=testbed::sequences::Coordinator \
+    "${common_args[@]}"

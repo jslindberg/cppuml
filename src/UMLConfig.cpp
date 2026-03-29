@@ -18,6 +18,7 @@
 #include <iostream>
 #include <algorithm>
 #include <limits>
+#include <stdexcept>
 
 std::set<std::string>									UMLConfig::m_targetClasses;
 std::set<std::string>									UMLConfig::m_targetFunctions;
@@ -78,6 +79,7 @@ bool								UMLConfig::m_operationParameters(false);
 bool								UMLConfig::m_operationNames(false);
 bool								UMLConfig::m_operationQualifyParams(false);
 bool								UMLConfig::m_skipSTDObjects(false);
+bool								UMLConfig::m_noDrawCreate(false);
 std::set<std::string>						UMLConfig::m_noDrawFunctions;
 std::set<std::string>						UMLConfig::m_noDescendFunctions;
 unsigned							UMLConfig::m_maxDescent(std::numeric_limits<unsigned>::max());
@@ -348,9 +350,17 @@ bool UMLConfig::isDrawFunction(const std::shared_ptr<const UML::CommonStructure:
   const std::set<ConfigFlags> & localFlags) const
 {
 	std::string	functionName(element->getName());
+	std::string	qualifiedFunctionName(buildQualifiedName(element));
+
+	if (std::shared_ptr<const UML::CommonStructure::NamedElement>
+	  owner(std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(element->getOwner()));
+	  owner && (owner->getName() == UTILITY_CLASS_LABEL || owner->getName() == OPERATOR_CLASS_LABEL))
+		qualifiedFunctionName	= functionName;
 
 	if (targetFunctions.contains(functionName) ||
+	  targetFunctions.contains(qualifiedFunctionName) ||
 	  m_targetFunctions.contains(functionName) ||
+	  m_targetFunctions.contains(qualifiedFunctionName) ||
 	  m_targetFunctions.contains("<all>")||
 	  (!m_targetFunctions.contains("<override>") && localFlags.contains(ConfigFlags::DRAW_FUNCTION)))
 		return true;
@@ -372,10 +382,18 @@ GenVisFlags UMLConfig::isGeneralizationVisibility(const std::set<ConfigFlags> & 
 
 void UMLConfig::setScale(const std::string & s)
 {
-	float	tempScale(std::stof(s));
+	try
+	{
+		float	tempScale(std::stof(s));
 
-	if (tempScale > 0.0 && tempScale <= 1.0)
-		m_scale	= tempScale;
+		if (tempScale > 0.0 && tempScale <= 1.0)
+			m_scale	= tempScale;
+	}
+	catch (const std::exception & e)
+	{
+		std::cerr << "Warning: invalid scale-diagram value \"" << s
+			  << "\" (" << e.what() << "); leaving scale unchanged." << std::endl;
+	}
 }
 
 bool UMLConfig::isOperationTemplates(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,

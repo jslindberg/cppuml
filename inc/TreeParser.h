@@ -110,6 +110,9 @@ private:
 													m_unresolvedGeneralizations;
 	std::unordered_map<const clang::FunctionDecl *, std::shared_ptr<OperationImpl>>			m_operationsByCanonicalDecl;
 	std::unordered_map<const ClassImpl *, std::unordered_map<std::string, std::shared_ptr<OperationImpl>>>	m_operationsBySignature;
+
+	std::shared_ptr<UML::Packages::Package>					ensureNamespaceChain(const std::vector<std::string> & nameParts,
+								  const clang::FullSourceLoc & location);
 public:
 	explicit TreeParserVisitor(void);
 

@@ -119,6 +119,8 @@ Example diagram and class arguments:
    - When this flag is epecified, parameter types will be drawn with their fully-qualified names.  This flag has no effect unless operation-parameters is also specified.
 - `--skip-std-objects`
    - When this flag is specified, operation calls on classes in the C++ standard library will not be drawn in sequence diagrams.  This argument is a shorthand representation of `--no-draw-function=std`.  When applied to class diagrams it causes dependencies to classes in the standard library to not be drawn.  Stronger associations will still be drawn.
+- `--no-draw-create`
+   - When this flag is specified, sequence diagrams will not emit PlantUML `create` or `destroy` directives.  Constructor and destructor messages will still be drawn as normal messages.  This option is intended as a workaround for PlantUML rendering problems involving participant creation and destruction.
 - `--draw-std`
    - Draw classes from the std namespace on class diagrams.  Default is to not draw these classes.
 - `--draw-gnu-cxx`

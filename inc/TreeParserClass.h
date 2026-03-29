@@ -107,7 +107,8 @@ void	addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 //
 void	addDependencyToClass(std::shared_ptr<UML::CommonStructure::Type> containerType,
 	  std::shared_ptr<UML::CommonStructure::Type> dependentType,
-	  std::shared_ptr<UML::Packages::Stereotype> stereotype = nullptr);
+	  std::shared_ptr<UML::Packages::Stereotype> stereotype = nullptr,
+	  const std::string & commentBody = "");
 
 //
 // Examine the declaration for attributes of newClass and attach.  Attributes are represented as Property objects with the

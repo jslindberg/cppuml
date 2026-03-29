@@ -1,0 +1,130 @@
+#pragma once
+
+#include "core_features.h"
+#include "relation_features.h"
+#include "template_features.h"
+
+namespace testbed::sequences {
+
+enum class Path {
+    fast,
+    slow
+};
+
+class LocalOnly {
+public:
+    int echo(int value) const
+    {
+        return value;
+    }
+};
+
+inline int leaf(int value)
+{
+    return value + 1;
+}
+
+inline int variadic_passthrough(int value, ...)
+{
+    return value;
+}
+
+inline int recursive_probe(int depth)
+{
+    return depth <= 0 ? 0 : depth + recursive_probe(depth - 1);
+}
+
+class Worker {
+public:
+    Worker();
+    int prepare(testbed::core::PublicEngine &engine, int count);
+    int dispatch(testbed::core::Interface &iface, int value);
+    int branch(Path path, int seed);
+
+private:
+    LocalOnly local;
+};
+
+class Coordinator {
+public:
+    Coordinator();
+    int orchestrate(int seed);
+    int run_template_flow();
+    testbed::core::PublicEngine &engine();
+
+private:
+    Worker worker;
+    testbed::core::PublicEngine primary;
+    testbed::relations::Aggregator aggregator;
+    testbed::templates::IntBuffer buffer;
+};
+
+inline Worker::Worker() : local()
+{
+}
+
+inline int Worker::prepare(testbed::core::PublicEngine &engine, int count)
+{
+    int result = 0;
+
+    for (int i = 0; i < count; ++i)
+        result += engine.compute(i, count);
+
+    if (result > 5)
+        result = leaf(result);
+    else
+        result = variadic_passthrough(result, count);
+
+    return result;
+}
+
+inline int Worker::dispatch(testbed::core::Interface &iface, int value)
+{
+    switch (value % 3) {
+    case 0:
+        return iface.step(value);
+    case 1:
+        return iface.step(value + 1);
+    default:
+        return iface.step(value - 1);
+    }
+}
+
+inline int Worker::branch(Path path, int seed)
+{
+    while (seed < 3)
+        ++seed;
+
+    return path == Path::fast ? local.echo(seed) : recursive_probe(seed);
+}
+
+inline Coordinator::Coordinator()
+    : worker(),
+      primary(),
+      aggregator(primary, &primary),
+      buffer()
+{
+    buffer.at(0) = 3;
+}
+
+inline int Coordinator::orchestrate(int seed)
+{
+    int total = worker.prepare(primary, seed);
+    total += aggregator.invoke(total);
+    total += worker.dispatch(primary, total);
+    total += worker.branch(Path::fast, seed);
+    return total;
+}
+
+inline int Coordinator::run_template_flow()
+{
+    testbed::templates::Holder<int> value(2);
+    return value.scale<3>() + testbed::templates::select(true, buffer.at(0), 1);
+}
+
+inline testbed::core::PublicEngine &Coordinator::engine()
+{
+    return primary;
+}
+
+} // namespace testbed::sequences

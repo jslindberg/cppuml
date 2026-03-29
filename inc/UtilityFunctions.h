@@ -28,6 +28,7 @@ namespace UML
 namespace clang
 {
 	class NamedDecl;
+	class FunctionDecl;
 }
 
 const std::string	UTILITY_CLASS_LABEL("<utility_function>");
@@ -95,6 +96,7 @@ extern bool isAbstract(const std::shared_ptr<const UML::StructuredClassifiers::C
 // enclosing functions.
 //
 extern std::string		getPseudoQualifiedName(const clang::NamedDecl * decl);
+extern std::string		getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionDecl);
 //
 // Convert a '::'-separate name string into a vector of strings containing the parts of the name.
 //

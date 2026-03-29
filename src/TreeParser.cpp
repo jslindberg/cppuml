@@ -293,6 +293,50 @@ std::shared_ptr<UML::Packages::Package> TreeParserVisitor::getGlobalNamespace(vo
 	return std::dynamic_pointer_cast<UML::Packages::Package>(std::get<2>(*m_namespaces[0]));
 }
 
+std::shared_ptr<UML::Packages::Package>
+  TreeParserVisitor::ensureNamespaceChain(const std::vector<std::string> & nameParts,
+  const clang::FullSourceLoc & location)
+{
+	std::shared_ptr<PackageImpl>	parentNamespace(std::dynamic_pointer_cast<PackageImpl>(getGlobalNamespace()));
+
+	for (std::vector<std::string>::size_type namePartIndex = 0; namePartIndex < nameParts.size(); ++namePartIndex)
+	{
+		std::stringstream		qualifiedName;
+		std::string			separator;
+
+		for (std::vector<std::string>::size_type i = 0; i <= namePartIndex; ++i)
+		{
+			qualifiedName << separator << nameParts[i];
+			separator	= "::";
+		}
+
+		std::shared_ptr<PackageImpl>
+		  existingPackage(std::dynamic_pointer_cast<PackageImpl>(findNamespace(qualifiedName.str())));
+
+		if (existingPackage)
+		{
+			parentNamespace	= existingPackage;
+			continue;
+		}
+
+		std::shared_ptr<PackageImpl>	newPackage(std::make_shared<PackageImpl>());
+		std::vector<std::string>	qualifiedParts(nameParts.begin(), nameParts.begin() + namePartIndex + 1);
+		std::shared_ptr<NamespaceTuple>
+		  namespaceTuple(new NamespaceTuple(qualifiedName.str(), qualifiedParts, newPackage));
+
+		m_namespaces.push_back(namespaceTuple);
+		newPackage->setName(nameParts[namePartIndex]);
+		newPackage->setNestingPackage(parentNamespace);
+		newPackage->setOwner(parentNamespace);
+		parentNamespace->addNestedPackage(newPackage);
+		(void )appendLocationCommentOnce(newPackage, location, "");
+
+		parentNamespace	= newPackage;
+	}
+
+	return parentNamespace;
+}
+
 std::shared_ptr<DummyEndpointTuple> TreeParserVisitor::findDummyClass(const clang::CXXRecordDecl * dummyClass,
   const std::string & fullyQualifiedName)
 {
@@ -451,6 +495,7 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 {
 	std::string	name(declaration->getNameAsString());
 	std::string	fullyQualifiedName(getPseudoQualifiedName(declaration));	// in place of getQualifiedNameAsString
+	clang::FullSourceLoc	fullLocation(m_context->getFullLoc(declaration->getBeginLoc()));
 
 	LLVM_DEBUG({llvm::dbgs() << "Namespace " << name << " is " << fullyQualifiedName;});
 
@@ -458,7 +503,9 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 
 	if (existingPackage)
 	{
-		(void )appendLocationCommentOnce(existingPackage, m_context->getFullLoc(declaration->getBeginLoc()), "");
+		if (!declaration->isNested())
+			(void )appendLocationCommentOnce(existingPackage, fullLocation, "");
+
 		return true;
 	}
 
@@ -475,30 +522,11 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 	// NamedDecl do the hard work and deconstructs the qualified name to find the desired parent contexts.
 	//
 
-	std::shared_ptr<PackageImpl>	newPackage(std::make_shared<PackageImpl>());
 	std::vector<std::string>	nameParts(buildNameStringVector(fullyQualifiedName));
-	std::shared_ptr<NamespaceTuple>	namespaceTuple(new NamespaceTuple(fullyQualifiedName, nameParts, newPackage));
-	m_namespaces.push_back(namespaceTuple);
-	newPackage->setName(name);
+	std::shared_ptr<UML::Packages::Package>	newPackage(ensureNamespaceChain(nameParts, fullLocation));
 
-	std::shared_ptr<PackageImpl>
-	  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(nameParts)));
-
-	if (containingNS)
-	{
-		newPackage->setNestingPackage(containingNS);
-		newPackage->setOwner(containingNS);
-		containingNS->addNestedPackage(newPackage);
-	}
-	else
-	{
-		//
-		// Unexpectedly looking for a namespace contained in a class, which can't happen.
-		//
-		assert((false && "Containing namespace not found."));
-	}
-
-	(void )appendLocationCommentOnce(newPackage, m_context->getFullLoc(declaration->getBeginLoc()), "");
+	assert(newPackage && newPackage->getName() == name && "Containing namespace not found.");
+	(void )appendLocationCommentOnce(newPackage, fullLocation, "");
 
 	// put the newClass stuff from collectClassesAndNS in the VisitCXXRecordDecl function
 
@@ -869,11 +897,7 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 		{
 			extractConfigurationFromComments(functionDecl);
 
-			std::string	functionName(functionDecl->getNameAsString());
-			size_t		templateStart(functionName.find('<'));
-
-			if (templateStart != std::string::npos)
-				functionName	= functionName.substr(0, templateStart);
+			std::string	functionName(getPseudoQualifiedFunctionName(functionDecl));
 
 			auto [resultType, resultTypeName, resultCardinality] = buildType(functionDecl->getReturnType(), methodClass,
 			  this);

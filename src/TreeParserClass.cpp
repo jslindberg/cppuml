@@ -32,6 +32,44 @@
 
 #define DEBUG_TYPE "TreeParserClass"
 
+static bool hasFriendStereotype(const UML::CommonStructure::Element & element)
+{
+	for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : element.getStereotype())
+		if (dynamic_cast<StereotypeFriend *>(stereotype.get()))
+			return true;
+
+	return false;
+}
+
+static std::string buildFriendCommentBody(const std::string & functionName)
+{
+	return std::string("<<friend>>\n") + functionName;
+}
+
+static std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl * declaration,
+  TreeParserVisitor * treeParser)
+{
+	if (!declaration)
+		return std::shared_ptr<ClassImpl>();
+
+	std::string			fullyQualifiedName(getPseudoQualifiedName(declaration));
+	std::shared_ptr<ClassTuple>	classTuple(treeParser->findClass(fullyQualifiedName));
+
+	if (!std::get<2>(*classTuple))
+	{
+		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+		std::string			name(declaration->getNameAsString());
+
+		if (name.empty())
+			name	= fullyQualifiedName;
+
+		newClass->setName(name);
+		std::get<2>(*classTuple)	= newClass;
+	}
+
+	return std::get<2>(*classTuple);
+}
+
 void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
   const std::vector<std::string> & fqn,
   TreeParserVisitor * treeParser,
@@ -400,23 +438,52 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 		}
 		else if (clang::NamedDecl * friendDecl = frnd->getFriendDecl())
 		{
-#if (0)  // Uncomment this in the future for parsing out function friends, but not now since there isn't a ready way to show this in PlantUML.
-			if (clang::CXXMethodDecl * funcDecl = dyn_cast<clang::CXXMethodDecl>(friendDecl))
+			if (clang::CXXMethodDecl * funcDecl = clang::dyn_cast<clang::CXXMethodDecl>(friendDecl))
 			{
+				std::shared_ptr<ClassImpl>	friendOwner(ensureClassFromDecl(funcDecl->getParent(), treeParser));
+
+				addDependencyToClass(friendOwner, newClass, std::make_shared<StereotypeFriend>(),
+				  buildFriendCommentBody(getPseudoQualifiedName(funcDecl)));
 			}
-			else if (clang::FunctionDecl * funcDecl = dyn_cast<clang::FunctionDecl>(friendDecl))
+			else if (clang::FunctionDecl * funcDecl = clang::dyn_cast<clang::FunctionDecl>(friendDecl))
 			{
+				std::shared_ptr<ClassTuple>	friendTuple(treeParser->findClass(UTILITY_CLASS_LABEL));
+
+				if (!std::get<2>(*friendTuple))
+				{
+					std::get<2>(*friendTuple)	= std::make_shared<ClassImpl>();
+					std::get<2>(*friendTuple)->setName(UTILITY_CLASS_LABEL);
+				}
+
+				addDependencyToClass(std::get<2>(*friendTuple), newClass, std::make_shared<StereotypeFriend>(),
+				  buildFriendCommentBody(getPseudoQualifiedName(funcDecl)));
 			}
-			else if (clang::FunctionTemplateDecl * funcDecl = dyn_cast<clang::FunctionTemplateDecl>(friendDecl))
+			else if (clang::FunctionTemplateDecl * funcDecl = clang::dyn_cast<clang::FunctionTemplateDecl>(friendDecl))
 			{
-				// Use addTemplateParameters here.
 				clang::FunctionDecl *	templateDecl(funcDecl->getTemplatedDecl());
-				clang::FunctionDecl *	specialization(funcDecl->findSpecialization());
+				std::shared_ptr<ClassImpl>	friendOwner;
+
+				if (clang::CXXMethodDecl * methodDecl = clang::dyn_cast<clang::CXXMethodDecl>(templateDecl))
+					friendOwner	= ensureClassFromDecl(methodDecl->getParent(), treeParser);
+				else
+				{
+					std::shared_ptr<ClassTuple>	friendTuple(treeParser->findClass(UTILITY_CLASS_LABEL));
+
+					if (!std::get<2>(*friendTuple))
+					{
+						std::get<2>(*friendTuple)	= std::make_shared<ClassImpl>();
+						std::get<2>(*friendTuple)->setName(UTILITY_CLASS_LABEL);
+					}
+
+					friendOwner	= std::get<2>(*friendTuple);
+				}
+
+				addDependencyToClass(friendOwner, newClass, std::make_shared<StereotypeFriend>(),
+				  buildFriendCommentBody(getPseudoQualifiedName(templateDecl)));
 			}
 			else
 				LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ":  Unknown friend declaration " <<
 				  friendDecl->getNameAsString();});
-#endif
 		}
 		else if (frnd->getFriendTypeNumTemplateParameterLists() > 0)
 		{
@@ -429,7 +496,8 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 
 void addDependencyToClass(std::shared_ptr<UML::CommonStructure::Type> containerType,
   std::shared_ptr<UML::CommonStructure::Type> dependentType,
-  std::shared_ptr<UML::Packages::Stereotype> stereotype)
+  std::shared_ptr<UML::Packages::Stereotype> stereotype,
+  const std::string & commentBody)
 {
 	//
 	// Exclude trivial self-dependency.
@@ -438,6 +506,7 @@ void addDependencyToClass(std::shared_ptr<UML::CommonStructure::Type> containerT
 		return;
 
 	std::shared_ptr<DependencyImpl>	dependency(std::make_shared<DependencyImpl>());
+	bool				newIsFriend(stereotype && dynamic_cast<StereotypeFriend *>(stereotype.get()));
 
 	//
 	// Exclude duplicate types.
@@ -445,13 +514,33 @@ void addDependencyToClass(std::shared_ptr<UML::CommonStructure::Type> containerT
 	for (const std::shared_ptr<UML::CommonStructure::Dependency> oldDep : containerType->getClientDependency())
 		for (const std::shared_ptr<UML::CommonStructure::NamedElement> oldSupplier : oldDep->getSupplier())
 			if (oldSupplier->getName() == dependentType->getName())
-				return;
+			{
+				bool	sameFriendKind(hasFriendStereotype(*oldDep) == newIsFriend);
+				bool	sameComment(true);
+
+				if (!commentBody.empty() || !oldDep->getOwnedComment().empty())
+				{
+					sameComment	= oldDep->getOwnedComment().size() == 1 &&
+					  oldDep->getOwnedComment().front()->getBody() == commentBody;
+				}
+
+				if (sameFriendKind && sameComment)
+					return;
+			}
 
 	dependency->addClient(containerType);
 	dependency->addSupplier(dependentType);
 
 	if (stereotype)
 		dependency->addStereotype(stereotype);
+
+	if (!commentBody.empty())
+	{
+		std::shared_ptr<UML::CommonStructure::Comment>	comment(std::make_shared<UML::CommonStructure::Comment>());
+
+		comment->setBody(commentBody);
+		dependency->addOwnedComment(comment);
+	}
 
 	if (std::shared_ptr<ClassImpl> c = std::dynamic_pointer_cast<ClassImpl>(containerType))
 		c->addClientDependency(dependency);

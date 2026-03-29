@@ -227,7 +227,7 @@ static llvm::cl::opt<bool>		enableAutonumber("enable-autonumber",
 static llvm::cl::opt<std::string>	scaleDiagram("scale-diagram",
 					  llvm::cl::desc("Provide a scale factor for the diagram."),
 					  llvm::cl::value_desc("(0..1]"),
-					  llvm::cl::init("#"),
+					  llvm::cl::init("1.0"),
 					  llvm::cl::Optional,
 					  llvm::cl::cat(cppumlCategory));
 static llvm::cl::opt<bool>		hideDependencies("hide-dependencies",
@@ -257,6 +257,11 @@ static llvm::cl::opt<bool>		operationQualifyParameters("operation-qualify-parame
 					  llvm::cl::cat(cppumlCategory));
 static llvm::cl::opt<bool>		skipSTDObjects("skip-std-objects",
 					  llvm::cl::desc("Do not draw messages to standard library functions on sequence diagrams"),
+					  llvm::cl::init(false),
+					  llvm::cl::Optional,
+					  llvm::cl::cat(cppumlCategory));
+static llvm::cl::opt<bool>		noDrawCreate("no-draw-create",
+					  llvm::cl::desc("Do not emit create or destroy directives in sequence diagrams."),
 					  llvm::cl::init(false),
 					  llvm::cl::Optional,
 					  llvm::cl::cat(cppumlCategory));
@@ -461,6 +466,7 @@ static bool processCPPUMLArguments(void)
 	configuration.setOperationNames(operationNames);
 	configuration.setOperationQualifyParameters(operationQualifyParameters);
 	configuration.setSkipSTDObjects(skipSTDObjects);
+	configuration.setNoDrawCreate(noDrawCreate);
 	configuration.setPublicOnly(publicOnly);
 
 	if (!commentFlag.empty())

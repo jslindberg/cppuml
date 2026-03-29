@@ -3163,7 +3163,11 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 		auto [resultType, resultTypeName, resultCardinality] =
 		  buildType(functionDecl->getReturnType(), dummyClass, treeParser);
 
-		functionName	= getConstructorName(functionDecl);
+		if (functionDecl->isCXXClassMember())
+			functionName	= getConstructorName(functionDecl);
+		else
+			functionName	= getPseudoQualifiedFunctionName(functionDecl);
+
 		op		= buildOperation(functionName, resultType, dummyClass, functionDecl, treeParser);
 	}
 	else if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
@@ -3181,7 +3185,11 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 			auto [resultType, resultTypeName, resultCardinality]	=
 			  buildType(operatorExpr->getDirectCallee()->getReturnType(), dummyClass, treeParser);
 
-			functionName	= std::string("operator") + getOverloadedOperatorString(operatorExpr->getOperator());
+			if (clang::isa<clang::CXXMethodDecl>(operatorExpr->getDirectCallee()))
+				functionName	= std::string("operator") + getOverloadedOperatorString(operatorExpr->getOperator());
+			else
+				functionName	= getPseudoQualifiedFunctionName(operatorExpr->getDirectCallee());
+
 			op		= buildOperation(functionName, resultType, dummyClass, operatorExpr->getDirectCallee(),
 			  treeParser);
 		}
@@ -3207,6 +3215,7 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 			auto [resultType, resultTypeName, resultCardinality]	=
 			  buildType(udLiteral->getDirectCallee()->getReturnType(), dummyClass, treeParser);
 
+			functionName	= getPseudoQualifiedFunctionName(udLiteral->getDirectCallee());
 			op		= buildOperation(functionName, resultType, dummyClass, udLiteral->getDirectCallee(),
 			  treeParser);
 		}

@@ -16,6 +16,7 @@
 #include <TemplateBinding.h>
 
 #include <clang/AST/Decl.h>
+#include <clang/AST/DeclCXX.h>
 
 #include <sstream>
 #include <cctype>
@@ -115,6 +116,20 @@ std::string getPseudoQualifiedName(const clang::NamedDecl * decl)
 	return fullName;
 }
 
+std::string getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionDecl)
+{
+	if (!functionDecl)
+		return std::string();
+
+	std::string	functionName(getPseudoQualifiedName(functionDecl));
+	std::size_t	templateStart(functionName.find('<'));
+
+	if (templateStart != std::string::npos)
+		functionName	= functionName.substr(0, templateStart);
+
+	return functionName;
+}
+
 std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
 {
 	static const std::string							underscore("_");
@@ -191,7 +206,7 @@ std::string buildEnclosingPackagesRecursion(std::stringstream & stream,
 
 		if (std::dynamic_pointer_cast<const UML::Packages::Package>(element))
 		{
-			stream << indent << opening << element->getName() << " {\n";
+			stream << indent << opening << "\"" << element->getName() << "\" as " << buildAlias(element) << " {\n";
 			return indent + "\t";
 		}
 		else
@@ -201,7 +216,7 @@ std::string buildEnclosingPackagesRecursion(std::stringstream & stream,
 	{
 		if (std::dynamic_pointer_cast<const UML::Packages::Package>(element))
 		{
-			stream << opening << element->getName() << " {\n";
+			stream << opening << "\"" << element->getName() << "\" as " << buildAlias(element) << " {\n";
 			return "\t";
 		}
 		else
