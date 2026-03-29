@@ -52,7 +52,18 @@ bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> el
 	if (fullLocation.getFileEntryRef())
 	{
 		if (UMLConfig().isCanonicalLocations())
-			filepath = std::filesystem::canonical(fullLocation.getFileEntryRef()->getName().str()).string();
+		{
+			try
+			{
+				filepath = std::filesystem::canonical(fullLocation.getFileEntryRef()->getName().str()).string();
+			}
+			catch (const std::filesystem::filesystem_error & e)
+			{
+				filepath = fullLocation.getFileEntryRef()->getName().str();
+				LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ": unable to canonicalize " << filepath <<
+				  " (" << e.what() << ")";});
+			}
+		}
 		else if (UMLConfig().isFileOnlyLocations())
 			filepath = std::filesystem::path(fullLocation.getFileEntryRef()->getName().str()).filename().string();
 		else
@@ -130,7 +141,18 @@ void mergeTypedefComment(std::shared_ptr<ClassTuple> tdClass,
 	if (fullLocation.getFileEntryRef())
 	{
 		if (UMLConfig().isCanonicalLocations())
-			filepath = std::filesystem::canonical(fullLocation.getFileEntryRef()->getName().str()).string();
+		{
+			try
+			{
+				filepath = std::filesystem::canonical(fullLocation.getFileEntryRef()->getName().str()).string();
+			}
+			catch (const std::filesystem::filesystem_error & e)
+			{
+				filepath = fullLocation.getFileEntryRef()->getName().str();
+				LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ": unable to canonicalize " << filepath <<
+				  " (" << e.what() << ")";});
+			}
+		}
 		else if (UMLConfig().isFileOnlyLocations())
 			filepath = std::filesystem::path(fullLocation.getFileEntryRef()->getName().str()).filename().string();
 		else

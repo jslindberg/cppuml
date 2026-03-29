@@ -2269,6 +2269,13 @@ void buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ownin
 	  receiver(new UML::Interactions::DestructionOccurrenceSpecification);
 	std::shared_ptr<OperationImpl>			calledOperation(new OperationImpl);
 	clang::CXXRecordDecl *				destroyedClass(cxxDeleteExpr->getDestroyedType()->getAsCXXRecordDecl());
+
+	if (!destroyedClass)
+	{
+		LLVM_DEBUG({llvm::dbgs() << __FUNCTION__ << ": deleting a non-class type";});
+		return;
+	}
+
 	std::shared_ptr<DummyEndpointTuple>		classTuple(treeParser->findDummyClass(destroyedClass,
 							  getPseudoQualifiedName(destroyedClass)));
 	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);

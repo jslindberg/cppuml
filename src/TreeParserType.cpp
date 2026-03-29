@@ -994,7 +994,8 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 			  templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 			const clang::CXXRecordDecl *
 			 templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
-			const std::string		fullyQualifiedName(getPseudoQualifiedName(templateClass));
+			const std::string
+			  fullyQualifiedName(templateClass ? getPseudoQualifiedName(templateClass) : "UNNAMED");
 			std::shared_ptr<ClassTuple>	rootClass(treeParser->findClass(fullyQualifiedName));
 
 			LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tTemplate from name " << fullyQualifiedName;});

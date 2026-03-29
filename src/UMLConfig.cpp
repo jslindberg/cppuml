@@ -469,7 +469,15 @@ bool UMLConfig::isNoDescendFunction(const std::shared_ptr<const UML::CommonStruc
 
 void UMLConfig::setMaxDescent(const std::string & newMax)
 {
-	m_maxDescent	= std::stoul(newMax);
+	try
+	{
+		m_maxDescent	= std::stoul(newMax);
+	}
+	catch (const std::exception & e)
+	{
+		std::cerr << "Warning: invalid max-descent value \"" << newMax
+			  << "\" (" << e.what() << "); leaving value unchanged." << std::endl;
+	}
 }
 
 bool UMLConfig::isPublicOnly(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
