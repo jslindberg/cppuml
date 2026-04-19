@@ -43,7 +43,6 @@
 #include <map>
 #include <tuple>
 #include <utility>
-#include <iostream>
 
 #define DEBUG_TYPE "TreeParserComment"
 
@@ -284,8 +283,6 @@ void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, co
 	// ending line is adjacent to the declaration line so they can be attached as header comments.
 	//
 	for (const std::pair<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string> comment : comments)
-{
-std::cout << "Adding comment '" << std::get<0>(comment.first) << "/" << filename << "' " << std::get<3>(comment.first) << "/" << lineNumber << " '" << comment.second << std::endl;
 		if (std::get<0>(comment.first) == filename &&
 		  (std::get<3>(comment.first) == lineNumber ||
 		    (std::get<3>(comment.first) < lineNumber && (std::get<3>(comment.first) + 1) == lineNumber)))
@@ -293,8 +290,6 @@ std::cout << "Adding comment '" << std::get<0>(comment.first) << "/" << filename
 			headerComment << (firstComment ? "" : "\n---- Next Comment ----\n") << comment.second;
 			firstComment	= false;
 		}
-else std::cout << "----------------_> SKIPPING" << std::endl;
-}
 
 	if (!headerComment.str().empty())
 	{

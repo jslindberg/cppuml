@@ -811,18 +811,12 @@ void UMLExporter::addClassComments(const std::vector<std::shared_ptr<UML::Common
   const std::string & commentOwner,
   std::stringstream & outComments) const
 {
-if (commentOwner == "testbed_core_PublicEngine") std::cout << "Adding comments for PublicEngine" << std::endl;
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 	{
-if (commentOwner == "testbed_core_PublicEngine") std::cout << "\tFound comment" << std::endl;
 		if (comment->getBody().starts_with(TYPEDEF_COMMENT_START) ||
 		  (!drawLocationComments && comment->getBody().starts_with(COMMENT_START)))
-{
-if (commentOwner == "testbed_core_PublicEngine") std::cout << "\tSkipping comment '" << comment->getBody() << "'" << std::endl;
 			continue;
-}
 
-if (commentOwner == "testbed_core_PublicEngine") std::cout << "\tDrawing comment '" << comment->getBody() << "'" << std::endl;
 		outComments << "note left of " << commentOwner << "\n" <<
 		  sanitizePlantUMLNoteBody(comment->getBody()) <<
 		  (comment->getBody().ends_with("\n") ? "" : "\n") << "end note\n";
