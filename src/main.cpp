@@ -27,7 +27,7 @@
 
 #include "UMLConfig.h"
 #include "TreeParser.h"
-#include "UMLExporter.h"
+#include "PlantUMLExporter.h"
 #include "UtilityFunctions.h"
 
 #include <clang/Tooling/CommonOptionsParser.h>	// for CommonOptionsParser
@@ -537,13 +537,12 @@ int main(int argc, const char **argv)
 	std::unique_ptr<clang::tooling::FrontendActionFactory>
 						factory(clang::tooling::newFrontendActionFactory<TreeParserAction>());
 	TreeParserVisitor			visitor;
-	UMLExporter				exporter;
-
 	setGlobalVisitor(&visitor);
 
 	int					result(tool.run(factory.get()));
 
 	setGlobalVisitor(nullptr);
 	visitor.resolveGeneralizations();
-	exporter.writeUML(configuration, visitor.getNamespaces(), visitor.getClasses());
+	PlantUMLExporter	exporter(configuration, visitor.getNamespaces(), visitor.getClasses());
+	exporter.writeUML();
 }

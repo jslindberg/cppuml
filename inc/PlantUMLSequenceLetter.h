@@ -1,0 +1,95 @@
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / /
+#ifndef PLANTUMLSEQUENCELETTER_H
+#define PLANTUMLSEQUENCELETTER_H
+
+#include "PlantUMLHelpers.h"
+#include "UMLExporter.h"
+#include "UMLLetter.h"
+
+#include <vector>
+
+namespace UML
+{
+	namespace Interactions
+	{
+		class Message;
+		class MessageOccurrenceSpecification;
+		class OccurrenceSpecification;
+	}
+}
+
+class PlantUMLSequenceLetter : public UMLLetter
+{
+public:
+	PlantUMLSequenceLetter(const UMLExportContext & context,
+	  const LetterSpec & spec,
+	  const PlantUMLTextHelpers & textHelpers);
+
+	void	writeUML(void) const override;
+private:
+	struct SequenceDiagram
+	{
+		std::stringstream							outClasses;
+		std::stringstream							outMessages;
+		std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>	drawnClasses;
+		std::vector<std::string>						recursionStack;
+		std::shared_ptr<const UML::CommonStructure::NamedElement>		initialClass;
+		const UMLConfig &							config;
+		unsigned								descent = 0;
+
+		SequenceDiagram(const UMLConfig & _config) : config(_config) {}
+	};
+
+	void			fixReceiverName(std::string & name) const;
+	void			drawSequenceClass(std::stringstream & outClasses,
+					  const std::string & name,
+					  const std::string & alias,
+					  const std::string & typedefs) const;
+	bool			isSequenceClassDrawn(const std::string & name,
+					  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+	std::tuple<std::shared_ptr<const UML::StructuredClassifiers::Class>, bool>
+					findActualReceiver(const std::string & receiverName,
+					  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+	const std::string	buildAliasFromName(const std::string & name) const;
+	bool			drawFunction(SequenceDiagram & diagram,
+					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+					  const std::string & className,
+					  const std::string & classAlias,
+					  const std::string & returnAlias,
+					  const std::string & returnOp,
+					  const std::shared_ptr<const UML::Classification::Operation> op,
+					  bool isFirst) const;
+	std::string		buildQualifiedFunctionIdentifier(const std::string & className,
+					  const std::shared_ptr<const UML::Classification::Operation> op) const;
+	bool			ifStackContains(const std::vector<std::string> & recursionStack,
+					  const std::string & name) const;
+	void			extractFunction(SequenceDiagram & diagram,
+					  std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event,
+					  std::shared_ptr<UML::Interactions::Message> message,
+					  const std::string & classAlias) const;
+	bool			extractStatements(SequenceDiagram & diagram,
+					  const std::string & classAlias,
+					  const std::string & returnAlias,
+					  const std::string & returnOp,
+					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
+					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const;
+	bool			extractBlock(SequenceDiagram & diagram,
+					  std::shared_ptr<UML::Interactions::Message> message,
+					  const std::string & classAlias,
+					  const std::string & returnAlias,
+					  const std::string & returnOp) const;
+	void			addSequenceComments
+					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+					  bool drawLocationComments,
+					  const std::string classAlias,
+					  std::stringstream & outMessages) const;
+	void			addGotoComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+					  const std::string classAlias,
+					  std::stringstream & outMessages) const;
+
+	const UMLExportContext &		m_context;
+	LetterSpec			m_spec;
+	const PlantUMLTextHelpers &	m_textHelpers;
+};
+
+#endif // PLANTUMLSEQUENCELETTER_H
