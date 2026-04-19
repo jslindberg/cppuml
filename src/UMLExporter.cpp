@@ -801,25 +801,31 @@ void UMLExporter::addAssociation(const UMLConfig & config,
 	if (isFriendAssociation)
 		for (const std::shared_ptr<const UML::CommonStructure::Comment> & comment : association->getOwnedComment())
 			outAssociations << "note on link\n" <<
-			  comment->getBody() <<
+			  sanitizePlantUMLNoteBody(comment->getBody()) <<
 			  (comment->getBody().ends_with("\n") ? "" : "\n") <<
 			  "end note\n";
-}
+	}
 
 void UMLExporter::addClassComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
   bool drawLocationComments,
   const std::string & commentOwner,
   std::stringstream & outComments) const
 {
+if (commentOwner == "testbed_core_PublicEngine") std::cout << "Adding comments for PublicEngine" << std::endl;
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 	{
-		if ((drawLocationComments && comment->getBody().starts_with(COMMENT_START)) ||
-		  (!drawLocationComments && !comment->getBody().starts_with(TYPEDEF_COMMENT_START)))
-		{
-			outComments << "note left of " << commentOwner << "\n" <<
-			  comment->getBody() <<
-			  (comment->getBody().ends_with("\n") ? "" : "\n") << "end note\n";
-		}
+if (commentOwner == "testbed_core_PublicEngine") std::cout << "\tFound comment" << std::endl;
+		if (comment->getBody().starts_with(TYPEDEF_COMMENT_START) ||
+		  (!drawLocationComments && comment->getBody().starts_with(COMMENT_START)))
+{
+if (commentOwner == "testbed_core_PublicEngine") std::cout << "\tSkipping comment '" << comment->getBody() << "'" << std::endl;
+			continue;
+}
+
+if (commentOwner == "testbed_core_PublicEngine") std::cout << "\tDrawing comment '" << comment->getBody() << "'" << std::endl;
+		outComments << "note left of " << commentOwner << "\n" <<
+		  sanitizePlantUMLNoteBody(comment->getBody()) <<
+		  (comment->getBody().ends_with("\n") ? "" : "\n") << "end note\n";
 	}
 }
 
@@ -837,12 +843,12 @@ void UMLExporter::addTypedefComments(const std::shared_ptr<const UML::Structured
 			std::stringstream	typedefs;
 			std::string		separator;
 
-			outComments << "note left of " << commentOwner << "\n" <<
-			  comment->getBody() <<
-			  (comment->getBody().ends_with("\n") ? "" : "\n") << "end note\n";
+				outComments << "note left of " << commentOwner << "\n" <<
+				  sanitizePlantUMLNoteBody(comment->getBody()) <<
+				  (comment->getBody().ends_with("\n") ? "" : "\n") << "end note\n";
 
-			break;
-		}
+				break;
+			}
 }
 
 void UMLExporter::addStereotypeComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
@@ -1110,11 +1116,11 @@ std::string UMLExporter::buildOperationSignature(const std::shared_ptr<const UML
 
 			std::tie(typeString, typeNames)	=
 			  rebuildTypeString(p->getType(), fullyQualifyParameterTypes, true, true);
-			signature << typeString;
-			allTypeNames.merge(typeNames);
+			    signature << typeString;
+			    allTypeNames.merge(typeNames);
 
 			if (includeDefaults && !p->getDefaultKW().empty())
-				signature << " = " << p->getDefaultKW();
+				signature << " = " << flattenPlantUMLLineText(p->getDefaultKW());
 		}
 
 		if (firstParameter)	// i.e., there were no parameters
@@ -1804,17 +1810,18 @@ bool UMLExporter::extractBlock(SequenceDiagram & diagram,
 			{
 				const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
 
-				addSequenceComments(operand->getOwnedComment(),
-				  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
-				    diagram.config.isDrawBlockLocationComments(diagram.initialClass, localFlags),
-				  classAlias,
-				  diagram.outMessages);
+					addSequenceComments(operand->getOwnedComment(),
+					  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
+					    diagram.config.isDrawBlockLocationComments(diagram.initialClass, localFlags),
+					  classAlias,
+					  diagram.outMessages);
 
-				if (operand->getGuard() && operand->getGuard()->getSpecification())
-					diagram.outMessages << groupType << " " <<
-					  operand->getGuard()->getSpecification()->stringValue() << "\n";
-				else
-					diagram.outMessages << groupType << "\n";
+					if (operand->getGuard() && operand->getGuard()->getSpecification())
+						diagram.outMessages << groupType << " " <<
+						  flattenPlantUMLLineText(operand->getGuard()->getSpecification()->stringValue()) <<
+						  "\n";
+					else
+						diagram.outMessages << groupType << "\n";
 
 				for (const std::shared_ptr<UML::Interactions::InteractionFragment> fragment:
 				  operand->getFragment())
@@ -2288,14 +2295,15 @@ void UMLExporter::addSequenceComments(const std::vector<std::shared_ptr<UML::Com
 {
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 	{
-		if (drawLocationComments && comment->getBody().starts_with(COMMENT_START))
-		{
-			if (classAlias.empty())
-				outMessages << "note right\n" << comment->getBody() << "\nend note\n";
-			else
-				outMessages << "note over " << classAlias << "\n" << comment->getBody() << "\nend note\n";
+			if (drawLocationComments && comment->getBody().starts_with(COMMENT_START))
+			{
+				if (classAlias.empty())
+					outMessages << "note right\n" << sanitizePlantUMLNoteBody(comment->getBody()) << "\nend note\n";
+				else
+					outMessages << "note over " << classAlias << "\n" << sanitizePlantUMLNoteBody(comment->getBody()) <<
+					  "\nend note\n";
+			}
 		}
-	}
 }
 
 void UMLExporter::addGotoComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
@@ -2306,7 +2314,8 @@ void UMLExporter::addGotoComments(const std::vector<std::shared_ptr<UML::CommonS
 	{
 		if (!comment->getBody().starts_with("Goto:  "))
 		{
-			outMessages << "note over " << classAlias << "\n" << comment->getBody() << "\nend note\n";
+			outMessages << "note over " << classAlias << "\n" << sanitizePlantUMLNoteBody(comment->getBody()) <<
+			  "\nend note\n";
 		}
 	}
 }

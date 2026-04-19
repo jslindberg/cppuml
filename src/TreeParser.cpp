@@ -420,53 +420,51 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 
 		m_commentedFiles.insert(m_context->getFullLoc(declaration->getBeginLoc()).getFileID());
 
-		for (const std::pair<unsigned, clang::RawComment *> & comment : *rcl)
-		{
-			clang::FullSourceLoc	fullLocation(m_context->getSourceManager().
-			  getComposedLoc(m_context->getFullLoc(declaration->getBeginLoc()).getFileID(), comment.first),
-			  m_context->getSourceManager());
-			clang::FullSourceLoc	endLocation(m_context->getSourceManager().
-			  getComposedLoc(m_context->getFullLoc(declaration->getEndLoc()).getFileID(), comment.first),
-			  m_context->getSourceManager());
-			clang::RawComment *	rc(comment.second);
-
-			if (rc && !rc->isInvalid())
+			for (const std::pair<unsigned, clang::RawComment *> & comment : *rcl)
 			{
-				LLVM_DEBUG({llvm::dbgs() << "\tRaw Comment A (" << comment.first << " = " <<
-				  // This is just the relative directory.
-				  // ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
-				  //   fullLocation.getFileEntry()->getDir()->getName().str() : "<unspecified>") << "/" <<
-				  // This is the relative directory with the filename.
-				  (fullLocation.getFileEntryRef() ?
-				    fullLocation.getFileEntryRef()->getName().str() :
-				    "<unspecified>") <<
-				  ":" <<
-				  // This pair of values appears to be the same in all examples I've encountered...
-				  // fullLocation.getSpellingLineNumber() << ":" <<
-				  // fullLocation.getSpellingColumnNumber() << " (" <<
-				  // ...as this pair pf values.
-				  fullLocation.getLineNumber() << ":" <<
-				  fullLocation.getColumnNumber() << " to " <<
-				  endLocation.getLineNumber() << ":" <<
-				  endLocation.getColumnNumber() <<
-				  "):  " << rc->getRawText(localContext.getSourceManager()).str();});
+				clang::RawComment *	rc(comment.second);
 
-				recordComment
-				  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
-				  fullLocation.getLineNumber(),
-				  fullLocation.getColumnNumber(),
-				  endLocation.getLineNumber(),
-				  endLocation.getColumnNumber(),
-				  rc->getRawText(localContext.getSourceManager()).str());
-				config.extractLocalFlags
-				  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
-				  fullLocation.getLineNumber(),
-				  fullLocation.getColumnNumber(),
-				  endLocation.getLineNumber(),
-				  endLocation.getColumnNumber(),
-				  rc->getRawText(localContext.getSourceManager()).str());
+				if (rc && !rc->isInvalid())
+				{
+					clang::SourceRange	rawRange(rc->getSourceRange());
+					clang::FullSourceLoc	fullLocation(m_context->getFullLoc(rawRange.getBegin()));
+					clang::FullSourceLoc	endLocation(m_context->getFullLoc(rawRange.getEnd()));
+
+					LLVM_DEBUG({llvm::dbgs() << "\tRaw Comment A (" << comment.first << " = " <<
+					  // This is just the relative directory.
+					  // ((fullLocation.getFileEntry() && fullLocation.getFileEntry()->getDir()) ? 
+					  //   fullLocation.getFileEntry()->getDir()->getName().str() : "<unspecified>") << "/" <<
+					  // This is the relative directory with the filename.
+					  (fullLocation.getFileEntryRef() ?
+					    fullLocation.getFileEntryRef()->getName().str() :
+					    "<unspecified>") <<
+					  ":" <<
+					  // This pair of values appears to be the same in all examples I've encountered...
+					  // fullLocation.getSpellingLineNumber() << ":" <<
+					  // fullLocation.getSpellingColumnNumber() << " (" <<
+					  // ...as this pair pf values.
+					  fullLocation.getLineNumber() << ":" <<
+					  fullLocation.getColumnNumber() << " to " <<
+					  endLocation.getLineNumber() << ":" <<
+					  endLocation.getColumnNumber() <<
+					  "):  " << rc->getRawText(localContext.getSourceManager()).str();});
+
+					recordComment
+					  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
+					  fullLocation.getSpellingLineNumber(),
+					  fullLocation.getSpellingColumnNumber(),
+					  endLocation.getSpellingLineNumber(),
+					  endLocation.getSpellingColumnNumber(),
+					  rc->getRawText(localContext.getSourceManager()).str());
+					config.extractLocalFlags
+					  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
+					  fullLocation.getSpellingLineNumber(),
+					  fullLocation.getSpellingColumnNumber(),
+					  endLocation.getSpellingLineNumber(),
+					  endLocation.getSpellingColumnNumber(),
+					  rc->getRawText(localContext.getSourceManager()).str());
+				}
 			}
-		}
 	}
 
 	//

@@ -54,7 +54,8 @@ public:
     int (*callback)(int, int);
 };
 
-int free_combine(testbed::core::Base *base, testbed::core::PublicEngine &engine, int count = 1);
+	int free_combine(testbed::core::Base *base, testbed::core::PublicEngine &engine, int count = 1 +
+	  2);
 
 inline Node *Edge::connect(Node &source, Node &target)
 {

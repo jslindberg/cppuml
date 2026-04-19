@@ -119,5 +119,14 @@ extern std::string		getPseudoQualifiedFunctionName(const clang::FunctionDecl * f
 // Convert a '::'-separate name string into a vector of strings containing the parts of the name.
 //
 extern std::vector<std::string>	buildNameStringVector(const std::string & qualifiedName);
+//
+// Replace note terminator lines in user-controlled text so they remain inert when emitted inside
+// PlantUML note blocks.
+//
+extern std::string sanitizePlantUMLNoteBody(const std::string & body);
+//
+// Collapse physical line breaks in user-controlled text so exported PlantUML labels stay on one line.
+//
+extern std::string flattenPlantUMLLineText(const std::string & text);
 
 #endif // UTILITYFUNCTIONS_H

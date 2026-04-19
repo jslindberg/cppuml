@@ -43,6 +43,7 @@
 #include <map>
 #include <tuple>
 #include <utility>
+#include <iostream>
 
 #define DEBUG_TYPE "TreeParserComment"
 
@@ -268,17 +269,32 @@ void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, co
 	std::string		filename(fullLocation.getFileEntryRef() ?
 				  fullLocation.getFileEntryRef()->getName().str() :
 				  "<unspecified>");
-	unsigned		lineNumber(fullLocation.getLineNumber());
+	unsigned		lineNumber(fullLocation.getSpellingLineNumber());
 	std::stringstream	headerComment;
 	bool			firstComment(true);
 
+	//
+	// The 'comments' map stores entries as:
+	//   pair<
+	//     tuple<filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber>,
+	//     commentText
+	//   >
+	// The tuple identifies the full source span of a raw comment, and the string value is the
+	// cleaned text recorded from that span.  Here we look for comments in the same file whose
+	// ending line is adjacent to the declaration line so they can be attached as header comments.
+	//
 	for (const std::pair<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string> comment : comments)
+{
+std::cout << "Adding comment '" << std::get<0>(comment.first) << "/" << filename << "' " << std::get<3>(comment.first) << "/" << lineNumber << " '" << comment.second << std::endl;
 		if (std::get<0>(comment.first) == filename &&
-		  (std::get<3>(comment.first) == lineNumber || std::get<3>(comment.first) == (lineNumber + 1)))
+		  (std::get<3>(comment.first) == lineNumber ||
+		    (std::get<3>(comment.first) < lineNumber && (std::get<3>(comment.first) + 1) == lineNumber)))
 		{
 			headerComment << (firstComment ? "" : "\n---- Next Comment ----\n") << comment.second;
 			firstComment	= false;
 		}
+else std::cout << "----------------_> SKIPPING" << std::endl;
+}
 
 	if (!headerComment.str().empty())
 	{

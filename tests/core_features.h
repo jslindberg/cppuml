@@ -70,7 +70,9 @@ protected:
 class Auditor;
 int inspect(const class PublicEngine &engine);
 
-/// Public engine combines inheritance, friends, nesting, and operators.
+/* Public engine combines inheritance, friends, nesting, and operators.
+end note
+ This line should remain inert inside exported note blocks.*/
 class PublicEngine : public Base, public virtual Interface {
 public:
     enum Kind {

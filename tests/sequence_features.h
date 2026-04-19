@@ -112,7 +112,11 @@ inline int Worker::branch(Path path, int seed)
     while (seed < 3)
         ++seed;
 
-    return path == Path::fast ? local.echo(seed) : recursive_probe(seed);
+    if (path == Path::fast &&
+      seed > 1)
+        return local.echo(seed);
+    else
+        return recursive_probe(seed);
 }
 
 inline Coordinator::Coordinator()

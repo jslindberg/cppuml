@@ -40,10 +40,19 @@
 #include <cctype>
 #include <map>
 #include <algorithm>
+#include <regex>
 
 const std::string	COMMENT_START("-- Source Locations --");
 const std::string	TYPEDEF_COMMENT_START("-- Typedefs --");
 const std::string	VIRTUAL_POINTER_CALL_COMMENT_START("-- Virtual Pointer Call --");
+
+struct QualifiedNameCacheEntry
+{
+	std::string					value;
+	std::string					localName;
+	const UML::CommonStructure::NamedElement *	owner;
+	std::string					ownerQualifiedName;
+};
 
 void buildQualifiedName(std::stringstream & stream,
   const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -70,17 +79,30 @@ void buildQualifiedName(std::stringstream & stream,
 std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
 {
 	static const std::string							colons("::");
-	static std::map<const UML::CommonStructure::NamedElement *, std::string>	cache;
-	std::map<const UML::CommonStructure::NamedElement *, std::string>::iterator	cachedValue(cache.find(element.get()));
+	static std::map<const UML::CommonStructure::NamedElement *, QualifiedNameCacheEntry>	cache;
+	auto										cachedValue(cache.find(element.get()));
+	std::shared_ptr<const UML::CommonStructure::NamedElement>			owner
+	  (std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(element->getOwner()));
+	const std::string								ownerQualifiedName
+	  (owner && !owner->getName().empty() ? buildQualifiedName(owner) : "");
 
-	if (cachedValue != cache.end())
-		return cachedValue->second;
+	if (cachedValue != cache.end() &&
+	  cachedValue->second.localName == element->getName() &&
+	  cachedValue->second.owner == owner.get() &&
+	  cachedValue->second.ownerQualifiedName == ownerQualifiedName)
+		return cachedValue->second.value;
 
 	std::stringstream	stream;
 
 	buildQualifiedName(stream, element, colons);
 
-	cache[element.get()]	= stream.str();
+	cache[element.get()]	=
+	  {
+		stream.str(),
+		element->getName(),
+		owner.get(),
+		ownerQualifiedName
+	  };
 
 	return stream.str();
 }
@@ -151,11 +173,18 @@ std::string getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionD
 std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
 {
 	static const std::string							underscore("_");
-	static std::map<const UML::CommonStructure::NamedElement *, std::string>	cache;
-	std::map<const UML::CommonStructure::NamedElement *, std::string>::iterator	cachedValue(cache.find(element.get()));
+	static std::map<const UML::CommonStructure::NamedElement *, QualifiedNameCacheEntry>	cache;
+	auto										cachedValue(cache.find(element.get()));
+	std::shared_ptr<const UML::CommonStructure::NamedElement>			owner
+	  (std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(element->getOwner()));
+	const std::string								ownerQualifiedName
+	  (owner && !owner->getName().empty() ? buildQualifiedName(owner) : "");
 
-	if (cachedValue != cache.end())
-		return cachedValue->second;
+	if (cachedValue != cache.end() &&
+	  cachedValue->second.localName == element->getName() &&
+	  cachedValue->second.owner == owner.get() &&
+	  cachedValue->second.ownerQualifiedName == ownerQualifiedName)
+		return cachedValue->second.value;
 
 	std::stringstream	stream;
 
@@ -176,14 +205,22 @@ std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedEl
 				if (ownedActual)
 					stream << "_" << buildAlias(ownedActual);
 			}
-	}
+		}
 
-	std::string &	modString(cache[element.get()]);
+	std::string	modString;
 
 	modString.reserve(stream.str().size() + 1);
 
 	for (std::string::value_type c : stream.str())
 		modString += ((std::isalnum(c) || c == '_') ? c : '_');
+
+	cache[element.get()]	=
+	  {
+		modString,
+		element->getName(),
+		owner.get(),
+		ownerQualifiedName
+	  };
 
 	return modString;
 }
@@ -208,6 +245,40 @@ std::vector<std::string> buildNameStringVector(const std::string & qualifiedName
 		}
 
 	return parts;
+}
+
+std::string sanitizePlantUMLNoteBody(const std::string & body)
+{
+	static const std::regex	endNotePattern("^\\s*end\\s+note\\s*$", std::regex_constants::icase);
+	std::stringstream	sanitized;
+	std::size_t		lineStart(0);
+
+	while (lineStart < body.size())
+	{
+		const std::size_t	lineEnd(body.find('\n', lineStart));
+		const bool		hasNewline(lineEnd != std::string::npos);
+		const std::size_t	lineLength((hasNewline ? lineEnd : body.size()) - lineStart);
+		const std::string	line(body.substr(lineStart, lineLength));
+
+		if (std::regex_match(line, endNotePattern))
+			sanitized << "end_note";
+		else
+			sanitized << line;
+
+		if (hasNewline)
+			sanitized << '\n';
+
+		lineStart	= hasNewline ? lineEnd + 1 : body.size();
+	}
+
+	return sanitized.str();
+}
+
+std::string flattenPlantUMLLineText(const std::string & text)
+{
+	static const std::regex	newlinePattern("\\r\\n|[\\r\\n]+");
+
+	return std::regex_replace(text, newlinePattern, " ");
 }
 
 std::string buildEnclosingPackagesRecursion(std::stringstream & stream,
