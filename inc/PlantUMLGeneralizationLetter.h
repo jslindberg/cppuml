@@ -30,11 +30,11 @@ private:
 	GeneralizationMode	getMode(void) const;
 
 	const UMLExportContext &		m_context;
-	LetterSpec			m_spec;
-	const PlantUMLTextHelpers &	m_textHelpers;
-	const PlantUMLCommentWriter &	m_commentWriter;
-	const PlantUMLRelationshipWriter & m_relationshipWriter;
-	const PlantUMLClassNodeWriter &	m_classNodeWriter;
+	LetterSpec				m_spec;
+	const PlantUMLTextHelpers &		m_textHelpers;
+	const PlantUMLCommentWriter &		m_commentWriter;
+	const PlantUMLRelationshipWriter &	m_relationshipWriter;
+	const PlantUMLClassNodeWriter &		m_classNodeWriter;
 };
 
 #endif // PLANTUMLGENERALIZATIONLETTER_H

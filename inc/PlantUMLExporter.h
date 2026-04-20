@@ -23,7 +23,7 @@ private:
 	PlantUMLTextHelpers		m_textHelpers;
 	PlantUMLCommentWriter		m_commentWriter;
 	PlantUMLRelationshipWriter	m_relationshipWriter;
-	PlantUMLClassNodeWriter	m_classNodeWriter;
+	PlantUMLClassNodeWriter		m_classNodeWriter;
 };
 
 #endif // PLANTUMLEXPORTER_H

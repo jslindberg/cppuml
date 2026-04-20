@@ -42,52 +42,52 @@ private:
 
 	void			fixReceiverName(std::string & name) const;
 	void			drawSequenceClass(std::stringstream & outClasses,
-					  const std::string & name,
-					  const std::string & alias,
-					  const std::string & typedefs) const;
+				  const std::string & name,
+				  const std::string & alias,
+				  const std::string & typedefs) const;
 	bool			isSequenceClassDrawn(const std::string & name,
-					  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+				  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
 	std::tuple<std::shared_ptr<const UML::StructuredClassifiers::Class>, bool>
-					findActualReceiver(const std::string & receiverName,
-					  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+				findActualReceiver(const std::string & receiverName,
+				  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
 	const std::string	buildAliasFromName(const std::string & name) const;
 	bool			drawFunction(SequenceDiagram & diagram,
-					  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
-					  const std::string & className,
-					  const std::string & classAlias,
-					  const std::string & returnAlias,
-					  const std::string & returnOp,
-					  const std::shared_ptr<const UML::Classification::Operation> op,
-					  bool isFirst) const;
+				  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
+				  const std::string & className,
+				  const std::string & classAlias,
+				  const std::string & returnAlias,
+				  const std::string & returnOp,
+				  const std::shared_ptr<const UML::Classification::Operation> op,
+				  bool isFirst) const;
 	std::string		buildQualifiedFunctionIdentifier(const std::string & className,
-					  const std::shared_ptr<const UML::Classification::Operation> op) const;
+				  const std::shared_ptr<const UML::Classification::Operation> op) const;
 	bool			ifStackContains(const std::vector<std::string> & recursionStack,
-					  const std::string & name) const;
+				  const std::string & name) const;
 	void			extractFunction(SequenceDiagram & diagram,
-					  std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event,
-					  std::shared_ptr<UML::Interactions::Message> message,
-					  const std::string & classAlias) const;
+				  std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event,
+				  std::shared_ptr<UML::Interactions::Message> message,
+				  const std::string & classAlias) const;
 	bool			extractStatements(SequenceDiagram & diagram,
-					  const std::string & classAlias,
-					  const std::string & returnAlias,
-					  const std::string & returnOp,
-					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
-					  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const;
+				  const std::string & classAlias,
+				  const std::string & returnAlias,
+				  const std::string & returnOp,
+				  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
+				  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const;
 	bool			extractBlock(SequenceDiagram & diagram,
-					  std::shared_ptr<UML::Interactions::Message> message,
-					  const std::string & classAlias,
-					  const std::string & returnAlias,
-					  const std::string & returnOp) const;
+				  std::shared_ptr<UML::Interactions::Message> message,
+				  const std::string & classAlias,
+				  const std::string & returnAlias,
+				  const std::string & returnOp) const;
 	void			addSequenceComments
-					  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
-					  bool drawLocationComments,
-					  const std::string classAlias,
-					  std::stringstream & outMessages) const;
+				  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
+				  bool drawLocationComments,
+				  const std::string classAlias,
+				  std::stringstream & outMessages) const;
 	void			addGotoComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
-					  const std::string classAlias,
-					  std::stringstream & outMessages) const;
+				  const std::string classAlias,
+				  std::stringstream & outMessages) const;
 
-	const UMLExportContext &		m_context;
+	const UMLExportContext &	m_context;
 	LetterSpec			m_spec;
 	const PlantUMLTextHelpers &	m_textHelpers;
 };

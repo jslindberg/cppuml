@@ -18,16 +18,16 @@ public:
 
 	void	writeUML(void) const override;
 private:
-	void			removeNSClasses(std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
+	void				removeNSClasses(std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
 					  const std::string & topLevelNS) const;
-	void			generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+	void				generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 					  bool isConcrete,
 					  GenVisFlags genVisFlag,
 					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
 					  std::stringstream & outClasses,
 					  std::stringstream & outGeneralizations,
 					  std::set<std::string> & writtenGeneralizations) const;
-	void			generateBindingRealizations
+	void				generateBindingRealizations
 					  (std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
 					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
 					  std::stringstream & outClasses,
@@ -50,11 +50,11 @@ private:
 					  const std::set<ConfigFlags> & localFlags) const;
 
 	const UMLExportContext &		m_context;
-	LetterSpec			m_spec;
-	const PlantUMLTextHelpers &	m_textHelpers;
-	const PlantUMLCommentWriter &	m_commentWriter;
-	const PlantUMLRelationshipWriter & m_relationshipWriter;
-	const PlantUMLClassNodeWriter &	m_classNodeWriter;
+	LetterSpec				m_spec;
+	const PlantUMLTextHelpers &		m_textHelpers;
+	const PlantUMLCommentWriter &		m_commentWriter;
+	const PlantUMLRelationshipWriter &	m_relationshipWriter;
+	const PlantUMLClassNodeWriter &		m_classNodeWriter;
 };
 
 #endif // PLANTUMLCLASSLETTER_H
