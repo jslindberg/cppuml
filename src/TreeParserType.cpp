@@ -149,13 +149,13 @@ static std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> merg
 		return std::make_tuple(aliasType, alias);
 	}
 
-	std::shared_ptr<ClassTuple>	aliasType(treeParser->findClass(alias));
+	std::shared_ptr<ClassRecord>	aliasRecord(treeParser->findClass(alias));
 
-	if (!std::get<2>(*aliasType))
+	if (!aliasRecord->node)
 	{
 		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
-		std::get<2>(*aliasType)		= newClass;
-		newClass->setName(std::get<1>(*aliasType).back());
+		aliasRecord->node		= newClass;
+		newClass->setName(aliasRecord->nameParts.back());
 
 		std::shared_ptr<UML::Classification::Substitution>
 		  substitution(std::make_shared<UML::Classification::Substitution>());
@@ -163,13 +163,13 @@ static std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> merg
 		substitution->setContract(std::dynamic_pointer_cast<UML::Classification::Classifier>(type));
 		substitution->setSubstitutingClassifier(newClass);
 		newClass->addSubstitution(substitution);
-		initializeClassOwnership(newClass, std::get<1>(*aliasType), treeParser);
+		initializeClassOwnership(newClass, aliasRecord->nameParts, treeParser);
 		appendLocationCommentOnce(newClass, treeParser->getContext()->getFullLoc(declaration->getBeginLoc()), "");
 	}
 
-	mergeTypedefComment(aliasType, declaration, treeParser);
+	mergeTypedefComment(aliasRecord, declaration, treeParser);
 
-	return std::make_tuple(std::get<2>(*aliasType), std::get<0>(*aliasType));
+	return std::make_tuple(aliasRecord->node, aliasRecord->fullyQualifiedName);
 }
 
 static std::string computeBuiltinTypeName(const clang::BuiltinType * builtinType)
@@ -688,14 +688,16 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		{
 			LLVM_DEBUG({llvm::dbgs() << "Found anonymous buildType Class " << fullyQualifiedName;});
 
-			std::shared_ptr<ClassTuple>	classTuple(new ClassTuple(fullyQualifiedName,
+			std::shared_ptr<ClassRecord>	classRecord(std::make_shared<ClassRecord>(ClassRecord{
+			  fullyQualifiedName,
 			  buildNameStringVector(fullyQualifiedName),
-			  std::make_shared<ClassImpl>()));
+			  std::make_shared<ClassImpl>()
+			}));
 
-			std::get<2>(*classTuple)->setName("(anonymous)");
-			treeParser->addClassTuple(classTuple);
+			classRecord->node->setName("(anonymous)");
+			treeParser->addClassTuple(classRecord);
 
-			umlType	= std::get<2>(*classTuple);
+			umlType	= classRecord->node;
 
 			addDependencyToClass(containerType, umlType);
 		}
@@ -736,10 +738,10 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		}
 		else
 		{
-			std::shared_ptr<ClassTuple> existingType(treeParser->findClass(fullyQualifiedName));
+			std::shared_ptr<ClassRecord> existingRecord(treeParser->findClass(fullyQualifiedName));
 
-			if (std::get<2>(*existingType))
-				umlType	= std::get<2>(*existingType);
+			if (existingRecord->node)
+				umlType	= existingRecord->node;
 			else
 				umlType	= makeSimpleType(fullyQualifiedName);
 
@@ -844,24 +846,24 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		fullyQualifiedName	= getPseudoQualifiedName(baseClass);
 
-		std::shared_ptr<ClassTuple> existingType(treeParser->findClass(fullyQualifiedName));
+		std::shared_ptr<ClassRecord> existingRecord(treeParser->findClass(fullyQualifiedName));
 
 		auto	baseTemplateClassifier
-		  (std::dynamic_pointer_cast<UML::Classification::Classifier>(std::get<2>(*existingType)));
+		  (std::dynamic_pointer_cast<UML::Classification::Classifier>(existingRecord->node));
 
 		if (baseTemplateClassifier && baseTemplateClassifier->getOwnedTemplateSignature())
 		{
-			umlType	= makeTemplateInstantiation(std::get<2>(*existingType), icnType->getInjectedTST(), treeParser);
+			umlType	= makeTemplateInstantiation(existingRecord->node, icnType->getInjectedTST(), treeParser);
 
 			addDependencyToClass(containerType, umlType);
 		}
 		else
 		{
-			if (std::get<2>(*existingType))
+			if (existingRecord->node)
 			{
 				LLVM_DEBUG({llvm::dbgs() << 	
 				  "Partially instantiated template without its parameters???  " << fullyQualifiedName;});
-				umlType	= std::get<2>(*existingType);
+				umlType	= existingRecord->node;
 			}
 			else
 				umlType	= makeSimpleType(fullyQualifiedName);
@@ -957,20 +959,20 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 		const clang::CXXRecordDecl *	templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 		const std::string
 		  fullyQualifiedName(templateClass ? getPseudoQualifiedName(templateClass) : "UNNAMED");
-		std::shared_ptr<ClassTuple>	rootClass(treeParser->findClass(fullyQualifiedName));
+		std::shared_ptr<ClassRecord>	rootRecord(treeParser->findClass(fullyQualifiedName));
 
 		//
 		// If we've found a template instantiation with this name get the reference to the bound template instead.
 		//
-		if (std::get<2>(*rootClass) &&
-		  !std::get<2>(*rootClass)->getTemplateBinding().empty() &&
-		  std::dynamic_pointer_cast<ClassImpl>(std::get<2>(*rootClass)->getTemplateBinding()[0]->getBoundElement()))
-			std::get<2>(*rootClass)	=
-			  std::dynamic_pointer_cast<ClassImpl>(std::get<2>(*rootClass)->getTemplateBinding()[0]->getBoundElement());
+		if (rootRecord->node &&
+		  !rootRecord->node->getTemplateBinding().empty() &&
+		  std::dynamic_pointer_cast<ClassImpl>(rootRecord->node->getTemplateBinding()[0]->getBoundElement()))
+			rootRecord->node	=
+			  std::dynamic_pointer_cast<ClassImpl>(rootRecord->node->getTemplateBinding()[0]->getBoundElement());
 
 		LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tTemplate from name " << fullyQualifiedName;});
 
-		return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
+		return std::make_tuple(rootRecord->node, fullyQualifiedName);
 	}
 	case clang::TemplateName::QualifiedTemplate:
 	{
@@ -1015,11 +1017,11 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 			 templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 			const std::string
 			  fullyQualifiedName(templateClass ? getPseudoQualifiedName(templateClass) : "UNNAMED");
-			std::shared_ptr<ClassTuple>	rootClass(treeParser->findClass(fullyQualifiedName));
+			std::shared_ptr<ClassRecord>	rootRecord(treeParser->findClass(fullyQualifiedName));
 
 			LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tTemplate from name " << fullyQualifiedName;});
 
-			return std::make_tuple(std::get<2>(*rootClass), fullyQualifiedName);
+			return std::make_tuple(rootRecord->node, fullyQualifiedName);
 		}
 
 		LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tIncomplete using template name";});

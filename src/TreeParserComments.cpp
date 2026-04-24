@@ -41,12 +41,26 @@
 
 #include <filesystem>
 #include <map>
-#include <tuple>
 #include <utility>
 
 #define DEBUG_TYPE "TreeParserComment"
 
-static std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string>	comments;
+static std::map<SourceSpanKey, std::string>	comments;
+
+static SourceSpanKey makeSourceSpanKey(const std::string & filename,
+  unsigned startLineNumber,
+  unsigned startColumnNumber,
+  unsigned endLineNumber,
+  unsigned endColumnNumber)
+{
+	return {
+		filename,
+		startLineNumber,
+		startColumnNumber,
+		endLineNumber,
+		endColumnNumber
+	};
+}
 
 static void	mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c, const std::string & tdString, bool isDirect);
 
@@ -144,14 +158,14 @@ std::shared_ptr<UML::CommonStructure::Comment> getTypedefComment(const std::shar
 	return std::shared_ptr<UML::CommonStructure::Comment>();
 }
 
-void mergeTypedefComment(std::shared_ptr<ClassTuple> tdClass,
+void mergeTypedefComment(std::shared_ptr<ClassRecord> typedefRecord,
   clang::TypedefNameDecl * declaration,
   const TreeParserVisitor * treeParser)
 {
 	std::stringstream		tdEntry;
-	std::shared_ptr<ClassImpl>	c(std::get<2>(*tdClass));
+	std::shared_ptr<ClassImpl>	c(typedefRecord->node);
 
-	tdEntry << std::get<0>(*tdClass);
+	tdEntry << typedefRecord->fullyQualifiedName;
 
 	const clang::FullSourceLoc &	fullLocation(treeParser->getContext()->getFullLoc(declaration->getBeginLoc()));
 	std::string			filepath;
@@ -258,8 +272,11 @@ void recordComment(const std::string & filename,
 
 	if (!config.getElisionFlag() && !cleanComment.str().empty())
 	{
-		comments[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)] =
-		  cleanComment.str();
+		comments[makeSourceSpanKey(filename,
+		  startLineNumber,
+		  startColumnNumber,
+		  endLineNumber,
+		  endColumnNumber)] = cleanComment.str();
 	}
 }
 
@@ -274,18 +291,16 @@ void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, co
 
 	//
 	// The 'comments' map stores entries as:
-	//   pair<
-	//     tuple<filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber>,
-	//     commentText
-	//   >
-	// The tuple identifies the full source span of a raw comment, and the string value is the
+	//   pair<SourceSpanKey, commentText>
+	// The SourceSpanKey identifies the full source span of a raw comment, and the string value is the
 	// cleaned text recorded from that span.  Here we look for comments in the same file whose
 	// ending line is adjacent to the declaration line so they can be attached as header comments.
 	//
-	for (const std::pair<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string> comment : comments)
-		if (std::get<0>(comment.first) == filename &&
-		  (std::get<3>(comment.first) == lineNumber ||
-		    (std::get<3>(comment.first) < lineNumber && (std::get<3>(comment.first) + 1) == lineNumber)))
+	for (const std::pair<SourceSpanKey, std::string> & comment : comments)
+		if (comment.first.filename == filename &&
+		  (comment.first.endLineNumber == lineNumber ||
+		    (comment.first.endLineNumber < lineNumber &&
+		      (comment.first.endLineNumber + 1) == lineNumber)))
 		{
 			headerComment << (firstComment ? "" : "\n---- Next Comment ----\n") << comment.second;
 			firstComment	= false;

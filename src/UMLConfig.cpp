@@ -52,9 +52,9 @@ std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_descendantDiagrams;
 std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_parentChildDiagrams;
 std::string										UMLConfig::m_commentFlag("<>->");
 bool											UMLConfig::m_elisionFlag(false);
-std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::set<ConfigFlags>>	UMLConfig::m_localFlags;
+std::map<SourceSpanKey, std::set<ConfigFlags>>						UMLConfig::m_localFlags;
 std::map<std::shared_ptr<const UML::CommonStructure::Element>,
-  std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>>			UMLConfig::m_classLocations;
+  SourceSpanKey>										UMLConfig::m_classLocations;
 const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	UMLConfig::m_dtNames =
 {
 	"class",
@@ -129,6 +129,21 @@ const std::string	NO_DESCEND_FUNCTION("no descend function");
 const std::string	NO_OPERATION_BLOCK("no operation block");
 const std::string	NO_ATTRIBUTE_BLOCK("no attribute block");
 
+static SourceSpanKey makeSourceSpanKey(const std::string & filename,
+  unsigned startLineNumber,
+  unsigned startColumnNumber,
+  unsigned endLineNumber,
+  unsigned endColumnNumber)
+{
+	return {
+		filename,
+		startLineNumber,
+		startColumnNumber,
+		endLineNumber,
+		endColumnNumber
+	};
+}
+
 void UMLConfig::extractLocalFlags(const std::string & filename,
   unsigned startLineNumber,
   unsigned startColumnNumber,
@@ -187,83 +202,66 @@ void UMLConfig::parseFlag(const std::string flagString,
   unsigned endLineNumber,
   unsigned endColumnNumber)
 {
+	SourceSpanKey	span(makeSourceSpanKey(filename,
+	  startLineNumber,
+	  startColumnNumber,
+	  endLineNumber,
+	  endColumnNumber));
+
 	if (flagString.starts_with(DRAW_CLASS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_CLASS);
+		m_localFlags[span].insert(ConfigFlags::DRAW_CLASS);
 	else if (flagString.starts_with(PUBLIC_ONLY))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::PUBLIC_ONLY);
+		m_localFlags[span].insert(ConfigFlags::PUBLIC_ONLY);
 	else if (flagString.starts_with(SIMPLE_TYPES))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::SIMPLE_TYPES);
+		m_localFlags[span].insert(ConfigFlags::SIMPLE_TYPES);
 	else if (flagString.starts_with(COMPLEX_TYPES))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::COMPLEX_TYPES);
+		m_localFlags[span].insert(ConfigFlags::COMPLEX_TYPES);
 	else if (flagString.starts_with(DRAW_PACKAGES))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_PACKAGES);
+		m_localFlags[span].insert(ConfigFlags::DRAW_PACKAGES);
 	else if (flagString.starts_with(DRAW_FULLY_QUALIFIED_NAMES))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_FULLY_QUALIFIED_NAMES);
+		m_localFlags[span].insert(ConfigFlags::DRAW_FULLY_QUALIFIED_NAMES);
 	else if (flagString.starts_with(DRAW_COMMENTS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_COMMENTS);
+		m_localFlags[span].insert(ConfigFlags::DRAW_COMMENTS);
 	else if (flagString.starts_with(DRAW_LOCATION_COMMENTS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_LOCATION_COMMENTS);
+		m_localFlags[span].insert(ConfigFlags::DRAW_LOCATION_COMMENTS);
 	else if (flagString.starts_with(DRAW_CALL_LOCATION_COMMENTS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_CALL_LOCATION_COMMENTS);
+		m_localFlags[span].insert(ConfigFlags::DRAW_CALL_LOCATION_COMMENTS);
 	else if (flagString.starts_with(DRAW_BLOCK_LOCATION_COMMENTS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS);
+		m_localFlags[span].insert(ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS);
 	else if (flagString.starts_with(DRAW_TYPEDEF_COMMENTS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_TYPEDEF_COMMENTS);
+		m_localFlags[span].insert(ConfigFlags::DRAW_TYPEDEF_COMMENTS);
 	else if (flagString.starts_with(DRAW_FUNCTION))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::DRAW_FUNCTION);
+		m_localFlags[span].insert(ConfigFlags::DRAW_FUNCTION);
 	else if (flagString.starts_with(GENVIS_NONE))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::GENVIS_NONE);
+		m_localFlags[span].insert(ConfigFlags::GENVIS_NONE);
 	else if (flagString.starts_with(GENVIS_NONPUBLIC))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::GENVIS_NONPUBLIC);
+		m_localFlags[span].insert(ConfigFlags::GENVIS_NONPUBLIC);
 	else if (flagString.starts_with(GENVIS_ALL))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::GENVIS_ALL);
+		m_localFlags[span].insert(ConfigFlags::GENVIS_ALL);
 	else if (flagString.starts_with(OPERATION_TEMPLATES))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::OPERATION_TEMPLATES);
+		m_localFlags[span].insert(ConfigFlags::OPERATION_TEMPLATES);
 	else if (flagString.starts_with(OPERATION_PARAMETERS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::OPERATION_PARAMETERS);
+		m_localFlags[span].insert(ConfigFlags::OPERATION_PARAMETERS);
 	else if (flagString.starts_with(OPERATION_NAMES))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::OPERATION_NAMES);
+		m_localFlags[span].insert(ConfigFlags::OPERATION_NAMES);
 	else if (flagString.starts_with(OPERATION_QUALIFY_PARAMETERS))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::OPERATION_QUALIFY_PARAMETERS);
+		m_localFlags[span].insert(ConfigFlags::OPERATION_QUALIFY_PARAMETERS);
 	else if (flagString.starts_with(NO_DRAW_FUNCTION))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::NO_DRAW_FUNCTION);
+		m_localFlags[span].insert(ConfigFlags::NO_DRAW_FUNCTION);
 	else if (flagString.starts_with(NO_DESCEND_FUNCTION))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::NO_DESCEND_FUNCTION);
+		m_localFlags[span].insert(ConfigFlags::NO_DESCEND_FUNCTION);
 	else if (flagString.starts_with(NO_OPERATION_BLOCK))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::NO_OPERATION_BLOCK);
+		m_localFlags[span].insert(ConfigFlags::NO_OPERATION_BLOCK);
 	else if (flagString.starts_with(NO_ATTRIBUTE_BLOCK))
-		m_localFlags[std::make_tuple(filename, startLineNumber, startColumnNumber, endLineNumber, endColumnNumber)].
-		  insert(ConfigFlags::NO_ATTRIBUTE_BLOCK);
+		m_localFlags[span].insert(ConfigFlags::NO_ATTRIBUTE_BLOCK);
 }
 
 void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> element,
   const clang::FullSourceLoc & beginLocation,
   const clang::FullSourceLoc & endLocation)
 {
-	m_classLocations[element]	= std::make_tuple(beginLocation.getFileEntryRef() ?
-	    beginLocation.getFileEntryRef()->getName().str() : "<unspecified>",
+	m_classLocations[element]	= makeSourceSpanKey(beginLocation.getFileEntryRef() ?
+	  beginLocation.getFileEntryRef()->getName().str() : "<unspecified>",
 	  beginLocation.getLineNumber(),
 	  beginLocation.getColumnNumber(),
 	  endLocation.getLineNumber(),
@@ -271,8 +269,7 @@ void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> el
 
 }
 
-std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>
-  UMLConfig::getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const
+SourceSpanKey UMLConfig::getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const
 {
 	return m_classLocations[element];
 }

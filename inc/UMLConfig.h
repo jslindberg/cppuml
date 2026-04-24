@@ -31,11 +31,12 @@
 #include <vector>
 #include <array>
 #include <map>
-#include <tuple>
 #include <string>
 #include <algorithm>
 #include <utility>
 #include <memory>
+
+#include <TreeParserTypes.h>
 
 namespace clang
 {
@@ -116,10 +117,8 @@ private:
 	static const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	m_dtNames;
 	static const std::array<std::string, static_cast<unsigned long int>(GenVisFlags::NUM_TYPES)>	m_gvNames;
 	static bool											m_elisionFlag;
-	static std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>,
-	  std::set<ConfigFlags>>									m_localFlags;
-	static std::map<std::shared_ptr<const UML::CommonStructure::Element>,
-	  std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>>				m_classLocations;
+	static std::map<SourceSpanKey, std::set<ConfigFlags>>						m_localFlags;
+	static std::map<std::shared_ptr<const UML::CommonStructure::Element>, SourceSpanKey>		m_classLocations;
 	static bool											m_writeComplexTypes;
 	static bool											m_drawPackages;
 	static bool											m_drawComments;
@@ -339,8 +338,7 @@ public:
 					  (std::shared_ptr<UML::CommonStructure::Element> element,
 					  const clang::FullSourceLoc & beginLocation,
 					  const clang::FullSourceLoc & endLocation);
-	std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>
-					getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
+	SourceSpanKey			getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
 
 	void				setDrawSTD(bool newFlag)				{ m_drawSTD = newFlag; }
 	bool				getDrawSTD(void) const					{ return m_drawSTD; }

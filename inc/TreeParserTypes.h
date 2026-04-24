@@ -25,6 +25,7 @@
 #ifndef TREEPARSERTYPES_H
 #define TREEPARSERTYPES_H
 
+#include <compare>
 #include <memory>
 #include <string>
 #include <vector>
@@ -44,19 +45,39 @@ namespace UML
 	}
 }
 
-typedef std::tuple<std::string,	// fully-qualified name
-  std::vector<std::string>,	// Fully-qualified name parts
-  std::shared_ptr<UML::CommonStructure::Namespace>>						NamespaceTuple;
+struct SourceSpanKey
+{
+	std::string	filename;
+	unsigned	startLineNumber;
+	unsigned	startColumnNumber;
+	unsigned	endLineNumber;
+	unsigned	endColumnNumber;
 
-typedef std::vector<std::shared_ptr<NamespaceTuple>>						NamespaceList;
+	auto operator<=>(const SourceSpanKey &) const = default;
+};
 
-typedef std::tuple<std::string,	// fully-qualified name
-  std::vector<std::string>,	// fully-qualified name parts
-  std::shared_ptr<ClassImpl>>									ClassTuple;
+struct NamespaceRecord
+{
+	std::string						fullyQualifiedName;
+	std::vector<std::string>				nameParts;
+	std::shared_ptr<UML::CommonStructure::Namespace>	node;
+};
 
-typedef std::vector<std::shared_ptr<ClassTuple>>						ClassList;
+typedef std::vector<std::shared_ptr<NamespaceRecord>>						NamespaceList;
 
-typedef std::tuple<std::string, // fully-qualified name
-  std::shared_ptr<UML::Interactions::Interaction>>						DummyEndpointTuple;
+struct ClassRecord
+{
+	std::string			fullyQualifiedName;
+	std::vector<std::string>	nameParts;
+	std::shared_ptr<ClassImpl>	node;
+};
+
+typedef std::vector<std::shared_ptr<ClassRecord>>						ClassList;
+
+struct DummyEndpointRecord
+{
+	std::string						fullyQualifiedName;
+	std::shared_ptr<UML::Interactions::Interaction>	interaction;
+};
 
 #endif // TREEPARSERTYPES_H

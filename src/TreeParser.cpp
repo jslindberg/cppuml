@@ -97,10 +97,14 @@ TreeParserVisitor::TreeParserVisitor(void)
 	//
 	// Ensure that the global namespace is the first one in the list of namespaces.
 	//
-	std::shared_ptr<PackageImpl>	newPackage(std::make_shared<PackageImpl>());
-	std::vector<std::string>	nameParts;
-	std::shared_ptr<NamespaceTuple>	namespaceTuple(new NamespaceTuple("", nameParts, newPackage));
-	m_namespaces.push_back(namespaceTuple);
+	std::shared_ptr<PackageImpl>		newPackage(std::make_shared<PackageImpl>());
+	std::vector<std::string>		nameParts;
+	std::shared_ptr<NamespaceRecord>	namespaceRecord(std::make_shared<NamespaceRecord>(NamespaceRecord{
+	  "",
+	  nameParts,
+	  newPackage
+	}));
+	m_namespaces.push_back(namespaceRecord);
 	newPackage->setName("");
 
 	std::shared_ptr<UML::CommonStructure::Comment>	locationComment(std::make_shared<UML::CommonStructure::Comment>());
@@ -173,10 +177,13 @@ std::shared_ptr<UML::CommonStructure::Namespace>
 			std::shared_ptr<PackageImpl>	newPackage(std::make_shared<PackageImpl>());
 			std::vector<std::string>
 			  nameParts(fullyQualifiedName.begin(), fullyQualifiedName.begin() + (namePartIndex + 1));
-			std::shared_ptr<NamespaceTuple>
-			  namespaceTuple(new NamespaceTuple(intermediateName.str(), nameParts, newPackage));
+			std::shared_ptr<NamespaceRecord>	namespaceRecord(std::make_shared<NamespaceRecord>(NamespaceRecord{
+			  intermediateName.str(),
+			  nameParts,
+			  newPackage
+			}));
 
-			m_namespaces.push_back(namespaceTuple);
+			m_namespaces.push_back(namespaceRecord);
 			newPackage->setName(namePart);
 			newPackage->setNestingPackage(parentNamespace);
 			newPackage->setOwner(parentNamespace);
@@ -249,18 +256,18 @@ std::shared_ptr<UML::StructuredClassifiers::Class>
 			separator	= "::";
 		}
 
-		std::shared_ptr<ClassTuple>	intermediateType(findClass(intermediateFQN.str()));
+		std::shared_ptr<ClassRecord>	intermediateRecord(findClass(intermediateFQN.str()));
 
-		assert(!std::get<2>(*intermediateType) &&
+		assert(!intermediateRecord->node &&
 		  "Class was not found in its namespace, but was found in the total class list.");
 
 		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
-		std::get<2>(*intermediateType)	= newClass;
+		intermediateRecord->node	= newClass;
 		parentClass			= newClass;
-		newClass->setName(std::get<1>(*intermediateType).back());
+		newClass->setName(intermediateRecord->nameParts.back());
 
 		std::shared_ptr<PackageImpl>
-		  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(std::get<1>(*intermediateType))));
+		  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(intermediateRecord->nameParts)));
 
 		
 		assert(containingNS && "Unable to find namespace for despite having just done that.");
@@ -295,21 +302,21 @@ std::shared_ptr<UML::StructuredClassifiers::Class>
 
 std::shared_ptr<UML::CommonStructure::Namespace> TreeParserVisitor::findNamespace(const std::string & fullyQualifiedName) const
 {
-	for (const std::shared_ptr<NamespaceTuple> nst : m_namespaces)
-		if (fullyQualifiedName == std::get<0>(*nst))
-			return std::get<2>(*nst);
+	for (const std::shared_ptr<NamespaceRecord> nst : m_namespaces)
+		if (fullyQualifiedName == nst->fullyQualifiedName)
+			return nst->node;
 
 	return std::shared_ptr<UML::CommonStructure::Namespace>();
 }
 
 std::shared_ptr<UML::Packages::Package> TreeParserVisitor::getGlobalNamespace(void)
 {
-	return std::dynamic_pointer_cast<UML::Packages::Package>(std::get<2>(*m_namespaces[0]));
+	return std::dynamic_pointer_cast<UML::Packages::Package>(m_namespaces[0]->node);
 }
 
 std::shared_ptr<UML::Packages::Package> TreeParserVisitor::getGlobalNamespace(void) const
 {
-	return std::dynamic_pointer_cast<UML::Packages::Package>(std::get<2>(*m_namespaces[0]));
+	return std::dynamic_pointer_cast<UML::Packages::Package>(m_namespaces[0]->node);
 }
 
 std::shared_ptr<UML::Packages::Package>
@@ -340,10 +347,13 @@ std::shared_ptr<UML::Packages::Package>
 
 		std::shared_ptr<PackageImpl>	newPackage(std::make_shared<PackageImpl>());
 		std::vector<std::string>	qualifiedParts(nameParts.begin(), nameParts.begin() + namePartIndex + 1);
-		std::shared_ptr<NamespaceTuple>
-		  namespaceTuple(new NamespaceTuple(qualifiedName.str(), qualifiedParts, newPackage));
+		std::shared_ptr<NamespaceRecord>	namespaceRecord(std::make_shared<NamespaceRecord>(NamespaceRecord{
+		  qualifiedName.str(),
+		  qualifiedParts,
+		  newPackage
+		}));
 
-		m_namespaces.push_back(namespaceTuple);
+		m_namespaces.push_back(namespaceRecord);
 		newPackage->setName(nameParts[namePartIndex]);
 		newPackage->setNestingPackage(parentNamespace);
 		newPackage->setOwner(parentNamespace);
@@ -356,35 +366,38 @@ std::shared_ptr<UML::Packages::Package>
 	return parentNamespace;
 }
 
-std::shared_ptr<DummyEndpointTuple> TreeParserVisitor::findDummyClass(const clang::CXXRecordDecl * dummyClass,
+std::shared_ptr<DummyEndpointRecord> TreeParserVisitor::findDummyClass(const clang::CXXRecordDecl * dummyClass,
   const std::string & fullyQualifiedName)
 {
-	for (std::shared_ptr<DummyEndpointTuple> & endpoint : m_dummyEndpoints)
-		if (fullyQualifiedName == std::get<0>(*endpoint))
-			return endpoint;
+	for (std::shared_ptr<DummyEndpointRecord> & endpointRecord : m_dummyEndpoints)
+		if (fullyQualifiedName == endpointRecord->fullyQualifiedName)
+			return endpointRecord;
 
 	m_dummyEndpoints.emplace_back
-	  (std::make_shared<DummyEndpointTuple>(fullyQualifiedName, std::make_shared<UML::Interactions::Interaction>()));
+	  (std::make_shared<DummyEndpointRecord>(DummyEndpointRecord{
+	    fullyQualifiedName,
+	    std::make_shared<UML::Interactions::Interaction>()
+	  }));
 
-	std::shared_ptr<UML::Interactions::Interaction> &	endpoint(std::get<1>(*m_dummyEndpoints.back()));
+	std::shared_ptr<UML::Interactions::Interaction> &	endpointInteraction(m_dummyEndpoints.back()->interaction);
 	std::shared_ptr<UML::Interactions::Lifeline>		lifeline(new UML::Interactions::Lifeline);
 
 	if (dummyClass)
 	{
-			addTemplateParameters(endpoint, dummyClass->getDescribedClassTemplate(), this);
-		addTemplateArguments(endpoint, getClassTemplateArguments(dummyClass), this);
+		addTemplateParameters(endpointInteraction, dummyClass->getDescribedClassTemplate(), this);
+		addTemplateArguments(endpointInteraction, getClassTemplateArguments(dummyClass), this);
 	}
 
-	endpoint->setName(fullyQualifiedName);
+	endpointInteraction->setName(fullyQualifiedName);
 	//
 	// This is all of the Lifeline initialization that we want to do contrary to what is done in initializeInteraction
 	// to just connect the interaction and lifeline to the new class.  We need this much because a message in an
 	// interaction wants to refer to the Lifeline.
 	//
-	endpoint->addLifeline(lifeline);
-	endpoint->addCovered(lifeline);
-	lifeline->setInteraction(endpoint);
-	lifeline->addCoveredBy(endpoint);
+	endpointInteraction->addLifeline(lifeline);
+	endpointInteraction->addCovered(lifeline);
+	lifeline->setInteraction(endpointInteraction);
+	lifeline->addCoveredBy(endpointInteraction);
 
 	return m_dummyEndpoints.back();
 }
@@ -557,17 +570,17 @@ void TreeParserVisitor::listNamespaces(void) const
 
 	LLVM_DEBUG( \
 	{ \
-		for (const std::shared_ptr<NamespaceTuple> p : m_namespaces) \
+		for (const std::shared_ptr<NamespaceRecord> p : m_namespaces) \
 		{ \
-			std::shared_ptr<UML::CommonStructure::Comment>	comment(getLocationComment(std::get<2>(*p))); \
+			std::shared_ptr<UML::CommonStructure::Comment>	comment(getLocationComment(p->node)); \
 			\
-			llvm::dbgs() << "Namespace:  " << std::get<2>(*p)->getName() << "\n" << \
+			llvm::dbgs() << "Namespace:  " << p->node->getName() << "\n" << \
 			  (comment ? comment->getBody() : ""); \
 		} \
 		\
 		llvm::dbgs() << ""; \
 		\
-		listNamespaces(std::get<2>(*m_namespaces[0]), 0); \
+		listNamespaces(m_namespaces[0]->node, 0); \
 	});
 }
 
@@ -595,8 +608,8 @@ std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> TreeParserVisitor:
 
 	namespaces.reserve(m_namespaces.size());
 
-	for (const std::shared_ptr<NamespaceTuple> ns : m_namespaces)
-		namespaces.emplace_back(std::get<2>(*ns));
+	for (const std::shared_ptr<NamespaceRecord> ns : m_namespaces)
+		namespaces.emplace_back(ns->node);
 
 	return namespaces;
 }
@@ -607,14 +620,14 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 
 	classes.reserve(m_classList.size());
 
-	for (const std::shared_ptr<ClassTuple> c : m_classList)
+	for (const std::shared_ptr<ClassRecord> c : m_classList)
 	{
-		if (!std::get<2>(*c))
+		if (!c->node)
 		{
-			LLVM_DEBUG({llvm::dbgs() << "NULL CLASS FOUND:  " << std::get<0>(*c);});
+			LLVM_DEBUG({llvm::dbgs() << "NULL CLASS FOUND:  " << c->fullyQualifiedName;});
 			continue;
 		}
-		classes.emplace_back(std::get<2>(*c));
+		classes.emplace_back(c->node);
 	}
 
 	return classes;
@@ -658,7 +671,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 			fullyQualifiedName.append(name);
 	}
 
-	std::shared_ptr<ClassTuple>	classTuple(findClass(fullyQualifiedName));
+	std::shared_ptr<ClassRecord>	classRecord(findClass(fullyQualifiedName));
 
 	LLVM_DEBUG({llvm::dbgs() << "Class " << name << " is " << fullyQualifiedName;});
 
@@ -681,10 +694,10 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	const clang::FullSourceLoc &	endLocation(m_context->getFullLoc(declaration->getEndLoc()));
 	std::shared_ptr<ClassImpl>	newClass;
 
-	if (!std::get<2>(*classTuple))
+	if (!classRecord->node)
 	{
 		newClass			= std::make_shared<ClassImpl>();
-		std::get<2>(*classTuple)	= newClass;
+		classRecord->node		= newClass;
 		newClass->setName(name);
 
 		//
@@ -692,11 +705,11 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 		// declarations.  Reset this location in the full initialization below if we do find the full
 		// definition.
 		//
-		if (std::get<0>(UMLConfig().getLocation(newClass)).empty())
+		if (UMLConfig().getLocation(newClass).filename.empty())
 			UMLConfig().recordLocation(newClass, beginLocation, endLocation);
 	}
 	else
-		newClass	= std::get<2>(*classTuple);
+		newClass	= classRecord->node;
 
 	if (!appendLocationCommentOnce(newClass, m_context->getFullLoc(declaration->getBeginLoc()),
 	  declaration->isCompleteDefinition() ? " [Full]" : ""))
@@ -707,7 +720,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	if (!declaration->isCompleteDefinition())
 		return true;
 
-	initializeClassOwnership(newClass, std::get<1>(*classTuple), this);
+	initializeClassOwnership(newClass, classRecord->nameParts, this);
 
 	if (declaration->isUnion())
 		newClass->addStereotype(std::make_shared<StereotypeUnion>());
@@ -715,7 +728,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	UMLConfig().recordLocation(newClass, beginLocation, endLocation);
 	addGeneralizations(newClass, declaration, this);
 	addTemplateParameters(newClass, declaration->getDescribedClassTemplate(), this);
-	addPendingFriends(classTuple);
+	addPendingFriends(classRecord);
 	addFriends(newClass, declaration, this);
 	addAttributes(newClass, declaration, this);
 	addOperations(newClass, declaration, this);
@@ -733,27 +746,30 @@ void TreeParserVisitor::resolveGeneralizations(void)
 		}
 		else
 		{
-			std::shared_ptr<ClassTuple>	c(findClass(std::get<0>(unresolved)));
+			std::shared_ptr<ClassRecord>	c(findClass(std::get<0>(unresolved)));
 
-			if (!std::get<2>(*c))
+			if (!c->node)
 			{
 				LLVM_DEBUG({llvm::dbgs() << std::get<0>(unresolved) << " is still unresolved?!?!";});
 			}
 			else
-				std::get<1>(unresolved)->setGeneral(std::get<2>(*c));
+				std::get<1>(unresolved)->setGeneral(c->node);
 		}
 
 }
 
-std::shared_ptr<ClassTuple> TreeParserVisitor::findClass(const std::string & fullyQualifiedName)
+std::shared_ptr<ClassRecord> TreeParserVisitor::findClass(const std::string & fullyQualifiedName)
 {
-	for (std::shared_ptr<ClassTuple> c : m_classList)
-		if (std::get<0>(*c) == fullyQualifiedName)
+	for (std::shared_ptr<ClassRecord> c : m_classList)
+		if (c->fullyQualifiedName == fullyQualifiedName)
 			return c;
 
-	std::shared_ptr<ClassTuple>	classTuple
-	  (new ClassTuple(fullyQualifiedName, buildNameStringVector(fullyQualifiedName), std::shared_ptr<ClassImpl>()));
-	m_classList.push_back(classTuple);
+	std::shared_ptr<ClassRecord>	classRecord(std::make_shared<ClassRecord>(ClassRecord{
+	  fullyQualifiedName,
+	  buildNameStringVector(fullyQualifiedName),
+	  std::shared_ptr<ClassImpl>()
+	}));
+	m_classList.push_back(classRecord);
 
 	return m_classList.back();
 }
@@ -808,24 +824,24 @@ void TreeParserVisitor::indexOperationDecl(const clang::FunctionDecl * functionD
 }
 
 #if (0)
-void TreeParserVisitor::addClasstuple(std::shared_ptr<ClassTuple> newClass)
+void TreeParserVisitor::addClassTuple(std::shared_ptr<ClassRecord> newClass)
 {
 	m_classList.push_back(newClass);
 }
 #endif
 
-void TreeParserVisitor::addPendingFriends(std::shared_ptr<ClassTuple> oldFriend)
+void TreeParserVisitor::addPendingFriends(std::shared_ptr<ClassRecord> oldFriend)
 {
-	auto	multimapRange(m_pendingFriends.equal_range(std::get<0>(*oldFriend)));
+	auto	multimapRange(m_pendingFriends.equal_range(oldFriend->fullyQualifiedName));
 
 	for (std::multimap<std::string, std::pair<std::shared_ptr<ClassImpl>, std::shared_ptr<UML::Packages::Stereotype>>>::iterator
 	  i=multimapRange.first;
 	  i!=multimapRange.second;
 	  i++)
 	{
-		LLVM_DEBUG({llvm::dbgs() << "\t\tRestoring " << std::get<0>(*oldFriend) << " as friend to " <<
+		LLVM_DEBUG({llvm::dbgs() << "\t\tRestoring " << oldFriend->fullyQualifiedName << " as friend to " <<
 		  i->second.first->getName();});
-		addDependencyToClass(i->second.first, std::get<2>(*oldFriend), i->second.second);
+		addDependencyToClass(i->second.first, oldFriend->node, i->second.second);
 	}
 
 	m_pendingFriends.erase(multimapRange.first, multimapRange.second);
@@ -872,11 +888,11 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 		clang::CXXRecordDecl *	parentClassDecl(methodDecl->getParent());
 		std::string		fullyQualifiedName(getPseudoQualifiedName(parentClassDecl));
 		ClassList::iterator	parentClass(std::find_if(m_classList.begin(), m_classList.end(),
-					  [ & fullyQualifiedName ] (auto & c) { return std::get<0>(*c) == fullyQualifiedName; }));
+					  [ & fullyQualifiedName ] (auto & c) { return c->fullyQualifiedName == fullyQualifiedName; }));
 
 		assert(parentClass != m_classList.end() && "Class not found when visiting function decl.");
 
-		methodClass	= std::get<2>(**parentClass);
+		methodClass	= (*parentClass)->node;
 		op		= findOperationByDecl(functionDecl);
 
 		if (!op)
@@ -896,15 +912,15 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 	else
 	{
 		std::string		signatureKey(buildFunctionDeclSignatureKey(*functionDecl, this));
-		std::shared_ptr<ClassTuple>		classTuple(findClass(UTILITY_CLASS_LABEL));
+		std::shared_ptr<ClassRecord>		classRecord(findClass(UTILITY_CLASS_LABEL));
 
-		if (!std::get<2>(*classTuple))
+		if (!classRecord->node)
 		{
-			std::get<2>(*classTuple)	= std::make_shared<ClassImpl>();
-			std::get<2>(*classTuple)->setName(UTILITY_CLASS_LABEL);
+			classRecord->node	= std::make_shared<ClassImpl>();
+			classRecord->node->setName(UTILITY_CLASS_LABEL);
 		}
 
-		methodClass	= std::get<2>(*classTuple);
+		methodClass	= classRecord->node;
 		op		= findOperationByDecl(functionDecl);
 
 		if (!op)

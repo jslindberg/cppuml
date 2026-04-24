@@ -72,9 +72,9 @@ static std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl
 		return std::shared_ptr<ClassImpl>();
 
 	std::string			fullyQualifiedName(getPseudoQualifiedName(declaration));
-	std::shared_ptr<ClassTuple>	classTuple(treeParser->findClass(fullyQualifiedName));
+	std::shared_ptr<ClassRecord>	classRecord(treeParser->findClass(fullyQualifiedName));
 
-	if (!std::get<2>(*classTuple))
+	if (!classRecord->node)
 	{
 		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
 		std::string			name(declaration->getNameAsString());
@@ -83,10 +83,10 @@ static std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl
 			name	= fullyQualifiedName;
 
 		newClass->setName(name);
-		std::get<2>(*classTuple)	= newClass;
+		classRecord->node		= newClass;
 	}
 
-	return std::get<2>(*classTuple);
+	return classRecord->node;
 }
 
 void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
@@ -466,15 +466,15 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 			}
 			else if (clang::FunctionDecl * funcDecl = clang::dyn_cast<clang::FunctionDecl>(friendDecl))
 			{
-				std::shared_ptr<ClassTuple>	friendTuple(treeParser->findClass(UTILITY_CLASS_LABEL));
+				std::shared_ptr<ClassRecord>	friendRecord(treeParser->findClass(UTILITY_CLASS_LABEL));
 
-				if (!std::get<2>(*friendTuple))
+				if (!friendRecord->node)
 				{
-					std::get<2>(*friendTuple)	= std::make_shared<ClassImpl>();
-					std::get<2>(*friendTuple)->setName(UTILITY_CLASS_LABEL);
+					friendRecord->node	= std::make_shared<ClassImpl>();
+					friendRecord->node->setName(UTILITY_CLASS_LABEL);
 				}
 
-				addDependencyToClass(std::get<2>(*friendTuple), newClass, std::make_shared<StereotypeFriend>(),
+				addDependencyToClass(friendRecord->node, newClass, std::make_shared<StereotypeFriend>(),
 				  buildFriendCommentBody(getPseudoQualifiedName(funcDecl)));
 			}
 			else if (clang::FunctionTemplateDecl * funcDecl = clang::dyn_cast<clang::FunctionTemplateDecl>(friendDecl))
@@ -486,15 +486,15 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 					friendOwner	= ensureClassFromDecl(methodDecl->getParent(), treeParser);
 				else
 				{
-					std::shared_ptr<ClassTuple>	friendTuple(treeParser->findClass(UTILITY_CLASS_LABEL));
+					std::shared_ptr<ClassRecord>	friendRecord(treeParser->findClass(UTILITY_CLASS_LABEL));
 
-					if (!std::get<2>(*friendTuple))
+					if (!friendRecord->node)
 					{
-						std::get<2>(*friendTuple)	= std::make_shared<ClassImpl>();
-						std::get<2>(*friendTuple)->setName(UTILITY_CLASS_LABEL);
+						friendRecord->node	= std::make_shared<ClassImpl>();
+						friendRecord->node->setName(UTILITY_CLASS_LABEL);
 					}
 
-					friendOwner	= std::get<2>(*friendTuple);
+					friendOwner	= friendRecord->node;
 				}
 
 				addDependencyToClass(friendOwner, newClass, std::make_shared<StereotypeFriend>(),
@@ -706,7 +706,7 @@ void addOperations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 // The imagined class wili exist in the namespace of the class that uses the template parameter, and normally
 // be just a name with no members defined.
 //
-//void	imagineClass(std::shared_ptr<ClassTuple> imaginedClass);
+//void	imagineClass(std::shared_ptr<ClassRecord> imaginedRecord);
 
 static const std::string getTypeQualifiedName(const clang::TemplateSpecializationType * type, TreeParserVisitor * treeParser)
 {
@@ -816,11 +816,11 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 //
 // WHen this function is eventually removed also remove the imagineLocation content in initializeClassOwnership.
 //
-void TreeParserVisitor::imagineClass(std::shared_ptr<ClassTuple> imaginedClass)
+void TreeParserVisitor::imagineClass(std::shared_ptr<ClassRecord> imaginedRecord)
 {
 	std::shared_ptr<ClassImpl>	newClass(new ClassImpl);
-	std::get<2>(*imaginedClass)	= newClass;
-	newClass->setName(std::get<1>(*imaginedClass).back());
-	initializeClassOwnership(newClass, std::get<1>(*imaginedClass));
+	imaginedRecord->node		= newClass;
+	newClass->setName(imaginedRecord->nameParts.back());
+	initializeClassOwnership(newClass, imaginedRecord->nameParts);
 }
 #endif

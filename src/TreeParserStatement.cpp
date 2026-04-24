@@ -1759,13 +1759,13 @@ void buildReturnStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningCl
 {
 	buildExpression(owningClass, function, fragment, returnStatement->getRetValue(), treeParser);
 
-	std::shared_ptr<DummyEndpointTuple>		classTuple(treeParser->findDummyClass(nullptr, "<return placeholder>"));
-	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);
+	std::shared_ptr<DummyEndpointRecord>		endpointRecord(treeParser->findDummyClass(nullptr, "<return placeholder>"));
+	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(endpointRecord->interaction->getLifeline()[0]);
 	std::shared_ptr<OperationImpl>			returnStmt(std::make_shared<OperationImpl>());
 
 	returnStmt->setName("<return>");
-	returnStmt->setClassKW(std::get<1>(*classTuple));
-	std::get<1>(*classTuple)->addOwnedOperation(returnStmt);
+	returnStmt->setClassKW(endpointRecord->interaction);
+	endpointRecord->interaction->addOwnedOperation(returnStmt);
 	appendFunctionCall(fragment, returnStmt, otherLifeline, treeParser->getContext()->getFullLoc(returnStatement->getBeginLoc()),
 	  UML::Interactions::REPLY);
 }
@@ -2118,12 +2118,12 @@ void buildCXXConstructExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ow
 
 	if (calledClass)
 	{
-		std::shared_ptr<DummyEndpointTuple>		classTuple(treeParser->findDummyClass(calledClass,
+		std::shared_ptr<DummyEndpointRecord>		endpointRecord(treeParser->findDummyClass(calledClass,
 								  getPseudoQualifiedName(calledClass)));
-		std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);
+		std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(endpointRecord->interaction->getLifeline()[0]);
 		std::shared_ptr<OperationImpl>			op(buildOperation(getConstructorName(constructor),
 								  std::shared_ptr<UML::CommonStructure::Type>(),
-								  std::get<1>(*classTuple),
+								  endpointRecord->interaction,
 								  constructor,
 								  treeParser));
 
@@ -2295,9 +2295,9 @@ void buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ownin
 		return;
 	}
 
-	std::shared_ptr<DummyEndpointTuple>		classTuple(treeParser->findDummyClass(destroyedClass,
+	std::shared_ptr<DummyEndpointRecord>		endpointRecord(treeParser->findDummyClass(destroyedClass,
 							  getPseudoQualifiedName(destroyedClass)));
-	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(std::get<1>(*classTuple)->getLifeline()[0]);
+	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(endpointRecord->interaction->getLifeline()[0]);
 
 	receiver->setMessage(message);
 	receiver->setCoveredRedefined(otherLifeline);
@@ -3146,10 +3146,10 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 	for (const clang::Expr * arg : callExpr->arguments())
 		buildExpression(owningClass, function, fragment, arg, treeParser);
 
-	std::shared_ptr<DummyEndpointTuple>		classTuple;
+	std::shared_ptr<DummyEndpointRecord>		endpointRecord;
 
 	if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
-		classTuple	= treeParser->findDummyClass(memberExpr->getRecordDecl(),
+		endpointRecord	= treeParser->findDummyClass(memberExpr->getRecordDecl(),
 		  getPseudoQualifiedName(memberExpr->getRecordDecl()));
 	else if (const clang::CXXOperatorCallExpr * operatorExpr = clang::dyn_cast<clang::CXXOperatorCallExpr>(callExpr))
 	{
@@ -3157,17 +3157,17 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 		{
 			if (const clang::CXXMethodDecl* methodDecl =
 			  clang::dyn_cast<clang::CXXMethodDecl>(operatorExpr->getDirectCallee()))
-				classTuple	= treeParser->findDummyClass(methodDecl->getParent(),
+				endpointRecord	= treeParser->findDummyClass(methodDecl->getParent(),
 				  getPseudoQualifiedName(methodDecl->getParent()));
 			else
-				classTuple	= treeParser->findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
+				endpointRecord	= treeParser->findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
 		}
 		else
-			classTuple	= treeParser->findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
+			endpointRecord	= treeParser->findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
 	}
 	else if (const clang::UserDefinedLiteral * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
 	{
-		classTuple	= treeParser->findDummyClass(nullptr, UTILITY_CLASS_LABEL);
+		endpointRecord	= treeParser->findDummyClass(nullptr, UTILITY_CLASS_LABEL);
 
 		if (udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Raw ||
 		  udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Template)
@@ -3177,9 +3177,9 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 			buildExpression(owningClass, function, fragment, udLiteral->getCookedLiteral(), treeParser);
 	}
 	else // free function
-		classTuple	= treeParser->findDummyClass(nullptr, UTILITY_CLASS_LABEL);
+		endpointRecord	= treeParser->findDummyClass(nullptr, UTILITY_CLASS_LABEL);
 
-	std::shared_ptr<UML::Interactions::Interaction>	dummyClass(std::get<1>(*classTuple));
+	std::shared_ptr<UML::Interactions::Interaction>	dummyClass(endpointRecord->interaction);
 	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(dummyClass->getLifeline()[0]);
 	std::string					functionName;
 	std::shared_ptr<OperationImpl>			op;

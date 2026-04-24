@@ -32,7 +32,6 @@
 #include <vector>
 #include <map>
 #include <unordered_map>
-#include <tuple>
 #include <memory>
 #include <sstream>
 
@@ -109,7 +108,7 @@ private:
 	// particular diagram we will look up the real class.  The class lookup will tolerate artificial utility
 	// classes like one for containing predefined functions.
 	//
-	std::vector<std::shared_ptr<DummyEndpointTuple>>						m_dummyEndpoints;
+	std::vector<std::shared_ptr<DummyEndpointRecord>>						m_dummyEndpoints;
 
 	std::multimap<std::string,
 	  std::pair<std::shared_ptr<ClassImpl>, std::shared_ptr<UML::Packages::Stereotype>>>		m_pendingFriends;
@@ -121,13 +120,13 @@ private:
 	unsigned											m_errorDiagnostic;
 
 	std::set<clang::FileID>										m_commentedFiles;
-	std::map<std::tuple<std::string, unsigned, unsigned, unsigned, unsigned>, std::string>		m_comments;
 	std::set<std::string>										m_cachedIgnoredMacros;
 
 	std::vector<std::tuple<std::string /* fully qualified name */, std::shared_ptr<GeneralizationImpl>>>
 													m_unresolvedGeneralizations;
 	std::unordered_map<const clang::FunctionDecl *, std::shared_ptr<OperationImpl>>			m_operationsByCanonicalDecl;
-	std::unordered_map<const ClassImpl *, std::unordered_map<std::string, std::shared_ptr<OperationImpl>>>	m_operationsBySignature;
+	std::unordered_map<const ClassImpl *, std::unordered_map<std::string, std::shared_ptr<OperationImpl>>>
+													m_operationsBySignature;
 
 	std::shared_ptr<UML::Packages::Package>					ensureNamespaceChain(const std::vector<std::string> & nameParts,
 								  const clang::FullSourceLoc & location);
@@ -224,7 +223,7 @@ public:
 	// Find the named class in the list of classes stored in the visitor.  Adds an empty class to the list
 	// if the requested class is not already present.
 	//
-	virtual std::shared_ptr<ClassTuple>			findClass(const std::string & fullyQualifiedName);
+	virtual std::shared_ptr<ClassRecord>			findClass(const std::string & fullyQualifiedName);
 	//
 	// Look up a previously created operation using the canonical declaration of the given function.
 	//
@@ -247,7 +246,7 @@ public:
 	//
 	// Used by the statement parsing functions to make dummy references to utility classes.
 	//
-	std::shared_ptr<DummyEndpointTuple>			findDummyClass(const clang::CXXRecordDecl * dummyClass,
+	std::shared_ptr<DummyEndpointRecord>			findDummyClass(const clang::CXXRecordDecl * dummyClass,
 								  const std::string & fullyQualifiedName);
 
 	//
@@ -261,7 +260,7 @@ public:
 	//
 	// Add the given class definition to the list maintained in the visitor.
 	//
-	virtual void						addClassTuple(std::shared_ptr<ClassTuple> newClass)
+	virtual void						addClassTuple(std::shared_ptr<ClassRecord> newClass)
 								{
 									m_classList.push_back(newClass);
 								}
@@ -296,7 +295,7 @@ protected:
 	//
 	// Once oldFriend has been parsed add it as a friend to all of the classes attached to that name in the pending friend list.
 	//
-	virtual void						addPendingFriends(std::shared_ptr<ClassTuple> oldFriend);
+	virtual void						addPendingFriends(std::shared_ptr<ClassRecord> oldFriend);
 
 	//
 	// Recursive helper function for the zero-argument version of listNamespaces.

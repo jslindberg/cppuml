@@ -75,9 +75,9 @@ std::shared_ptr<UML::CommonStructure::Comment> getLocationComment(const std::sha
 
 //
 // Find the source code location of the typedef in the declaration and either create a Comment or append to the
-// existing Comment attached to tdClass.
+// existing Comment attached to typedefRecord.
 //
-void	mergeTypedefComment(std::shared_ptr<ClassTuple> tdClass,
+void	mergeTypedefComment(std::shared_ptr<ClassRecord> typedefRecord,
 	  clang::TypedefNameDecl * declaration,
 	  const TreeParserVisitor * treeParser);
 
