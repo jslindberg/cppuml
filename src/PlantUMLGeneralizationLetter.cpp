@@ -25,6 +25,7 @@
 
 #include "PlantUMLGeneralizationLetter.h"
 
+#include "NameIdentity.h"
 #include "UtilityFunctions.h"
 
 #include <Class.h>

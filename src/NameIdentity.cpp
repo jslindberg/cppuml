@@ -1,0 +1,387 @@
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / /
+// Program:  PlantUML-Generation Plugin
+// File:     Shared ownership-aware naming and identity helpers
+// Date:     19 April 2026
+// Author:   J. S. Lindberg via Codex
+//
+// Copyright (C) 2026 Jon S. Lindberg
+//
+// This file is part of cppuml.
+//
+// cppuml is free software: you can redistribute it and/or modify it under the
+// terms of the GNU Lesser General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version.
+//
+// cppuml is distributed in the hope that it will be useful, but WITHOUT ANY
+// WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+// A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more
+// details.
+//
+// You should have received a copy of the GNU Lesser General Public License
+// along with cppuml. If not, see <https://www.gnu.org/licenses/>.
+//
+// / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / /
+
+#include "NameIdentity.h"
+
+#include "CPPStereotypes.h"
+
+#include <NamedElement.h>
+#include <Operation.h>
+#include <Parameter.h>
+#include <Stereotype.h>
+#include <TemplateBinding.h>
+#include <TemplateParameterSubstitution.h>
+#include <TemplateableElement.h>
+#include <Type.h>
+
+#include <clang/AST/Decl.h>
+#include <clang/AST/DeclCXX.h>
+#include <clang/AST/Type.h>
+
+#include <algorithm>
+#include <cctype>
+#include <map>
+#include <sstream>
+
+namespace
+{
+struct QualifiedNameCacheEntry
+{
+	std::string	value;
+	std::string	localName;
+	const UML::CommonStructure::NamedElement * owner;
+	std::string	ownerQualifiedName;
+};
+
+std::string normalizeNameComponent(const std::string & rawName)
+{
+	std::string	cleanName;
+
+	cleanName.reserve(rawName.size());
+
+	for (const std::string::value_type & c : rawName)
+		cleanName.push_back(std::isspace(static_cast<unsigned char>(c)) ? '_' : c);
+
+	return cleanName;
+}
+
+std::shared_ptr<const UML::CommonStructure::NamedElement>
+  getNamedOwner(const std::shared_ptr<const UML::CommonStructure::NamedElement> & element)
+{
+	return element ?
+	  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(element->getOwner()) :
+	  std::shared_ptr<const UML::CommonStructure::NamedElement>();
+}
+
+bool hasNamedOwner(const std::shared_ptr<const UML::CommonStructure::NamedElement> & owner)
+{
+	return owner && !owner->getName().empty();
+}
+
+QualifiedNameCacheEntry buildCacheEntry(const std::shared_ptr<const UML::CommonStructure::NamedElement> & element,
+  const std::string & value)
+{
+	std::shared_ptr<const UML::CommonStructure::NamedElement> owner(getNamedOwner(element));
+
+	return {
+		value,
+		element ? element->getName() : "",
+		owner.get(),
+		hasNamedOwner(owner) ? buildQualifiedName(owner) : ""
+	};
+}
+
+bool cacheEntryMatches(const QualifiedNameCacheEntry & cacheEntry,
+  const std::shared_ptr<const UML::CommonStructure::NamedElement> & element)
+{
+	if (!element)
+		return false;
+
+	std::shared_ptr<const UML::CommonStructure::NamedElement> owner(getNamedOwner(element));
+	const std::string ownerQualifiedName(hasNamedOwner(owner) ? buildQualifiedName(owner) : "");
+
+	return cacheEntry.localName == element->getName() &&
+	  cacheEntry.owner == owner.get() &&
+	  cacheEntry.ownerQualifiedName == ownerQualifiedName;
+}
+
+void appendQualifiedName(std::stringstream & stream,
+  const std::shared_ptr<const UML::CommonStructure::NamedElement> & element,
+  const std::string & separator)
+{
+	std::shared_ptr<const UML::CommonStructure::NamedElement> owner(getNamedOwner(element));
+	const std::string cleanName(normalizeNameComponent(element->getName()));
+
+	if (hasNamedOwner(owner))
+	{
+		appendQualifiedName(stream, owner, separator);
+		stream << separator << cleanName;
+	}
+	else
+		stream << cleanName;
+}
+
+std::string buildTypeIdentity(const std::shared_ptr<const UML::CommonStructure::Type> & type)
+{
+	if (!type)
+		return "<null>";
+
+	if (const std::shared_ptr<const UML::CommonStructure::NamedElement> namedType =
+	  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(type))
+		return buildQualifiedName(namedType);
+
+	return type->getName();
+}
+
+std::string buildMethodQualifierIdentity(const clang::FunctionDecl & functionDecl)
+{
+	std::stringstream	qualifiers;
+
+	if (const clang::CXXMethodDecl * methodDecl = clang::dyn_cast<clang::CXXMethodDecl>(&functionDecl))
+	{
+		if (methodDecl->isConst())
+			qualifiers << " const";
+		if (methodDecl->isVolatile())
+			qualifiers << " volatile";
+
+		switch(methodDecl->getRefQualifier())
+		{
+		case clang::RQ_LValue:
+			qualifiers << " &";
+			break;
+		case clang::RQ_RValue:
+			qualifiers << " &&";
+			break;
+		case clang::RQ_None:
+			break;
+		}
+	}
+
+	if (functionDecl.isVariadic())
+		qualifiers << " ...";
+
+	return qualifiers.str();
+}
+
+std::string buildOperationQualifierIdentity(const UML::Classification::Operation & operation)
+{
+	std::stringstream	qualifiers;
+
+	for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : operation.getStereotype())
+	{
+		if (dynamic_cast<StereotypeConst *>(stereotype.get()))
+			qualifiers << " const";
+		else if (dynamic_cast<StereotypeVolatile *>(stereotype.get()))
+			qualifiers << " volatile";
+		else if (dynamic_cast<StereotypeLValueRefQualified *>(stereotype.get()))
+			qualifiers << " &";
+		else if (dynamic_cast<StereotypeRValueRefQualified *>(stereotype.get()))
+			qualifiers << " &&";
+		else if (dynamic_cast<StereotypeVariadic *>(stereotype.get()))
+			qualifiers << " ...";
+	}
+
+	return qualifiers.str();
+}
+}
+
+std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
+{
+	static const std::string	colons("::");
+	static std::map<const UML::CommonStructure::NamedElement *, QualifiedNameCacheEntry> cache;
+
+	if (!element)
+		return std::string();
+
+	auto cachedValue(cache.find(element.get()));
+
+	if (cachedValue != cache.end() && cacheEntryMatches(cachedValue->second, element))
+		return cachedValue->second.value;
+
+	std::stringstream	stream;
+
+	appendQualifiedName(stream, element, colons);
+	cache[element.get()] = buildCacheEntry(element, stream.str());
+
+	return stream.str();
+}
+
+std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
+{
+	static const std::string	underscore("_");
+	static std::map<const UML::CommonStructure::NamedElement *, QualifiedNameCacheEntry> cache;
+
+	if (!element)
+		return std::string();
+
+	auto cachedValue(cache.find(element.get()));
+
+	if (cachedValue != cache.end() && cacheEntryMatches(cachedValue->second, element))
+		return cachedValue->second.value;
+
+	std::stringstream	stream;
+
+	appendQualifiedName(stream, element, underscore);
+
+	if (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateableElement =
+	  std::dynamic_pointer_cast<const UML::CommonStructure::TemplateableElement>(element))
+		for (const std::shared_ptr<UML::CommonStructure::TemplateBinding> & tb : templateableElement->getTemplateBinding())
+			for (const std::shared_ptr<UML::CommonStructure::TemplateParameterSubstitution> & tps :
+			  tb->getParameterSubstitution())
+			{
+				const std::shared_ptr<UML::CommonStructure::NamedElement> ownedActual(
+				  std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(tps->getOwnedActual()));
+
+				if (ownedActual)
+					stream << "_" << buildAlias(ownedActual);
+			}
+
+	std::string	modString;
+	const std::string rawAlias(stream.str());
+
+	modString.reserve(rawAlias.size() + 1);
+
+	for (const std::string::value_type c : rawAlias)
+		modString += ((std::isalnum(static_cast<unsigned char>(c)) || c == '_') ? c : '_');
+
+	cache[element.get()] = buildCacheEntry(element, modString);
+
+	return modString;
+}
+
+std::vector<std::string> buildNameStringVector(const std::string & qualifiedName)
+{
+	std::vector<std::string>	parts;
+
+	for (std::string::size_type startPos = 0, endPos = qualifiedName.find("::");
+	  startPos != std::string::npos;
+	  )
+		if (endPos == std::string::npos)
+		{
+			parts.push_back(qualifiedName.substr(startPos, endPos));
+			startPos	= endPos;
+		}
+		else
+		{
+			parts.push_back(qualifiedName.substr(startPos, endPos - startPos));
+			startPos	= endPos + 2;
+			endPos = qualifiedName.find("::", startPos);
+		}
+
+	return parts;
+}
+
+std::string getPseudoQualifiedName(const clang::NamedDecl * decl)
+{
+	std::vector<std::string> parts;
+
+	const clang::DeclContext *	ctx = decl ? decl->getDeclContext() : nullptr;
+
+	while (ctx)
+	{
+		if (const auto * named = dyn_cast<clang::NamedDecl>(ctx))
+		{
+			std::string name = named->getNameAsString();
+
+			if (!name.empty())
+			{
+				if (const auto * function = dyn_cast<clang::FunctionDecl>(ctx))
+					parts.push_back(name + "()");
+				else
+					parts.push_back(name);
+			}
+			else if (isa<clang::FunctionDecl>(named))
+				parts.push_back("<anonymous func>");
+		}
+
+		ctx = ctx->getParent();
+	}
+
+	std::reverse(parts.begin(), parts.end());
+
+	std::string	fullName;
+
+	for (const auto & p : parts)
+		fullName += p + "::";
+
+	if (decl)
+		fullName += decl->getNameAsString();
+
+	return fullName;
+}
+
+std::string getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionDecl)
+{
+	if (!functionDecl)
+		return std::string();
+
+	std::string	functionName(getPseudoQualifiedName(functionDecl));
+	std::size_t	templateStart(functionName.find('<'));
+
+	if (templateStart != std::string::npos)
+		functionName = functionName.substr(0, templateStart);
+
+	return functionName;
+}
+
+std::string buildOperationSignatureKey(const UML::Classification::Operation & operation)
+{
+	std::stringstream	signature;
+
+	signature << operation.getName() << "(";
+
+	bool	firstParameter(true);
+
+	for (const std::shared_ptr<UML::Classification::Parameter> & parameter : operation.getOwnedParameterRedefined())
+	{
+		if (parameter->getDirection() == UML::Classification::RETURN)
+			continue;
+
+		if (firstParameter)
+			firstParameter = false;
+		else
+			signature << ",";
+
+		signature << buildTypeIdentity(parameter->getType());
+	}
+
+	signature << ")" << buildOperationQualifierIdentity(operation);
+
+	return signature.str();
+}
+
+std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDecl,
+  const TypeIdentityResolver & resolver)
+{
+	std::stringstream	signature;
+	const clang::FunctionDecl * canonicalDecl(functionDecl.getCanonicalDecl());
+
+	signature << (canonicalDecl->isCXXClassMember() ?
+	  canonicalDecl->getDeclName().getAsString() :
+	  getPseudoQualifiedFunctionName(canonicalDecl)) << "(";
+
+	bool	firstParameter(true);
+
+	for (const clang::ParmVarDecl * parmDecl : canonicalDecl->parameters())
+	{
+		if (firstParameter)
+			firstParameter = false;
+		else
+			signature << ",";
+
+		signature << (resolver ? resolver(parmDecl->getType()) : parmDecl->getType().getAsString());
+	}
+
+	signature << ")" << buildMethodQualifierIdentity(functionDecl);
+
+	return signature.str();
+}
+
+bool operationMatchesFunctionDecl(const UML::Classification::Operation & operation,
+  const clang::FunctionDecl & functionDecl,
+  const TypeIdentityResolver & resolver)
+{
+	return buildOperationSignatureKey(operation) == buildFunctionDeclSignatureKey(functionDecl, resolver);
+}

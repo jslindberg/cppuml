@@ -25,6 +25,7 @@
 
 #include "PlantUMLHelpers.h"
 #include "CPPStereotypes.h"
+#include "NameIdentity.h"
 #include "OperationIdentity.h"
 #include "UtilityFunctions.h"
 

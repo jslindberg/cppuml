@@ -24,6 +24,7 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
 #include "UMLConfig.h"
+#include "NameIdentity.h"
 #include "UtilityFunctions.h"
 
 #include <Element.h>

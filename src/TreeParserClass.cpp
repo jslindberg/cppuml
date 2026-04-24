@@ -30,6 +30,7 @@
 #include "TreeParserOperation.h"
 #include "TreeParserStatement.h"
 #include "TreeParserType.h"
+#include "NameIdentity.h"
 #include "UMLConfig.h"
 #include "UMLImplementations.h"
 #include "UtilityFunctions.h"

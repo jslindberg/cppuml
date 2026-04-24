@@ -25,6 +25,7 @@
 
 #include "PlantUMLSequenceLetter.h"
 
+#include "NameIdentity.h"
 #include "OperationIdentity.h"
 #include "UtilityFunctions.h"
 

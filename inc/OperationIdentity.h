@@ -25,6 +25,8 @@
 #ifndef OPERATIONIDENTITY_H
 #define OPERATIONIDENTITY_H
 
+#include "NameIdentity.h"
+
 #include <string>
 
 namespace UML
@@ -42,11 +44,6 @@ namespace clang
 
 class TreeParserVisitor;
 
-//
-// Build a normalized signature key for an existing UML operation using its name and non-return parameters.
-//
-std::string	buildOperationSignatureKey(const UML::Classification::Operation & operation);
-//
 // Build a normalized signature key for a function declaration using its unqualified declaration name,
 // parameter types, and method qualifiers.
 //

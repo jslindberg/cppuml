@@ -25,6 +25,7 @@
 
 #include "PlantUMLExporter.h"
 
+#include "NameIdentity.h"
 #include "PlantUMLClassLetter.h"
 #include "PlantUMLGeneralizationLetter.h"
 #include "PlantUMLSequenceLetter.h"
