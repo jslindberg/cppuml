@@ -32,9 +32,9 @@
 
 #include <clang/Tooling/CommonOptionsParser.h>	// for CommonOptionsParser
 #include <clang/Tooling/Tooling.h>		// for ClangTool
-#include <llvm/Support/CommandLine.h>		// for OptionCategory
+#include <llvm/Support/CommandLine.h>		// for OptionCategory, opt, etc.
 #include <clang/Frontend/FrontendActions.h>	// for SyntaxOnlyAction
-#include <llvm/Support/Debug.h>			// for debug logging
+#include <llvm/Support/Debug.h>			// for LLVM_DEBUG
 #include <llvm/Support/InitLLVM.h>		// for InitLLVM
 
 #include <iostream>

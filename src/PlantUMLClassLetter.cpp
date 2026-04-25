@@ -44,8 +44,8 @@
 #include <TemplateBinding.h>
 #include <ValueSpecification.h>
 
-#include <llvm/Support/Debug.h>
-#include <llvm/Support/raw_ostream.h>
+#include <llvm/Support/Debug.h>			// for LLVM_DEBUG
+#include <llvm/Support/raw_ostream.h>		// for raw_ostream, dbgs
 
 #include <algorithm>
 #include <fstream>

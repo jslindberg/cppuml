@@ -52,15 +52,15 @@
 #include <Lifeline.h>
 #include <BehaviorExecutionSpecification.h>
 
-#include <llvm/Support/Debug.h>			// for debug logging
+#include <llvm/Support/Debug.h>			// for LLVM_DEBUG
 
-#include <clang/AST/Comment.h>
-#include <clang/AST/RawCommentList.h>
-#include <clang/Basic/SourceManager.h>
-#include <clang/Lex/Preprocessor.h>
-#include <clang/AST/ASTContext.h>
-#include <clang/AST/Stmt.h>
-#include <clang/AST/StmtCXX.h>
+#include <clang/AST/Comment.h>			// for RawComment, comments::FullComment
+#include <clang/AST/RawCommentList.h>		// for RawCommentList, RawComment
+#include <clang/Basic/SourceManager.h>		// for SourceManager, FileID
+#include <clang/Lex/Preprocessor.h>		// for Preprocessor
+#include <clang/AST/ASTContext.h>		// for ASTContext, LangOptions
+#include <clang/AST/Stmt.h>			// for Stmt
+#include <clang/AST/StmtCXX.h>			// for CXXTryStmt, CXXCatchStmt, etc.
 
 #include <iostream>
 #include <sstream>

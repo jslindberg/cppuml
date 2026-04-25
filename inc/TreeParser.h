@@ -36,8 +36,8 @@
 
 #include <clang/AST/ASTConsumer.h>		// for ASTConsumer
 #include <clang/AST/RecursiveASTVisitor.h>	// for RecursiveASTVisitor
-#include <clang/Frontend/CompilerInstance.h>	// for FrontendAction
-#include <clang/Frontend/FrontendActions.h>	// for FrontendAction
+#include <clang/Frontend/CompilerInstance.h>	// for CompilerInstance
+#include <clang/Frontend/FrontendActions.h>	// for ASTFrontendAction
 #include <clang/Lex/Preprocessor.h>		// for Preprocessor
 
 namespace UML

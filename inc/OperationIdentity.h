@@ -42,12 +42,13 @@ namespace clang
 
 class TreeParserVisitor;
 
-// Build a normalized signature key for a function declaration using its unqualified declaration name,
-// parameter types, and method qualifiers.
+//
+// Build a normalized signature key for a function declaration using parser-driven type naming.
 //
 std::string	buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDecl, TreeParserVisitor * treeParser);
+
 //
-// Compare a UML operation against a clang function declaration using their normalized signature keys.
+// Compare a UML operation against a clang function declaration using normalized signature keys.
 //
 bool		operationMatchesFunctionDecl(const UML::Classification::Operation & operation,
 		  const clang::FunctionDecl & functionDecl,

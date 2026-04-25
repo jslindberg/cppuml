@@ -47,6 +47,9 @@ namespace UML
 class PlantUMLGeneralizationLetter : public UMLLetter
 {
 public:
+	//
+	// Construct the generalization-diagram letter with the shared export context and helper services.
+	//
 	PlantUMLGeneralizationLetter(const UMLExportContext & context,
 	  const LetterSpec & spec,
 	  const PlantUMLTextHelpers & textHelpers,
@@ -54,6 +57,9 @@ public:
 	  const PlantUMLRelationshipWriter & relationshipWriter,
 	  const PlantUMLClassNodeWriter & classNodeWriter);
 
+	//
+	// Write the complete PlantUML ancestor, descendant, or parent-child diagram for this letter.
+	//
 	void	writeUML(void) const override;
 private:
 	enum class GeneralizationMode
@@ -63,8 +69,17 @@ private:
 		ParentChild
 	};
 
+	//
+	// Collect every ancestor class reachable from the configured seed classes.
+	//
 	void			gatherAncestors(std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & ancestors) const;
+	//
+	// Collect every descendant class reachable from the configured seed classes.
+	//
 	void			gatherDescendants(std::set<std::shared_ptr<UML::StructuredClassifiers::Class>> & descendants) const;
+	//
+	// Map the letter specification kind onto the concrete generalization traversal mode.
+	//
 	GeneralizationMode	getMode(void) const;
 
 	const UMLExportContext &		m_context;

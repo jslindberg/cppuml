@@ -52,14 +52,38 @@ namespace clang
 
 using TypeIdentityResolver = std::function<std::string(const clang::QualType &)>;
 
+//
+// Build the fully-qualified name of a UML named element by walking its ownership chain.
+//
 extern std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure::NamedElement> element);
+//
+// Build a stable alias string for a UML named element suitable for PlantUML identifiers.
+//
 extern std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedElement> element);
+//
+// Split a qualified name string into its individual scope components.
+//
 extern std::vector<std::string> buildNameStringVector(const std::string & qualifiedName);
+//
+// Build a pseudo-qualified name for a clang declaration, including local scopes that lack true qualifiers.
+//
 extern std::string getPseudoQualifiedName(const clang::NamedDecl * decl);
+//
+// Build a pseudo-qualified name for a clang function declaration including signature owner context.
+//
 extern std::string getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionDecl);
+//
+// Build a normalized signature key for a UML operation from its name and parameter types.
+//
 extern std::string buildOperationSignatureKey(const UML::Classification::Operation & operation);
+//
+// Build a normalized signature key for a clang function declaration using the supplied type resolver.
+//
 extern std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDecl,
   const TypeIdentityResolver & resolver);
+//
+// Compare a UML operation against a clang function declaration using a shared type identity resolver.
+//
 extern bool operationMatchesFunctionDecl(const UML::Classification::Operation & operation,
   const clang::FunctionDecl & functionDecl,
   const TypeIdentityResolver & resolver);

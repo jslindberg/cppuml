@@ -61,6 +61,9 @@ namespace UML
 class PlantUMLClassLetter : public UMLLetter
 {
 public:
+	//
+	// Construct the class-diagram letter with the shared export context and helper services.
+	//
 	PlantUMLClassLetter(const UMLExportContext & context,
 	  const LetterSpec & spec,
 	  const PlantUMLTextHelpers & textHelpers,
@@ -68,10 +71,19 @@ public:
 	  const PlantUMLRelationshipWriter & relationshipWriter,
 	  const PlantUMLClassNodeWriter & classNodeWriter);
 
+	//
+	// Write the complete PlantUML class diagram for this letter specification.
+	//
 	void	writeUML(void) const override;
 private:
+	//
+	// Remove classes from the candidate set whose qualified names belong to the provided top-level namespace.
+	//
 	void				removeNSClasses(std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
 					  const std::string & topLevelNS) const;
+	//
+	// Emit generalization and realization relationships for a class and recurse through related types.
+	//
 	void				generateGeneralizations(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 					  bool isConcrete,
 					  GenVisFlags genVisFlag,
@@ -79,24 +91,39 @@ private:
 					  std::stringstream & outClasses,
 					  std::stringstream & outGeneralizations,
 					  std::set<std::string> & writtenGeneralizations) const;
+	//
+	// Emit template binding realization relationships discovered while drawing type references.
+	//
 	void				generateBindingRealizations
 					  (std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & types,
 					  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
 					  std::stringstream & outClasses,
 					  std::stringstream & outGeneralizations,
 					  std::set<std::string> & writtenGeneralizations) const;
+	//
+	// Build the PlantUML attribute block for a class and collect the referenced attribute types.
+	//
 	const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					createAttributeList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 					  bool writeComplexTypes,
 					  bool isPublicOnly,
 					  const std::string & indent) const;
+	//
+	// Convert one UML property into PlantUML attribute text and its referenced types.
+	//
 	const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					addAttribute(const std::shared_ptr<const UML::Classification::Property> a,
 					  bool writeComplexTypes) const;
+	//
+	// Build the PlantUML operation block for a class and collect the referenced operation types.
+	//
 	const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					createOperationList(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 					  const std::string & indent,
 					  const std::set<ConfigFlags> & localFlags) const;
+	//
+	// Convert one UML operation into PlantUML signature text and its referenced types.
+	//
 	const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
 					addOperation(const std::shared_ptr<const UML::Classification::Operation> o,
 					  const std::set<ConfigFlags> & localFlags) const;

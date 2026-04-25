@@ -49,10 +49,10 @@
 #include <Comment.h>
 #include <MessageOccurrenceSpecification.h>
 
-#include <llvm/Support/Debug.h>			// for debug logging
+#include <llvm/Support/Debug.h>			// for LLVM_DEBUG
 
-#include <clang/AST/Decl.h>
-#include <clang/AST/Expr.h>
+#include <clang/AST/Decl.h>			// for Decl, DeclContext
+#include <clang/AST/Expr.h>			// for Expr, CallExpr, etc.
 
 #include <string_view>
 

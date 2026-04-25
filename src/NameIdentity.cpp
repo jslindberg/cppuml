@@ -36,9 +36,9 @@
 #include <TemplateableElement.h>
 #include <Type.h>
 
-#include <clang/AST/Decl.h>
-#include <clang/AST/DeclCXX.h>
-#include <clang/AST/Type.h>
+#include <clang/AST/Decl.h>			// for NamedDecl, FunctionDecl
+#include <clang/AST/DeclCXX.h>			// for CXXMethodDecl
+#include <clang/AST/Type.h>			// for QualType, Type
 
 #include <algorithm>
 #include <cctype>

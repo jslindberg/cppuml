@@ -50,7 +50,7 @@
 #include <ValueSpecification.h>
 
 #include <sstream>
-#include <llvm/Support/raw_ostream.h>
+#include <llvm/Support/raw_ostream.h>		// for raw_ostream, errs
 
 namespace
 {

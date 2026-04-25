@@ -45,10 +45,10 @@
 #include <MessageOccurrenceSpecification.h>
 #include <Type.h>
 
-#include <llvm/Support/Debug.h>			// for debug logging
+#include <llvm/Support/Debug.h>			// for LLVM_DEBUG
 
-#include <clang/AST/Decl.h>
-#include <clang/AST/DeclCXX.h>
+#include <clang/AST/Decl.h>			// for FunctionDecl, ParmVarDecl
+#include <clang/AST/DeclCXX.h>			// for CXXMethodDecl, CXXRecordDecl
 
 #define DEBUG_TYPE "TreeParserOperation"
 

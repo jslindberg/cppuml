@@ -34,11 +34,11 @@
 #include <Element.h>
 #include <Substitution.h>
 
-#include <llvm/Support/Debug.h>			// for debug logging
+#include <llvm/Support/Debug.h>			// for LLVM_DEBUG
 
-#include <clang/AST/Attr.h>
-#include <clang/AST/Decl.h>
-#include <clang/Basic/SourceLocation.h>
+#include <clang/AST/Attr.h>			// for Attr, attr::Kind
+#include <clang/AST/Decl.h>			// for Decl, TypedefNameDecl
+#include <clang/Basic/SourceLocation.h>	// for FullSourceLoc, SourceLocation
 
 #include <array>
 #include <filesystem>

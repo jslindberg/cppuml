@@ -33,13 +33,25 @@
 class PlantUMLExporter : public UMLExporter
 {
 public:
+	//
+	// Construct the concrete PlantUML exporter over the parsed namespace and class sets.
+	//
 	PlantUMLExporter(const UMLConfig & config,
 	  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 	  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes);
 
+	//
+	// Write each configured PlantUML diagram to its destination.
+	//
 	void	writeUML(void) const override;
 protected:
+	//
+	// Build the ordered list of diagram letters requested by the current configuration.
+	//
 	std::vector<LetterSpec>			buildLetterSpecs(void) const;
+	//
+	// Create the concrete letter implementation for one planned diagram.
+	//
 	virtual std::unique_ptr<UMLLetter>	createLetter(const LetterSpec & spec) const;
 private:
 	UMLExportContext		m_context;

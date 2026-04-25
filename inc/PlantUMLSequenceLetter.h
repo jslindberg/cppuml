@@ -68,10 +68,16 @@ namespace UML
 class PlantUMLSequenceLetter : public UMLLetter
 {
 public:
+	//
+	// Construct the sequence-diagram letter with the shared export context and text helpers.
+	//
 	PlantUMLSequenceLetter(const UMLExportContext & context,
 	  const LetterSpec & spec,
 	  const PlantUMLTextHelpers & textHelpers);
 
+	//
+	// Write the complete PlantUML sequence diagram for this letter specification.
+	//
 	void	writeUML(void) const override;
 private:
 	struct SequenceDiagram
@@ -84,20 +90,41 @@ private:
 		const UMLConfig &							config;
 		unsigned								descent = 0;
 
+		//
+		// Initialize the per-diagram state bundle with the active configuration.
+		//
 		SequenceDiagram(const UMLConfig & _config) : config(_config) {}
 	};
 
+	//
+	// Normalize special receiver placeholder names into the pseudoclass names used in output.
+	//
 	void			fixReceiverName(std::string & name) const;
+	//
+	// Emit the PlantUML participant/class declaration for one sequence participant.
+	//
 	void			drawSequenceClass(std::stringstream & outClasses,
 				  const std::string & name,
 				  const std::string & alias,
 				  const std::string & typedefs) const;
+	//
+	// Test whether a receiver name already corresponds to a class drawn in the sequence diagram.
+	//
 	bool			isSequenceClassDrawn(const std::string & name,
 				  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+	//
+	// Resolve a receiver name to the concrete UML class to use for sequence rendering.
+	//
 	std::tuple<std::shared_ptr<const UML::StructuredClassifiers::Class>, bool>
 				findActualReceiver(const std::string & receiverName,
 				  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+	//
+	// Build a stable PlantUML alias from a qualified participant name.
+	//
 	const std::string	buildAliasFromName(const std::string & name) const;
+	//
+	// Draw one function activation and recursively expand its message flow when permitted.
+	//
 	bool			drawFunction(SequenceDiagram & diagram,
 				  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes,
 				  const std::string & className,
@@ -106,30 +133,51 @@ private:
 				  const std::string & returnOp,
 				  const std::shared_ptr<const UML::Classification::Operation> op,
 				  bool isFirst) const;
+	//
+	// Build the qualified identifier used to match a function request against a UML operation.
+	//
 	std::string		buildQualifiedFunctionIdentifier(const std::string & className,
 				  const std::shared_ptr<const UML::Classification::Operation> op) const;
+	//
+	// Test whether the recursion guard stack already contains the named function.
+	//
 	bool			ifStackContains(const std::vector<std::string> & recursionStack,
 				  const std::string & name) const;
+	//
+	// Expand a message occurrence into the called function and any nested statements it owns.
+	//
 	void			extractFunction(SequenceDiagram & diagram,
 				  std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event,
 				  std::shared_ptr<UML::Interactions::Message> message,
 				  const std::string & classAlias) const;
+	//
+	// Walk a range of occurrence specifications and emit their sequence messages and blocks.
+	//
 	bool			extractStatements(SequenceDiagram & diagram,
 				  const std::string & classAlias,
 				  const std::string & returnAlias,
 				  const std::string & returnOp,
 				  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
 				  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const;
+	//
+	// Expand a combined-fragment style message block into PlantUML group output.
+	//
 	bool			extractBlock(SequenceDiagram & diagram,
 				  std::shared_ptr<UML::Interactions::Message> message,
 				  const std::string & classAlias,
 				  const std::string & returnAlias,
 				  const std::string & returnOp) const;
+	//
+	// Emit attached comments as PlantUML notes within the sequence diagram.
+	//
 	void			addSequenceComments
 				  (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
 				  bool drawLocationComments,
 				  const std::string classAlias,
 				  std::stringstream & outMessages) const;
+	//
+	// Emit goto-target comments as PlantUML notes within the sequence diagram.
+	//
 	void			addGotoComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
 				  const std::string classAlias,
 				  std::stringstream & outMessages) const;

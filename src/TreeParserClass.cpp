@@ -43,11 +43,11 @@
 #include <TemplateableElement.h>
 #include <Type.h>
 
-#include <llvm/Support/Debug.h>			// for debug logging
+#include <llvm/Support/Debug.h>			// for LLVM_DEBUG
 
-#include <clang/AST/Decl.h>
-#include <clang/AST/DeclCXX.h>
-#include <clang/Lex/Lexer.h>
+#include <clang/AST/Decl.h>			// for Decl, NamedDecl
+#include <clang/AST/DeclCXX.h>			// for CXXRecordDecl, ClassTemplateDecl, etc.
+#include <clang/Lex/Lexer.h>			// for Lexer
 
 #define DEBUG_TYPE "TreeParserClass"
 
