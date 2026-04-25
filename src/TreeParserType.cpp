@@ -23,16 +23,13 @@
 //
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
-#include "CPPStereotypes.h"
 #include "TreeParser.h"
 #include "TreeParserClass.h"
 #include "TreeParserComments.h"
 #include "TreeParserStatement.h"
 #include "TreeParserType.h"
 #include "NameIdentity.h"
-#include "UMLConfig.h"
 #include "UMLImplementations.h"
-#include "UtilityFunctions.h"
 
 #include <Class.h>
 #include <Comment.h>

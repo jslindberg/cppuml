@@ -25,9 +25,38 @@
 #ifndef PLANTUMLCLASSLETTER_H
 #define PLANTUMLCLASSLETTER_H
 
-#include "PlantUMLHelpers.h"
 #include "UMLExporter.h"
 #include "UMLLetter.h"
+
+#include <memory>
+#include <set>
+#include <sstream>
+#include <string>
+#include <tuple>
+
+class PlantUMLClassNodeWriter;
+class PlantUMLCommentWriter;
+class PlantUMLRelationshipWriter;
+class PlantUMLTextHelpers;
+enum class ConfigFlags;
+enum class GenVisFlags;
+
+namespace UML
+{
+	namespace Classification
+	{
+		class Operation;
+		class Property;
+	}
+	namespace CommonStructure
+	{
+		class NamedElement;
+	}
+	namespace StructuredClassifiers
+	{
+		class Class;
+	}
+}
 
 class PlantUMLClassLetter : public UMLLetter
 {

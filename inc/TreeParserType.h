@@ -25,17 +25,15 @@
 #ifndef TREEPARSERTYPE_H
 #define TREEPARSERTYPE_H
 
-#include <TreeParserTypes.h>
-
-#include <clang/AST/DeclBase.h>
-#include <clang/AST/Expr.h>
-#include <clang/AST/TemplateBase.h>
-#include <clang/AST/TemplateName.h>
-#include <llvm/ADT/ArrayRef.h>
-
 #include <memory>
 #include <string>
-#include <utility>
+#include <tuple>
+
+namespace llvm
+{
+	template <typename T>
+	class ArrayRef;
+}
 
 namespace UML
 {
@@ -53,11 +51,13 @@ namespace clang
 	class ArrayType;
 	class BuiltinType;
 	class QualType;
+	class TemplateArgument;
 	class TemplateName;
 	class TemplateSpecializationType;
 	class TypedefNameDecl;
 }
 
+class ClassImpl;
 class TemplateBindingImpl;
 class TemplateParameterSubstitutionImpl;
 class TreeParserVisitor;
@@ -104,7 +104,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
 //
 void				unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
 				  std::shared_ptr<TemplateBindingImpl> binding,
-				  const clang::ArrayRef<clang::TemplateArgument> & args,
+				  const llvm::ArrayRef<clang::TemplateArgument> & args,
 				  TreeParserVisitor * treeParser);
 
 #endif // TREEPARSERTYPE_H

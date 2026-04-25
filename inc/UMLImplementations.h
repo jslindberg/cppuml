@@ -39,7 +39,6 @@
 #include <Parameter.h>
 #include <Property.h>
 #include <StringExpression.h>
-#include <StringExpression.h>
 #include <TemplateBinding.h>
 #include <TemplateParameter.h>
 #include <TemplateParameterSubstitution.h>

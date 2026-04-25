@@ -31,6 +31,7 @@
 #include "TreeParserType.h"
 #include "TreeParserTypes.h"
 #include "NameIdentity.h"
+#include "OperationIdentity.h"
 #include "UMLConfig.h"
 #include "UtilityFunctions.h"
 #include "CPPStereotypes.h"
@@ -44,35 +45,16 @@
 #include <Class.h>
 #include <Generalization.h>
 #include <Comment.h>
-#include <Property.h>
-#include <TemplateParameter.h>
-#include <TemplateSignature.h>
-#include <Property.h>
 #include <Dependency.h>
 #include <Operation.h>
-#include <Parameter.h>
 #include <Stereotype.h>
-#include <TemplateBinding.h>
-#include <TemplateParameterSubstitution.h>
-#include <StringExpression.h>
-#include <CombinedFragment.h>
 #include <Interaction.h>
 #include <Lifeline.h>
 #include <BehaviorExecutionSpecification.h>
-#include <ExecutionOccurrenceSpecification.h>
-#include <MessageOccurrenceSpecification.h>
-#include <DestructionOccurrenceSpecification.h>
-#include <InteractionConstraint.h>
-#include <Message.h>
-#include <GeneralOrdering.h>
-#include <InteractionOperand.h>
-#include <ValueSpecification.h>
-#include <Substitution.h>
 
 #include <llvm/Support/Debug.h>			// for debug logging
 
 #include <clang/AST/Comment.h>
-#include <clang/AST/RawCommentList.h>
 #include <clang/AST/RawCommentList.h>
 #include <clang/Basic/SourceManager.h>
 #include <clang/Lex/Preprocessor.h>

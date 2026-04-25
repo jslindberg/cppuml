@@ -27,11 +27,14 @@
 
 #include <TreeParserTypes.h>
 
-#include <clang/AST/Attr.h>
-#include <llvm/ADT/ArrayRef.h>
-
-#include <string>
 #include <memory>
+#include <string>
+
+namespace llvm
+{
+	template <typename T>
+	class ArrayRef;
+}
 
 namespace UML
 {
@@ -49,6 +52,7 @@ namespace UML
 
 namespace clang
 {
+	class Attr;
 	class FullSourceLoc;
 	class TypedefNameDecl;
 }

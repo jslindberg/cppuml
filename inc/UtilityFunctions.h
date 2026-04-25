@@ -26,10 +26,8 @@
 #define UTILITYFUNCTIONS_H
 
 #include <memory>
-#include <ranges>
 #include <string>
 #include <tuple>
-#include <vector>
 
 namespace UML
 {

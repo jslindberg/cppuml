@@ -25,12 +25,9 @@
 #ifndef TREEPARSERCLASS_H
 #define TREEPARSERCLASS_H
 
-#include <TreeParserTypes.h>
-
-#include <clang/AST/DeclBase.h>
-
-#include <string>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace UML
 {
@@ -62,6 +59,7 @@ namespace clang
 	class CXXRecordDecl;
 	class Expr;
 	class FunctionTemplateDecl;
+	class NamedDecl;
 	class NestedNameSpecifier;
 	class QualType;
 	class TemplateArgument;

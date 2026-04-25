@@ -29,7 +29,7 @@
 #include "PlantUMLClassLetter.h"
 #include "PlantUMLGeneralizationLetter.h"
 #include "PlantUMLSequenceLetter.h"
-#include "UtilityFunctions.h"
+#include "UMLConfig.h"
 
 #include <Class.h>
 

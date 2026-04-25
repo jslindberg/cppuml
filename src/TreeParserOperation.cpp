@@ -29,12 +29,11 @@
 #include "TreeParserOperation.h"
 #include "TreeParserStatement.h"
 #include "TreeParserType.h"
-#include "UMLConfig.h"
 #include "UMLImplementations.h"
-#include "UtilityFunctions.h"
 
 #include <Class.h>
 #include <ClassificationEnumerations.h>
+#include <InteractionsEnumerations.h>
 #include <BehaviorExecutionSpecification.h>
 #include <CombinedFragment.h>
 #include <ExecutionOccurrenceSpecification.h>

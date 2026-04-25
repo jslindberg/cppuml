@@ -41,6 +41,7 @@
 #include <CombinedFragment.h>
 #include <DestructionOccurrenceSpecification.h>
 #include <GeneralOrdering.h>
+#include <InteractionsEnumerations.h>
 #include <Interaction.h>
 #include <InteractionConstraint.h>
 #include <InteractionOperand.h>

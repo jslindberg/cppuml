@@ -25,8 +25,6 @@
 #ifndef OPERATIONIDENTITY_H
 #define OPERATIONIDENTITY_H
 
-#include "NameIdentity.h"
-
 #include <string>
 
 namespace UML

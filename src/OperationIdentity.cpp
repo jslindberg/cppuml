@@ -24,6 +24,7 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / /
 #include "OperationIdentity.h"
 
+#include "NameIdentity.h"
 #include "TreeParserType.h"
 
 #include <NamedElement.h>

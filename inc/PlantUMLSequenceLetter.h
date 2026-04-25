@@ -25,11 +25,35 @@
 #ifndef PLANTUMLSEQUENCELETTER_H
 #define PLANTUMLSEQUENCELETTER_H
 
-#include "PlantUMLHelpers.h"
 #include "UMLExporter.h"
 #include "UMLLetter.h"
 
+#include <memory>
+#include <set>
+#include <sstream>
+#include <string>
+#include <tuple>
 #include <vector>
+
+class PlantUMLTextHelpers;
+class UMLConfig;
+
+namespace UML
+{
+	namespace Classification
+	{
+		class Operation;
+	}
+	namespace CommonStructure
+	{
+		class Comment;
+		class NamedElement;
+	}
+	namespace StructuredClassifiers
+	{
+		class Class;
+	}
+}
 
 namespace UML
 {

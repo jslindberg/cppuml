@@ -32,9 +32,9 @@
 #include <array>
 #include <map>
 #include <string>
-#include <algorithm>
-#include <utility>
 #include <memory>
+#include <type_traits>
+#include <utility>
 
 #include <TreeParserTypes.h>
 

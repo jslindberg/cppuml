@@ -27,6 +27,9 @@
 
 #include "NameIdentity.h"
 #include "OperationIdentity.h"
+#include "PlantUMLHelpers.h"
+#include "UMLConfig.h"
+#include "UMLExporter.h"
 #include "UtilityFunctions.h"
 
 #include <Behavior.h>

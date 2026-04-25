@@ -25,17 +25,11 @@
 #ifndef TREEPARSERSTATEMENT_H
 #define TREEPARSERSTATEMENT_H
 
-#include <TreeParserTypes.h>
-
-#if (0)
 #include <InteractionsEnumerations.h>
 
-#include <clang/AST/DeclBase.h>
-#endif
-
 #include <memory>
-#include <string>
 #include <sstream>
+#include <string>
 
 namespace UML
 {

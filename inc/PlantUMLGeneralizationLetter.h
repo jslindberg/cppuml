@@ -25,9 +25,24 @@
 #ifndef PLANTUMLGENERALIZATIONLETTER_H
 #define PLANTUMLGENERALIZATIONLETTER_H
 
-#include "PlantUMLHelpers.h"
 #include "UMLExporter.h"
 #include "UMLLetter.h"
+
+#include <memory>
+#include <set>
+
+class PlantUMLClassNodeWriter;
+class PlantUMLCommentWriter;
+class PlantUMLRelationshipWriter;
+class PlantUMLTextHelpers;
+
+namespace UML
+{
+	namespace StructuredClassifiers
+	{
+		class Class;
+	}
+}
 
 class PlantUMLGeneralizationLetter : public UMLLetter
 {

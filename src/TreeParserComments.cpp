@@ -36,6 +36,7 @@
 
 #include <llvm/Support/Debug.h>			// for debug logging
 
+#include <clang/AST/Attr.h>
 #include <clang/AST/Decl.h>
 #include <clang/Basic/SourceLocation.h>
 

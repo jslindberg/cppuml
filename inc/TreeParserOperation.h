@@ -25,20 +25,10 @@
 #ifndef TREEPARSEROPERATION_H
 #define TREEPARSEROPERATION_H
 
-#include <OperationIdentity.h>
-#include <TreeParserTypes.h>
-
 #include <InteractionsEnumerations.h>
-
-#include <clang/AST/DeclBase.h>
-#include <clang/AST/Expr.h>
-#include <clang/AST/TemplateBase.h>
-#include <clang/AST/TemplateName.h>
-#include <llvm/ADT/ArrayRef.h>
 
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace UML
@@ -69,8 +59,11 @@ namespace clang
 	class FullSourceLoc;
 	class FunctionDecl;
 	class FunctionTemplateDecl;
+	class QualType;
+	class TemplateArgument;
 	class TemplateArgumentList;
-	class TemplateParameerList;
+	class TemplateName;
+	class TemplateParameterList;
 }
 
 class TreeParserVisitor;

@@ -26,7 +26,6 @@
 #define TREEPARSER_H
 
 #include <TreeParserTypes.h>
-#include <UMLImplementations.H>
 
 #include <string>
 #include <vector>
@@ -35,16 +34,11 @@
 #include <memory>
 #include <sstream>
 
-#include <InteractionsEnumerations.h>
-
 #include <clang/AST/ASTConsumer.h>		// for ASTConsumer
 #include <clang/AST/RecursiveASTVisitor.h>	// for RecursiveASTVisitor
 #include <clang/Frontend/CompilerInstance.h>	// for FrontendAction
 #include <clang/Frontend/FrontendActions.h>	// for FrontendAction
-#include <clang/Tooling/Tooling.h>		// for ClangTool
-#include <clang/AST/Comment.h>			// for Comment and FullComment
 #include <clang/Lex/Preprocessor.h>		// for Preprocessor
-#include <clang/Lex/PreprocessorOptions.h>	// for Preprocessor
 
 namespace UML
 {
@@ -89,6 +83,7 @@ namespace UML
 
 class ClassImpl;
 class GeneralizationImpl;
+class OperationImpl;
 class StereotypeFriend;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -27,6 +27,7 @@
 #include "CPPStereotypes.h"
 #include "NameIdentity.h"
 #include "OperationIdentity.h"
+#include "UMLConfig.h"
 #include "UtilityFunctions.h"
 
 #include <Class.h>
