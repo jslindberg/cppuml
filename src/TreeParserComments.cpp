@@ -39,8 +39,10 @@
 #include <clang/AST/Decl.h>
 #include <clang/Basic/SourceLocation.h>
 
+#include <array>
 #include <filesystem>
 #include <map>
+#include <string_view>
 #include <utility>
 
 #define DEBUG_TYPE "TreeParserComment"
@@ -60,6 +62,426 @@ static SourceSpanKey makeSourceSpanKey(const std::string & filename,
 		endLineNumber,
 		endColumnNumber
 	};
+}
+
+struct AttributeKindSpec
+{
+	clang::attr::Kind	kind;
+	std::string_view	name;
+};
+
+static const std::array<AttributeKindSpec, 401>	attributeKindSpecs =
+{{
+	{clang::attr::Kind::AddressSpace, "AddressSpace"},
+	{clang::attr::Kind::Allocating, "Allocating"},
+	{clang::attr::Kind::AnnotateType, "AnnotateType"},
+	{clang::attr::Kind::ArmAgnostic, "ArmAgnostic"},
+	{clang::attr::Kind::ArmIn, "ArmIn"},
+	{clang::attr::Kind::ArmInOut, "ArmInOut"},
+	{clang::attr::Kind::ArmMveStrictPolymorphism, "ArmMveStrictPolymorphism"},
+	{clang::attr::Kind::ArmOut, "ArmOut"},
+	{clang::attr::Kind::ArmPreserves, "ArmPreserves"},
+	{clang::attr::Kind::ArmStreaming, "ArmStreaming"},
+	{clang::attr::Kind::ArmStreamingCompatible, "ArmStreamingCompatible"},
+	{clang::attr::Kind::BTFTypeTag, "BTFTypeTag"},
+	{clang::attr::Kind::Blocking, "Blocking"},
+	{clang::attr::Kind::CFIUncheckedCallee, "CFIUncheckedCallee"},
+	{clang::attr::Kind::CmseNSCall, "CmseNSCall"},
+	{clang::attr::Kind::ExtVectorType, "ExtVectorType"},
+	{clang::attr::Kind::HLSLContainedType, "HLSLContainedType"},
+	{clang::attr::Kind::HLSLGroupSharedAddressSpace, "HLSLGroupSharedAddressSpace"},
+	{clang::attr::Kind::HLSLROV, "HLSLROV"},
+	{clang::attr::Kind::HLSLRawBuffer, "HLSLRawBuffer"},
+	{clang::attr::Kind::HLSLResourceClass, "HLSLResourceClass"},
+	{clang::attr::Kind::NoDeref, "NoDeref"},
+	{clang::attr::Kind::NonAllocating, "NonAllocating"},
+	{clang::attr::Kind::NonBlocking, "NonBlocking"},
+	{clang::attr::Kind::ObjCGC, "ObjCGC"},
+	{clang::attr::Kind::ObjCInertUnsafeUnretained, "ObjCInertUnsafeUnretained"},
+	{clang::attr::Kind::ObjCKindOf, "ObjCKindOf"},
+	{clang::attr::Kind::OpenCLConstantAddressSpace, "OpenCLConstantAddressSpace"},
+	{clang::attr::Kind::OpenCLGenericAddressSpace, "OpenCLGenericAddressSpace"},
+	{clang::attr::Kind::OpenCLGlobalAddressSpace, "OpenCLGlobalAddressSpace"},
+	{clang::attr::Kind::OpenCLGlobalDeviceAddressSpace, "OpenCLGlobalDeviceAddressSpace"},
+	{clang::attr::Kind::OpenCLGlobalHostAddressSpace, "OpenCLGlobalHostAddressSpace"},
+	{clang::attr::Kind::OpenCLLocalAddressSpace, "OpenCLLocalAddressSpace"},
+	{clang::attr::Kind::OpenCLPrivateAddressSpace, "OpenCLPrivateAddressSpace"},
+	{clang::attr::Kind::PointerAuth, "PointerAuth"},
+	{clang::attr::Kind::Ptr32, "Ptr32"},
+	{clang::attr::Kind::Ptr64, "Ptr64"},
+	{clang::attr::Kind::SPtr, "SPtr"},
+	{clang::attr::Kind::TypeNonNull, "TypeNonNull"},
+	{clang::attr::Kind::TypeNullUnspecified, "TypeNullUnspecified"},
+	{clang::attr::Kind::TypeNullableResult, "TypeNullableResult"},
+	{clang::attr::Kind::UPtr, "UPtr"},
+	{clang::attr::Kind::FallThrough, "FallThrough"},
+	{clang::attr::Kind::Likely, "Likely"},
+	{clang::attr::Kind::MustTail, "MustTail"},
+	{clang::attr::Kind::OpenCLUnrollHint, "OpenCLUnrollHint"},
+	{clang::attr::Kind::Suppress, "Suppress"},
+	{clang::attr::Kind::Unlikely, "Unlikely"},
+	{clang::attr::Kind::NoMerge, "NoMerge"},
+	{clang::attr::Kind::AArch64VectorPcs, "AArch64VectorPcs"},
+	{clang::attr::Kind::AcquireHandle, "AcquireHandle"},
+	{clang::attr::Kind::AnyX86NoCfCheck, "AnyX86NoCfCheck"},
+	{clang::attr::Kind::CDecl, "CDecl"},
+	{clang::attr::Kind::CountedBy, "CountedBy"},
+	{clang::attr::Kind::CountedByOrNull, "CountedByOrNull"},
+	{clang::attr::Kind::DeviceKernel, "DeviceKernel"},
+	{clang::attr::Kind::FastCall, "FastCall"},
+	{clang::attr::Kind::IntelOclBicc, "IntelOclBicc"},
+	{clang::attr::Kind::LifetimeBound, "LifetimeBound"},
+	{clang::attr::Kind::LifetimeCaptureBy, "LifetimeCaptureBy"},
+	{clang::attr::Kind::MSABI, "MSABI"},
+	{clang::attr::Kind::NSReturnsRetained, "NSReturnsRetained"},
+	{clang::attr::Kind::ObjCOwnership, "ObjCOwnership"},
+	{clang::attr::Kind::Pascal, "Pascal"},
+	{clang::attr::Kind::Pcs, "Pcs"},
+	{clang::attr::Kind::PreserveAll, "PreserveAll"},
+	{clang::attr::Kind::PreserveMost, "PreserveMost"},
+	{clang::attr::Kind::PreserveNone, "PreserveNone"},
+	{clang::attr::Kind::RISCVVLSCC, "RISCVVLSCC"},
+	{clang::attr::Kind::RISCVVectorCC, "RISCVVectorCC"},
+	{clang::attr::Kind::RegCall, "RegCall"},
+	{clang::attr::Kind::SizedBy, "SizedBy"},
+	{clang::attr::Kind::SizedByOrNull, "SizedByOrNull"},
+	{clang::attr::Kind::StdCall, "StdCall"},
+	{clang::attr::Kind::SwiftAsyncCall, "SwiftAsyncCall"},
+	{clang::attr::Kind::SwiftCall, "SwiftCall"},
+	{clang::attr::Kind::SysVABI, "SysVABI"},
+	{clang::attr::Kind::ThisCall, "ThisCall"},
+	{clang::attr::Kind::TypeNullable, "TypeNullable"},
+	{clang::attr::Kind::VectorCall, "VectorCall"},
+	{clang::attr::Kind::HLSLParamModifier, "HLSLParamModifier"},
+	{clang::attr::Kind::SwiftAsyncContext, "SwiftAsyncContext"},
+	{clang::attr::Kind::SwiftContext, "SwiftContext"},
+	{clang::attr::Kind::SwiftErrorResult, "SwiftErrorResult"},
+	{clang::attr::Kind::SwiftIndirectResult, "SwiftIndirectResult"},
+	{clang::attr::Kind::Annotate, "Annotate"},
+	{clang::attr::Kind::CFConsumed, "CFConsumed"},
+	{clang::attr::Kind::CarriesDependency, "CarriesDependency"},
+	{clang::attr::Kind::NSConsumed, "NSConsumed"},
+	{clang::attr::Kind::NonNull, "NonNull"},
+	{clang::attr::Kind::OSConsumed, "OSConsumed"},
+	{clang::attr::Kind::PassObjectSize, "PassObjectSize"},
+	{clang::attr::Kind::ReleaseHandle, "ReleaseHandle"},
+	{clang::attr::Kind::UseHandle, "UseHandle"},
+	{clang::attr::Kind::AMDGPUMaxNumWorkGroups, "AMDGPUMaxNumWorkGroups"},
+	{clang::attr::Kind::AMDGPUFlatWorkGroupSize, "AMDGPUFlatWorkGroupSize"},
+	{clang::attr::Kind::AMDGPUNumSGPR, "AMDGPUNumSGPR"},
+	{clang::attr::Kind::AMDGPUNumVGPR, "AMDGPUNumVGPR"},
+	{clang::attr::Kind::AMDGPUWavesPerEU, "AMDGPUWavesPerEU"},
+	{clang::attr::Kind::ARMInterrupt, "ARMInterrupt"},
+	{clang::attr::Kind::ARMInterruptSaveFP, "ARMInterruptSaveFP"},
+	{clang::attr::Kind::ARMSaveFP, "ARMSaveFP"},
+	{clang::attr::Kind::AVRInterrupt, "AVRInterrupt"},
+	{clang::attr::Kind::AVRSignal, "AVRSignal"},
+	{clang::attr::Kind::AcquireCapability, "AcquireCapability"},
+	{clang::attr::Kind::AcquiredAfter, "AcquiredAfter"},
+	{clang::attr::Kind::AcquiredBefore, "AcquiredBefore"},
+	{clang::attr::Kind::AlignMac68k, "AlignMac68k"},
+	{clang::attr::Kind::AlignNatural, "AlignNatural"},
+	{clang::attr::Kind::Aligned, "Aligned"},
+	{clang::attr::Kind::AllocAlign, "AllocAlign"},
+	{clang::attr::Kind::AllocSize, "AllocSize"},
+	{clang::attr::Kind::AlwaysDestroy, "AlwaysDestroy"},
+	{clang::attr::Kind::AlwaysInline, "AlwaysInline"},
+	{clang::attr::Kind::AnalyzerNoReturn, "AnalyzerNoReturn"},
+	{clang::attr::Kind::AnyX86Interrupt, "AnyX86Interrupt"},
+	{clang::attr::Kind::AnyX86NoCallerSavedRegisters, "AnyX86NoCallerSavedRegisters"},
+	{clang::attr::Kind::ArcWeakrefUnavailable, "ArcWeakrefUnavailable"},
+	{clang::attr::Kind::ArgumentWithTypeTag, "ArgumentWithTypeTag"},
+	{clang::attr::Kind::ArmBuiltinAlias, "ArmBuiltinAlias"},
+	{clang::attr::Kind::Artificial, "Artificial"},
+	{clang::attr::Kind::AsmLabel, "AsmLabel"},
+	{clang::attr::Kind::AssertCapability, "AssertCapability"},
+	{clang::attr::Kind::AssumeAligned, "AssumeAligned"},
+	{clang::attr::Kind::Availability, "Availability"},
+	{clang::attr::Kind::BPFFastCall, "BPFFastCall"},
+	{clang::attr::Kind::BPFPreserveAccessIndex, "BPFPreserveAccessIndex"},
+	{clang::attr::Kind::BTFDeclTag, "BTFDeclTag"},
+	{clang::attr::Kind::Blocks, "Blocks"},
+	{clang::attr::Kind::Builtin, "Builtin"},
+	{clang::attr::Kind::C11NoReturn, "C11NoReturn"},
+	{clang::attr::Kind::CFAuditedTransfer, "CFAuditedTransfer"},
+	{clang::attr::Kind::CFGuard, "CFGuard"},
+	{clang::attr::Kind::CFICanonicalJumpTable, "CFICanonicalJumpTable"},
+	{clang::attr::Kind::CFReturnsNotRetained, "CFReturnsNotRetained"},
+	{clang::attr::Kind::CFReturnsRetained, "CFReturnsRetained"},
+	{clang::attr::Kind::CFUnknownTransfer, "CFUnknownTransfer"},
+	{clang::attr::Kind::CPUDispatch, "CPUDispatch"},
+	{clang::attr::Kind::CPUSpecific, "CPUSpecific"},
+	{clang::attr::Kind::CUDAConstant, "CUDAConstant"},
+	{clang::attr::Kind::CUDADevice, "CUDADevice"},
+	{clang::attr::Kind::CUDADeviceBuiltinSurfaceType, "CUDADeviceBuiltinSurfaceType"},
+	{clang::attr::Kind::CUDADeviceBuiltinTextureType, "CUDADeviceBuiltinTextureType"},
+	{clang::attr::Kind::CUDAGridConstant, "CUDAGridConstant"},
+	{clang::attr::Kind::CUDAGlobal, "CUDAGlobal"},
+	{clang::attr::Kind::CUDAHost, "CUDAHost"},
+	{clang::attr::Kind::CUDAInvalidTarget, "CUDAInvalidTarget"},
+	{clang::attr::Kind::CUDALaunchBounds, "CUDALaunchBounds"},
+	{clang::attr::Kind::CUDAShared, "CUDAShared"},
+	{clang::attr::Kind::CXX11NoReturn, "CXX11NoReturn"},
+	{clang::attr::Kind::CallableWhen, "CallableWhen"},
+	{clang::attr::Kind::Callback, "Callback"},
+	{clang::attr::Kind::Capability, "Capability"},
+	{clang::attr::Kind::CapturedRecord, "CapturedRecord"},
+	{clang::attr::Kind::Cleanup, "Cleanup"},
+	{clang::attr::Kind::ClspvLibclcBuiltin, "ClspvLibclcBuiltin"},
+	{clang::attr::Kind::CmseNSEntry, "CmseNSEntry"},
+	{clang::attr::Kind::CodeSeg, "CodeSeg"},
+	{clang::attr::Kind::Cold, "Cold"},
+	{clang::attr::Kind::Common, "Common"},
+	{clang::attr::Kind::Const, "Const"},
+	{clang::attr::Kind::ConstInit, "ConstInit"},
+	{clang::attr::Kind::Constructor, "Constructor"},
+	{clang::attr::Kind::Consumable, "Consumable"},
+	{clang::attr::Kind::ConsumableAutoCast, "ConsumableAutoCast"},
+	{clang::attr::Kind::ConsumableSetOnRead, "ConsumableSetOnRead"},
+	{clang::attr::Kind::Convergent, "Convergent"},
+	{clang::attr::Kind::CoroAwaitElidable, "CoroAwaitElidable"},
+	{clang::attr::Kind::CoroAwaitElidableArgument, "CoroAwaitElidableArgument"},
+	{clang::attr::Kind::DLLExport, "DLLExport"},
+	{clang::attr::Kind::DLLExportStaticLocal, "DLLExportStaticLocal"},
+	{clang::attr::Kind::DLLImport, "DLLImport"},
+	{clang::attr::Kind::DLLImportStaticLocal, "DLLImportStaticLocal"},
+	{clang::attr::Kind::Deprecated, "Deprecated"},
+	{clang::attr::Kind::Destructor, "Destructor"},
+	{clang::attr::Kind::DiagnoseAsBuiltin, "DiagnoseAsBuiltin"},
+	{clang::attr::Kind::DiagnoseIf, "DiagnoseIf"},
+	{clang::attr::Kind::DisableSanitizerInstrumentation, "DisableSanitizerInstrumentation"},
+	{clang::attr::Kind::DisableTailCalls, "DisableTailCalls"},
+	{clang::attr::Kind::EmptyBases, "EmptyBases"},
+	{clang::attr::Kind::EnableIf, "EnableIf"},
+	{clang::attr::Kind::EnforceTCB, "EnforceTCB"},
+	{clang::attr::Kind::EnforceTCBLeaf, "EnforceTCBLeaf"},
+	{clang::attr::Kind::EnumExtensibility, "EnumExtensibility"},
+	{clang::attr::Kind::Error, "Error"},
+	{clang::attr::Kind::ExcludeFromExplicitInstantiation, "ExcludeFromExplicitInstantiation"},
+	{clang::attr::Kind::ExplicitInit, "ExplicitInit"},
+	{clang::attr::Kind::ExternalSourceSymbol, "ExternalSourceSymbol"},
+	{clang::attr::Kind::Final, "Final"},
+	{clang::attr::Kind::FlagEnum, "FlagEnum"},
+	{clang::attr::Kind::Flatten, "Flatten"},
+	{clang::attr::Kind::Format, "Format"},
+	{clang::attr::Kind::FormatMatches, "FormatMatches"},
+	{clang::attr::Kind::FormatArg, "FormatArg"},
+	{clang::attr::Kind::GNUInline, "GNUInline"},
+	{clang::attr::Kind::GuardedBy, "GuardedBy"},
+	{clang::attr::Kind::GuardedVar, "GuardedVar"},
+	{clang::attr::Kind::HIPManaged, "HIPManaged"},
+	{clang::attr::Kind::Hot, "Hot"},
+	{clang::attr::Kind::IBAction, "IBAction"},
+	{clang::attr::Kind::IBOutlet, "IBOutlet"},
+	{clang::attr::Kind::IBOutletCollection, "IBOutletCollection"},
+	{clang::attr::Kind::InferredNoReturn, "InferredNoReturn"},
+	{clang::attr::Kind::InitPriority, "InitPriority"},
+	{clang::attr::Kind::InternalLinkage, "InternalLinkage"},
+	{clang::attr::Kind::LTOVisibilityPublic, "LTOVisibilityPublic"},
+	{clang::attr::Kind::LayoutVersion, "LayoutVersion"},
+	{clang::attr::Kind::Leaf, "Leaf"},
+	{clang::attr::Kind::LockReturned, "LockReturned"},
+	{clang::attr::Kind::LocksExcluded, "LocksExcluded"},
+	{clang::attr::Kind::M68kInterrupt, "M68kInterrupt"},
+	{clang::attr::Kind::MIGServerRoutine, "MIGServerRoutine"},
+	{clang::attr::Kind::MSAllocator, "MSAllocator"},
+	{clang::attr::Kind::MSInheritance, "MSInheritance"},
+	{clang::attr::Kind::MSNoVTable, "MSNoVTable"},
+	{clang::attr::Kind::MSP430Interrupt, "MSP430Interrupt"},
+	{clang::attr::Kind::MSStruct, "MSStruct"},
+	{clang::attr::Kind::MSVtorDisp, "MSVtorDisp"},
+	{clang::attr::Kind::MaxFieldAlignment, "MaxFieldAlignment"},
+	{clang::attr::Kind::MayAlias, "MayAlias"},
+	{clang::attr::Kind::MicroMips, "MicroMips"},
+	{clang::attr::Kind::MinSize, "MinSize"},
+	{clang::attr::Kind::MinVectorWidth, "MinVectorWidth"},
+	{clang::attr::Kind::Mips16, "Mips16"},
+	{clang::attr::Kind::MipsInterrupt, "MipsInterrupt"},
+	{clang::attr::Kind::MipsLongCall, "MipsLongCall"},
+	{clang::attr::Kind::MipsShortCall, "MipsShortCall"},
+	{clang::attr::Kind::NSConsumesSelf, "NSConsumesSelf"},
+	{clang::attr::Kind::NSErrorDomain, "NSErrorDomain"},
+	{clang::attr::Kind::NSReturnsAutoreleased, "NSReturnsAutoreleased"},
+	{clang::attr::Kind::NSReturnsNotRetained, "NSReturnsNotRetained"},
+	{clang::attr::Kind::Naked, "Naked"},
+	{clang::attr::Kind::NoAlias, "NoAlias"},
+	{clang::attr::Kind::NoCommon, "NoCommon"},
+	{clang::attr::Kind::NoConvergent, "NoConvergent"},
+	{clang::attr::Kind::NoDebug, "NoDebug"},
+	{clang::attr::Kind::NoDestroy, "NoDestroy"},
+	{clang::attr::Kind::NoDuplicate, "NoDuplicate"},
+	{clang::attr::Kind::NoInline, "NoInline"},
+	{clang::attr::Kind::NoInstrumentFunction, "NoInstrumentFunction"},
+	{clang::attr::Kind::NoMicroMips, "NoMicroMips"},
+	{clang::attr::Kind::NoMips16, "NoMips16"},
+	{clang::attr::Kind::NoProfileFunction, "NoProfileFunction"},
+	{clang::attr::Kind::NoReturn, "NoReturn"},
+	{clang::attr::Kind::NoSanitize, "NoSanitize"},
+	{clang::attr::Kind::NoSpecializations, "NoSpecializations"},
+	{clang::attr::Kind::NoSpeculativeLoadHardening, "NoSpeculativeLoadHardening"},
+	{clang::attr::Kind::NoSplitStack, "NoSplitStack"},
+	{clang::attr::Kind::NoStackProtector, "NoStackProtector"},
+	{clang::attr::Kind::NoThreadSafetyAnalysis, "NoThreadSafetyAnalysis"},
+	{clang::attr::Kind::NoThrow, "NoThrow"},
+	{clang::attr::Kind::NoTrivialAutoVarInit, "NoTrivialAutoVarInit"},
+	{clang::attr::Kind::NoUniqueAddress, "NoUniqueAddress"},
+	{clang::attr::Kind::NoUwtable, "NoUwtable"},
+	{clang::attr::Kind::NonString, "NonString"},
+	{clang::attr::Kind::NotTailCalled, "NotTailCalled"},
+	{clang::attr::Kind::OMPAllocateDecl, "OMPAllocateDecl"},
+	{clang::attr::Kind::OMPAssume, "OMPAssume"},
+	{clang::attr::Kind::OMPCaptureNoInit, "OMPCaptureNoInit"},
+	{clang::attr::Kind::OMPDeclareTargetDecl, "OMPDeclareTargetDecl"},
+	{clang::attr::Kind::OMPDeclareVariant, "OMPDeclareVariant"},
+	{clang::attr::Kind::OMPThreadPrivateDecl, "OMPThreadPrivateDecl"},
+	{clang::attr::Kind::OSConsumesThis, "OSConsumesThis"},
+	{clang::attr::Kind::OSReturnsNotRetained, "OSReturnsNotRetained"},
+	{clang::attr::Kind::OSReturnsRetained, "OSReturnsRetained"},
+	{clang::attr::Kind::OSReturnsRetainedOnNonZero, "OSReturnsRetainedOnNonZero"},
+	{clang::attr::Kind::OSReturnsRetainedOnZero, "OSReturnsRetainedOnZero"},
+	{clang::attr::Kind::ObjCBridge, "ObjCBridge"},
+	{clang::attr::Kind::ObjCBridgeMutable, "ObjCBridgeMutable"},
+	{clang::attr::Kind::ObjCBridgeRelated, "ObjCBridgeRelated"},
+	{clang::attr::Kind::ObjCException, "ObjCException"},
+	{clang::attr::Kind::ObjCExplicitProtocolImpl, "ObjCExplicitProtocolImpl"},
+	{clang::attr::Kind::ObjCExternallyRetained, "ObjCExternallyRetained"},
+	{clang::attr::Kind::ObjCIndependentClass, "ObjCIndependentClass"},
+	{clang::attr::Kind::ObjCMethodFamily, "ObjCMethodFamily"},
+	{clang::attr::Kind::ObjCNSObject, "ObjCNSObject"},
+	{clang::attr::Kind::ObjCPreciseLifetime, "ObjCPreciseLifetime"},
+	{clang::attr::Kind::ObjCRequiresPropertyDefs, "ObjCRequiresPropertyDefs"},
+	{clang::attr::Kind::ObjCRequiresSuper, "ObjCRequiresSuper"},
+	{clang::attr::Kind::ObjCReturnsInnerPointer, "ObjCReturnsInnerPointer"},
+	{clang::attr::Kind::ObjCRootClass, "ObjCRootClass"},
+	{clang::attr::Kind::ObjCSubclassingRestricted, "ObjCSubclassingRestricted"},
+	{clang::attr::Kind::OpenACCRoutineAnnot, "OpenACCRoutineAnnot"},
+	{clang::attr::Kind::OpenACCRoutineDecl, "OpenACCRoutineDecl"},
+	{clang::attr::Kind::OpenCLIntelReqdSubGroupSize, "OpenCLIntelReqdSubGroupSize"},
+	{clang::attr::Kind::OptimizeNone, "OptimizeNone"},
+	{clang::attr::Kind::Override, "Override"},
+	{clang::attr::Kind::Owner, "Owner"},
+	{clang::attr::Kind::Ownership, "Ownership"},
+	{clang::attr::Kind::Packed, "Packed"},
+	{clang::attr::Kind::ParamTypestate, "ParamTypestate"},
+	{clang::attr::Kind::PatchableFunctionEntry, "PatchableFunctionEntry"},
+	{clang::attr::Kind::Pointer, "Pointer"},
+	{clang::attr::Kind::PragmaClangBSSSection, "PragmaClangBSSSection"},
+	{clang::attr::Kind::PragmaClangDataSection, "PragmaClangDataSection"},
+	{clang::attr::Kind::PragmaClangRelroSection, "PragmaClangRelroSection"},
+	{clang::attr::Kind::PragmaClangRodataSection, "PragmaClangRodataSection"},
+	{clang::attr::Kind::PragmaClangTextSection, "PragmaClangTextSection"},
+	{clang::attr::Kind::PreferredName, "PreferredName"},
+	{clang::attr::Kind::PtGuardedBy, "PtGuardedBy"},
+	{clang::attr::Kind::PtGuardedVar, "PtGuardedVar"},
+	{clang::attr::Kind::Pure, "Pure"},
+	{clang::attr::Kind::RISCVInterrupt, "RISCVInterrupt"},
+	{clang::attr::Kind::RandomizeLayout, "RandomizeLayout"},
+	{clang::attr::Kind::ReadOnlyPlacement, "ReadOnlyPlacement"},
+	{clang::attr::Kind::ReentrantCapability, "ReentrantCapability"},
+	{clang::attr::Kind::Reinitializes, "Reinitializes"},
+	{clang::attr::Kind::ReleaseCapability, "ReleaseCapability"},
+	{clang::attr::Kind::Replaceable, "Replaceable"},
+	{clang::attr::Kind::ReqdWorkGroupSize, "ReqdWorkGroupSize"},
+	{clang::attr::Kind::RequiresCapability, "RequiresCapability"},
+	{clang::attr::Kind::Restrict, "Restrict"},
+	{clang::attr::Kind::Retain, "Retain"},
+	{clang::attr::Kind::ReturnTypestate, "ReturnTypestate"},
+	{clang::attr::Kind::ReturnsNonNull, "ReturnsNonNull"},
+	{clang::attr::Kind::ReturnsTwice, "ReturnsTwice"},
+	{clang::attr::Kind::SYCLKernelEntryPoint, "SYCLKernelEntryPoint"},
+	{clang::attr::Kind::SYCLSpecialClass, "SYCLSpecialClass"},
+	{clang::attr::Kind::ScopedLockable, "ScopedLockable"},
+	{clang::attr::Kind::Section, "Section"},
+	{clang::attr::Kind::SelectAny, "SelectAny"},
+	{clang::attr::Kind::Sentinel, "Sentinel"},
+	{clang::attr::Kind::SetTypestate, "SetTypestate"},
+	{clang::attr::Kind::SpeculativeLoadHardening, "SpeculativeLoadHardening"},
+	{clang::attr::Kind::StandaloneDebug, "StandaloneDebug"},
+	{clang::attr::Kind::StrictFP, "StrictFP"},
+	{clang::attr::Kind::SwiftAsync, "SwiftAsync"},
+	{clang::attr::Kind::SwiftAsyncError, "SwiftAsyncError"},
+	{clang::attr::Kind::SwiftAsyncName, "SwiftAsyncName"},
+	{clang::attr::Kind::SwiftAttr, "SwiftAttr"},
+	{clang::attr::Kind::SwiftBridge, "SwiftBridge"},
+	{clang::attr::Kind::SwiftBridgedTypedef, "SwiftBridgedTypedef"},
+	{clang::attr::Kind::SwiftError, "SwiftError"},
+	{clang::attr::Kind::SwiftName, "SwiftName"},
+	{clang::attr::Kind::SwiftNewType, "SwiftNewType"},
+	{clang::attr::Kind::SwiftPrivate, "SwiftPrivate"},
+	{clang::attr::Kind::TLSModel, "TLSModel"},
+	{clang::attr::Kind::Target, "Target"},
+	{clang::attr::Kind::TargetClones, "TargetClones"},
+	{clang::attr::Kind::TestTypestate, "TestTypestate"},
+	{clang::attr::Kind::TransparentUnion, "TransparentUnion"},
+	{clang::attr::Kind::TrivialABI, "TrivialABI"},
+	{clang::attr::Kind::TriviallyRelocatable, "TriviallyRelocatable"},
+	{clang::attr::Kind::TryAcquireCapability, "TryAcquireCapability"},
+	{clang::attr::Kind::TypeTagForDatatype, "TypeTagForDatatype"},
+	{clang::attr::Kind::TypeVisibility, "TypeVisibility"},
+	{clang::attr::Kind::Unavailable, "Unavailable"},
+	{clang::attr::Kind::Uninitialized, "Uninitialized"},
+	{clang::attr::Kind::Unused, "Unused"},
+	{clang::attr::Kind::Used, "Used"},
+	{clang::attr::Kind::UsingIfExists, "UsingIfExists"},
+	{clang::attr::Kind::Uuid, "Uuid"},
+	{clang::attr::Kind::VTablePointerAuthentication, "VTablePointerAuthentication"},
+	{clang::attr::Kind::VecReturn, "VecReturn"},
+	{clang::attr::Kind::VecTypeHint, "VecTypeHint"},
+	{clang::attr::Kind::Visibility, "Visibility"},
+	{clang::attr::Kind::WarnUnused, "WarnUnused"},
+	{clang::attr::Kind::WarnUnusedResult, "WarnUnusedResult"},
+	{clang::attr::Kind::Weak, "Weak"},
+	{clang::attr::Kind::WeakImport, "WeakImport"},
+	{clang::attr::Kind::WeakRef, "WeakRef"},
+	{clang::attr::Kind::WebAssemblyExportName, "WebAssemblyExportName"},
+	{clang::attr::Kind::WebAssemblyImportModule, "WebAssemblyImportModule"},
+	{clang::attr::Kind::WebAssemblyImportName, "WebAssemblyImportName"},
+	{clang::attr::Kind::WorkGroupSizeHint, "WorkGroupSizeHint"},
+	{clang::attr::Kind::X86ForceAlignArgPointer, "X86ForceAlignArgPointer"},
+	{clang::attr::Kind::XRayInstrument, "XRayInstrument"},
+	{clang::attr::Kind::XRayLogArgs, "XRayLogArgs"},
+	{clang::attr::Kind::AbiTag, "AbiTag"},
+	{clang::attr::Kind::Alias, "Alias"},
+	{clang::attr::Kind::AlignValue, "AlignValue"},
+	{clang::attr::Kind::BuiltinAlias, "BuiltinAlias"},
+	{clang::attr::Kind::CalledOnce, "CalledOnce"},
+	{clang::attr::Kind::IFunc, "IFunc"},
+	{clang::attr::Kind::InitSeg, "InitSeg"},
+	{clang::attr::Kind::LoaderUninitialized, "LoaderUninitialized"},
+	{clang::attr::Kind::LoopHint, "LoopHint"},
+	{clang::attr::Kind::Mode, "Mode"},
+	{clang::attr::Kind::NoBuiltin, "NoBuiltin"},
+	{clang::attr::Kind::NoEscape, "NoEscape"},
+	{clang::attr::Kind::OMPCaptureKind, "OMPCaptureKind"},
+	{clang::attr::Kind::OMPDeclareSimdDecl, "OMPDeclareSimdDecl"},
+	{clang::attr::Kind::OMPReferencedVar, "OMPReferencedVar"},
+	{clang::attr::Kind::ObjCBoxable, "ObjCBoxable"},
+	{clang::attr::Kind::ObjCClassStub, "ObjCClassStub"},
+	{clang::attr::Kind::ObjCDesignatedInitializer, "ObjCDesignatedInitializer"},
+	{clang::attr::Kind::ObjCDirect, "ObjCDirect"},
+	{clang::attr::Kind::ObjCDirectMembers, "ObjCDirectMembers"},
+	{clang::attr::Kind::ObjCNonLazyClass, "ObjCNonLazyClass"},
+	{clang::attr::Kind::ObjCNonRuntimeProtocol, "ObjCNonRuntimeProtocol"},
+	{clang::attr::Kind::ObjCRuntimeName, "ObjCRuntimeName"},
+	{clang::attr::Kind::ObjCRuntimeVisible, "ObjCRuntimeVisible"},
+	{clang::attr::Kind::OpenCLAccess, "OpenCLAccess"},
+	{clang::attr::Kind::Overloadable, "Overloadable"},
+	{clang::attr::Kind::RootSignature, "RootSignature"},
+	{clang::attr::Kind::SwiftNullability, "SwiftNullability"},
+	{clang::attr::Kind::SwiftObjCMembers, "SwiftObjCMembers"},
+	{clang::attr::Kind::SwiftType, "SwiftType"},
+	{clang::attr::Kind::SwiftVersionedAddition, "SwiftVersionedAddition"},
+	{clang::attr::Kind::SwiftVersionedRemoval, "SwiftVersionedRemoval"},
+	{clang::attr::Kind::Thread, "Thread"},
+}};
+
+static std::string_view getAttributeKindString(clang::attr::Kind kind)
+{
+	for (const AttributeKindSpec & spec : attributeKindSpecs)
+		if (spec.kind == kind)
+			return spec.name;
+
+	return "Unknown attribute";
 }
 
 static void	mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c, const std::string & tdString, bool isDirect);
@@ -342,1219 +764,7 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 	comment << "Attributes:";
 
 	for (const clang::Attr * attribute : attributes)
-	{
-		comment << "\n  ";
-
-		switch(attribute->getKind())
-		{
-		case clang::attr::Kind::AddressSpace:
-			comment << "AddressSpace";
-			break;
-		case clang::attr::Kind::Allocating:
-			comment << "Allocating";
-			break;
-		case clang::attr::Kind::AnnotateType:
-			comment << "AnnotateType";
-			break;
-		case clang::attr::Kind::ArmAgnostic:
-			comment << "ArmAgnostic";
-			break;
-		case clang::attr::Kind::ArmIn:
-			comment << "ArmIn";
-			break;
-		case clang::attr::Kind::ArmInOut:
-			comment << "ArmInOut";
-			break;
-		case clang::attr::Kind::ArmMveStrictPolymorphism:
-			comment << "ArmMveStrictPolymorphism";
-			break;
-		case clang::attr::Kind::ArmOut:
-			comment << "ArmOut";
-			break;
-		case clang::attr::Kind::ArmPreserves:
-			comment << "ArmPreserves";
-			break;
-		case clang::attr::Kind::ArmStreaming:
-			comment << "ArmStreaming";
-			break;
-		case clang::attr::Kind::ArmStreamingCompatible:
-			comment << "ArmStreamingCompatible";
-			break;
-		case clang::attr::Kind::BTFTypeTag:
-			comment << "BTFTypeTag";
-			break;
-		case clang::attr::Kind::Blocking:
-			comment << "Blocking";
-			break;
-		case clang::attr::Kind::CFIUncheckedCallee:
-			comment << "CFIUncheckedCallee";
-			break;
-		case clang::attr::Kind::CmseNSCall:
-			comment << "CmseNSCall";
-			break;
-		case clang::attr::Kind::ExtVectorType:
-			comment << "ExtVectorType";
-			break;
-		case clang::attr::Kind::HLSLContainedType:
-			comment << "HLSLContainedType";
-			break;
-		case clang::attr::Kind::HLSLGroupSharedAddressSpace:
-			comment << "HLSLGroupSharedAddressSpace";
-			break;
-		case clang::attr::Kind::HLSLROV:
-			comment << "HLSLROV";
-			break;
-		case clang::attr::Kind::HLSLRawBuffer:
-			comment << "HLSLRawBuffer";
-			break;
-		case clang::attr::Kind::HLSLResourceClass:
-			comment << "HLSLResourceClass";
-			break;
-		case clang::attr::Kind::NoDeref:
-			comment << "NoDeref";
-			break;
-		case clang::attr::Kind::NonAllocating:
-			comment << "NonAllocating";
-			break;
-		case clang::attr::Kind::NonBlocking:
-			comment << "NonBlocking";
-			break;
-		case clang::attr::Kind::ObjCGC:
-			comment << "ObjCGC";
-			break;
-		case clang::attr::Kind::ObjCInertUnsafeUnretained:
-			comment << "ObjCInertUnsafeUnretained";
-			break;
-		case clang::attr::Kind::ObjCKindOf:
-			comment << "ObjCKindOf";
-			break;
-		case clang::attr::Kind::OpenCLConstantAddressSpace:
-			comment << "OpenCLConstantAddressSpace";
-			break;
-		case clang::attr::Kind::OpenCLGenericAddressSpace:
-			comment << "OpenCLGenericAddressSpace";
-			break;
-		case clang::attr::Kind::OpenCLGlobalAddressSpace:
-			comment << "OpenCLGlobalAddressSpace";
-			break;
-		case clang::attr::Kind::OpenCLGlobalDeviceAddressSpace:
-			comment << "OpenCLGlobalDeviceAddressSpace";
-			break;
-		case clang::attr::Kind::OpenCLGlobalHostAddressSpace:
-			comment << "OpenCLGlobalHostAddressSpace";
-			break;
-		case clang::attr::Kind::OpenCLLocalAddressSpace:
-			comment << "OpenCLLocalAddressSpace";
-			break;
-		case clang::attr::Kind::OpenCLPrivateAddressSpace:
-			comment << "OpenCLPrivateAddressSpace";
-			break;
-		case clang::attr::Kind::PointerAuth:
-			comment << "PointerAuth";
-			break;
-		case clang::attr::Kind::Ptr32:
-			comment << "Ptr32";
-			break;
-		case clang::attr::Kind::Ptr64:
-			comment << "Ptr64";
-			break;
-		case clang::attr::Kind::SPtr:
-			comment << "SPtr";
-			break;
-		case clang::attr::Kind::TypeNonNull:
-			comment << "TypeNonNull";
-			break;
-		case clang::attr::Kind::TypeNullUnspecified:
-			comment << "TypeNullUnspecified";
-			break;
-		case clang::attr::Kind::TypeNullableResult:
-			comment << "TypeNullableResult";
-			break;
-		case clang::attr::Kind::UPtr:
-			comment << "UPtr";
-			break;
-		case clang::attr::Kind::FallThrough:
-			comment << "FallThrough";
-			break;
-		case clang::attr::Kind::Likely:
-			comment << "Likely";
-			break;
-		case clang::attr::Kind::MustTail:
-			comment << "MustTail";
-			break;
-		case clang::attr::Kind::OpenCLUnrollHint:
-			comment << "OpenCLUnrollHint";
-			break;
-		case clang::attr::Kind::Suppress:
-			comment << "Suppress";
-			break;
-		case clang::attr::Kind::Unlikely:
-			comment << "Unlikely";
-			break;
-		case clang::attr::Kind::NoMerge:
-			comment << "NoMerge";
-			break;
-		case clang::attr::Kind::AArch64VectorPcs:
-			comment << "AArch64VectorPcs";
-			break;
-		case clang::attr::Kind::AcquireHandle:
-			comment << "AcquireHandle";
-			break;
-		case clang::attr::Kind::AnyX86NoCfCheck:
-			comment << "AnyX86NoCfCheck";
-			break;
-		case clang::attr::Kind::CDecl:
-			comment << "CDecl";
-			break;
-		case clang::attr::Kind::CountedBy:
-			comment << "CountedBy";
-			break;
-		case clang::attr::Kind::CountedByOrNull:
-			comment << "CountedByOrNull";
-			break;
-		case clang::attr::Kind::DeviceKernel:
-			comment << "DeviceKernel";
-			break;
-		case clang::attr::Kind::FastCall:
-			comment << "FastCall";
-			break;
-		case clang::attr::Kind::IntelOclBicc:
-			comment << "IntelOclBicc";
-			break;
-		case clang::attr::Kind::LifetimeBound:
-			comment << "LifetimeBound";
-			break;
-		case clang::attr::Kind::LifetimeCaptureBy:
-			comment << "LifetimeCaptureBy";
-			break;
-		case clang::attr::Kind::MSABI:
-			comment << "MSABI";
-			break;
-		case clang::attr::Kind::NSReturnsRetained:
-			comment << "NSReturnsRetained";
-			break;
-		case clang::attr::Kind::ObjCOwnership:
-			comment << "ObjCOwnership";
-			break;
-		case clang::attr::Kind::Pascal:
-			comment << "Pascal";
-			break;
-		case clang::attr::Kind::Pcs:
-			comment << "Pcs";
-			break;
-		case clang::attr::Kind::PreserveAll:
-			comment << "PreserveAll";
-			break;
-		case clang::attr::Kind::PreserveMost:
-			comment << "PreserveMost";
-			break;
-		case clang::attr::Kind::PreserveNone:
-			comment << "PreserveNone";
-			break;
-		case clang::attr::Kind::RISCVVLSCC:
-			comment << "RISCVVLSCC";
-			break;
-		case clang::attr::Kind::RISCVVectorCC:
-			comment << "RISCVVectorCC";
-			break;
-		case clang::attr::Kind::RegCall:
-			comment << "RegCall";
-			break;
-		case clang::attr::Kind::SizedBy:
-			comment << "SizedBy";
-			break;
-		case clang::attr::Kind::SizedByOrNull:
-			comment << "SizedByOrNull";
-			break;
-		case clang::attr::Kind::StdCall:
-			comment << "StdCall";
-			break;
-		case clang::attr::Kind::SwiftAsyncCall:
-			comment << "SwiftAsyncCall";
-			break;
-		case clang::attr::Kind::SwiftCall:
-			comment << "SwiftCall";
-			break;
-		case clang::attr::Kind::SysVABI:
-			comment << "SysVABI";
-			break;
-		case clang::attr::Kind::ThisCall:
-			comment << "ThisCall";
-			break;
-		case clang::attr::Kind::TypeNullable:
-			comment << "TypeNullable";
-			break;
-		case clang::attr::Kind::VectorCall:
-			comment << "VectorCall";
-			break;
-		case clang::attr::Kind::HLSLParamModifier:
-			comment << "HLSLParamModifier";
-			break;
-		case clang::attr::Kind::SwiftAsyncContext:
-			comment << "SwiftAsyncContext";
-			break;
-		case clang::attr::Kind::SwiftContext:
-			comment << "SwiftContext";
-			break;
-		case clang::attr::Kind::SwiftErrorResult:
-			comment << "SwiftErrorResult";
-			break;
-		case clang::attr::Kind::SwiftIndirectResult:
-			comment << "SwiftIndirectResult";
-			break;
-		case clang::attr::Kind::Annotate:
-			comment << "Annotate";
-			break;
-		case clang::attr::Kind::CFConsumed:
-			comment << "CFConsumed";
-			break;
-		case clang::attr::Kind::CarriesDependency:
-			comment << "CarriesDependency";
-			break;
-		case clang::attr::Kind::NSConsumed:
-			comment << "NSConsumed";
-			break;
-		case clang::attr::Kind::NonNull:
-			comment << "NonNull";
-			break;
-		case clang::attr::Kind::OSConsumed:
-			comment << "OSConsumed";
-			break;
-		case clang::attr::Kind::PassObjectSize:
-			comment << "PassObjectSize";
-			break;
-		case clang::attr::Kind::ReleaseHandle:
-			comment << "ReleaseHandle";
-			break;
-		case clang::attr::Kind::UseHandle:
-			comment << "UseHandle";
-			break;
-		case clang::attr::Kind::AMDGPUMaxNumWorkGroups:
-			comment << "AMDGPUMaxNumWorkGroups";
-			break;
-		case clang::attr::Kind::AMDGPUFlatWorkGroupSize:
-			comment << "AMDGPUFlatWorkGroupSize";
-			break;
-		case clang::attr::Kind::AMDGPUNumSGPR:
-			comment << "AMDGPUNumSGPR";
-			break;
-		case clang::attr::Kind::AMDGPUNumVGPR:
-			comment << "AMDGPUNumVGPR";
-			break;
-		case clang::attr::Kind::AMDGPUWavesPerEU:
-			comment << "AMDGPUWavesPerEU";
-			break;
-		case clang::attr::Kind::ARMInterrupt:
-			comment << "ARMInterrupt";
-			break;
-		case clang::attr::Kind::ARMInterruptSaveFP:
-			comment << "ARMInterruptSaveFP";
-			break;
-		case clang::attr::Kind::ARMSaveFP:
-			comment << "ARMSaveFP";
-			break;
-		case clang::attr::Kind::AVRInterrupt:
-			comment << "AVRInterrupt";
-			break;
-		case clang::attr::Kind::AVRSignal:
-			comment << "AVRSignal";
-			break;
-		case clang::attr::Kind::AcquireCapability:
-			comment << "AcquireCapability";
-			break;
-		case clang::attr::Kind::AcquiredAfter:
-			comment << "AcquiredAfter";
-			break;
-		case clang::attr::Kind::AcquiredBefore:
-			comment << "AcquiredBefore";
-			break;
-		case clang::attr::Kind::AlignMac68k:
-			comment << "AlignMac68k";
-			break;
-		case clang::attr::Kind::AlignNatural:
-			comment << "AlignNatural";
-			break;
-		case clang::attr::Kind::Aligned:
-			comment << "Aligned";
-			break;
-		case clang::attr::Kind::AllocAlign:
-			comment << "AllocAlign";
-			break;
-		case clang::attr::Kind::AllocSize:
-			comment << "AllocSize";
-			break;
-		case clang::attr::Kind::AlwaysDestroy:
-			comment << "AlwaysDestroy";
-			break;
-		case clang::attr::Kind::AlwaysInline:
-			comment << "AlwaysInline";
-			break;
-		case clang::attr::Kind::AnalyzerNoReturn:
-			comment << "AnalyzerNoReturn";
-			break;
-		case clang::attr::Kind::AnyX86Interrupt:
-			comment << "AnyX86Interrupt";
-			break;
-		case clang::attr::Kind::AnyX86NoCallerSavedRegisters:
-			comment << "AnyX86NoCallerSavedRegisters";
-			break;
-		case clang::attr::Kind::ArcWeakrefUnavailable:
-			comment << "ArcWeakrefUnavailable";
-			break;
-		case clang::attr::Kind::ArgumentWithTypeTag:
-			comment << "ArgumentWithTypeTag";
-			break;
-		case clang::attr::Kind::ArmBuiltinAlias:
-			comment << "ArmBuiltinAlias";
-			break;
-		case clang::attr::Kind::Artificial:
-			comment << "Artificial";
-			break;
-		case clang::attr::Kind::AsmLabel:
-			comment << "AsmLabel";
-			break;
-		case clang::attr::Kind::AssertCapability:
-			comment << "AssertCapability";
-			break;
-		case clang::attr::Kind::AssumeAligned:
-			comment << "AssumeAligned";
-			break;
-		case clang::attr::Kind::Availability:
-			comment << "Availability";
-			break;
-		case clang::attr::Kind::BPFFastCall:
-			comment << "BPFFastCall";
-			break;
-		case clang::attr::Kind::BPFPreserveAccessIndex:
-			comment << "BPFPreserveAccessIndex";
-			break;
-		case clang::attr::Kind::BTFDeclTag:
-			comment << "BTFDeclTag";
-			break;
-		case clang::attr::Kind::Blocks:
-			comment << "Blocks";
-			break;
-		case clang::attr::Kind::Builtin:
-			comment << "Builtin";
-			break;
-		case clang::attr::Kind::C11NoReturn:
-			comment << "C11NoReturn";
-			break;
-		case clang::attr::Kind::CFAuditedTransfer:
-			comment << "CFAuditedTransfer";
-			break;
-		case clang::attr::Kind::CFGuard:
-			comment << "CFGuard";
-			break;
-		case clang::attr::Kind::CFICanonicalJumpTable:
-			comment << "CFICanonicalJumpTable";
-			break;
-		case clang::attr::Kind::CFReturnsNotRetained:
-			comment << "CFReturnsNotRetained";
-			break;
-		case clang::attr::Kind::CFReturnsRetained:
-			comment << "CFReturnsRetained";
-			break;
-		case clang::attr::Kind::CFUnknownTransfer:
-			comment << "CFUnknownTransfer";
-			break;
-		case clang::attr::Kind::CPUDispatch:
-			comment << "CPUDispatch";
-			break;
-		case clang::attr::Kind::CPUSpecific:
-			comment << "CPUSpecific";
-			break;
-		case clang::attr::Kind::CUDAConstant:
-			comment << "CUDAConstant";
-			break;
-		case clang::attr::Kind::CUDADevice:
-			comment << "CUDADevice";
-			break;
-		case clang::attr::Kind::CUDADeviceBuiltinSurfaceType:
-			comment << "CUDADeviceBuiltinSurfaceType";
-			break;
-		case clang::attr::Kind::CUDADeviceBuiltinTextureType:
-			comment << "CUDADeviceBuiltinTextureType";
-			break;
-		case clang::attr::Kind::CUDAGridConstant:
-			comment << "CUDAGridConstant";
-			break;
-		case clang::attr::Kind::CUDAGlobal:
-			comment << "CUDAGlobal";
-			break;
-		case clang::attr::Kind::CUDAHost:
-			comment << "CUDAHost";
-			break;
-		case clang::attr::Kind::CUDAInvalidTarget:
-			comment << "CUDAInvalidTarget";
-			break;
-		case clang::attr::Kind::CUDALaunchBounds:
-			comment << "CUDALaunchBounds";
-			break;
-		case clang::attr::Kind::CUDAShared:
-			comment << "CUDAShared";
-			break;
-		case clang::attr::Kind::CXX11NoReturn:
-			comment << "CXX11NoReturn";
-			break;
-		case clang::attr::Kind::CallableWhen:
-			comment << "CallableWhen";
-			break;
-		case clang::attr::Kind::Callback:
-			comment << "Callback";
-			break;
-		case clang::attr::Kind::Capability:
-			comment << "Capability";
-			break;
-		case clang::attr::Kind::CapturedRecord:
-			comment << "CapturedRecord";
-			break;
-		case clang::attr::Kind::Cleanup:
-			comment << "Cleanup";
-			break;
-		case clang::attr::Kind::ClspvLibclcBuiltin:
-			comment << "ClspvLibclcBuiltin";
-			break;
-		case clang::attr::Kind::CmseNSEntry:
-			comment << "CmseNSEntry";
-			break;
-		case clang::attr::Kind::CodeSeg:
-			comment << "CodeSeg";
-			break;
-		case clang::attr::Kind::Cold:
-			comment << "Cold";
-			break;
-		case clang::attr::Kind::Common:
-			comment << "Common";
-			break;
-		case clang::attr::Kind::Const:
-			comment << "Const";
-			break;
-		case clang::attr::Kind::ConstInit:
-			comment << "ConstInit";
-			break;
-		case clang::attr::Kind::Constructor:
-			comment << "Constructor";
-			break;
-		case clang::attr::Kind::Consumable:
-			comment << "Consumable";
-			break;
-		case clang::attr::Kind::ConsumableAutoCast:
-			comment << "ConsumableAutoCast";
-			break;
-		case clang::attr::Kind::ConsumableSetOnRead:
-			comment << "ConsumableSetOnRead";
-			break;
-		case clang::attr::Kind::Convergent:
-			comment << "Convergent";
-			break;
-		case clang::attr::Kind::CoroAwaitElidable:
-			comment << "CoroAwaitElidable";
-			break;
-		case clang::attr::Kind::CoroAwaitElidableArgument:
-			comment << "CoroAwaitElidableArgument";
-			break;
-		case clang::attr::Kind::DLLExport:
-			comment << "DLLExport";
-			break;
-		case clang::attr::Kind::DLLExportStaticLocal:
-			comment << "DLLExportStaticLocal";
-			break;
-		case clang::attr::Kind::DLLImport:
-			comment << "DLLImport";
-			break;
-		case clang::attr::Kind::DLLImportStaticLocal:
-			comment << "DLLImportStaticLocal";
-			break;
-		case clang::attr::Kind::Deprecated:
-			comment << "Deprecated";
-			break;
-		case clang::attr::Kind::Destructor:
-			comment << "Destructor";
-			break;
-		case clang::attr::Kind::DiagnoseAsBuiltin:
-			comment << "DiagnoseAsBuiltin";
-			break;
-		case clang::attr::Kind::DiagnoseIf:
-			comment << "DiagnoseIf";
-			break;
-		case clang::attr::Kind::DisableSanitizerInstrumentation:
-			comment << "DisableSanitizerInstrumentation";
-			break;
-		case clang::attr::Kind::DisableTailCalls:
-			comment << "DisableTailCalls";
-			break;
-		case clang::attr::Kind::EmptyBases:
-			comment << "EmptyBases";
-			break;
-		case clang::attr::Kind::EnableIf:
-			comment << "EnableIf";
-			break;
-		case clang::attr::Kind::EnforceTCB:
-			comment << "EnforceTCB";
-			break;
-		case clang::attr::Kind::EnforceTCBLeaf:
-			comment << "EnforceTCBLeaf";
-			break;
-		case clang::attr::Kind::EnumExtensibility:
-			comment << "EnumExtensibility";
-			break;
-		case clang::attr::Kind::Error:
-			comment << "Error";
-			break;
-		case clang::attr::Kind::ExcludeFromExplicitInstantiation:
-			comment << "ExcludeFromExplicitInstantiation";
-			break;
-		case clang::attr::Kind::ExplicitInit:
-			comment << "ExplicitInit";
-			break;
-		case clang::attr::Kind::ExternalSourceSymbol:
-			comment << "ExternalSourceSymbol";
-			break;
-		case clang::attr::Kind::Final:
-			comment << "Final";
-			break;
-		case clang::attr::Kind::FlagEnum:
-			comment << "FlagEnum";
-			break;
-		case clang::attr::Kind::Flatten:
-			comment << "Flatten";
-			break;
-		case clang::attr::Kind::Format:
-			comment << "Format";
-			break;
-		case clang::attr::Kind::FormatMatches:
-			comment << "FormatMatches";
-			break;
-		case clang::attr::Kind::FormatArg:
-			comment << "FormatArg";
-			break;
-		case clang::attr::Kind::GNUInline:
-			comment << "GNUInline";
-			break;
-		case clang::attr::Kind::GuardedBy:
-			comment << "GuardedBy";
-			break;
-		case clang::attr::Kind::GuardedVar:
-			comment << "GuardedVar";
-			break;
-		case clang::attr::Kind::HIPManaged:
-			comment << "HIPManaged";
-			break;
-		case clang::attr::Kind::Hot:
-			comment << "Hot";
-			break;
-		case clang::attr::Kind::IBAction:
-			comment << "IBAction";
-			break;
-		case clang::attr::Kind::IBOutlet:
-			comment << "IBOutlet";
-			break;
-		case clang::attr::Kind::IBOutletCollection:
-			comment << "IBOutletCollection";
-			break;
-		case clang::attr::Kind::InferredNoReturn:
-			comment << "InferredNoReturn";
-			break;
-		case clang::attr::Kind::InitPriority:
-			comment << "InitPriority";
-			break;
-		case clang::attr::Kind::InternalLinkage:
-			comment << "InternalLinkage";
-			break;
-		case clang::attr::Kind::LTOVisibilityPublic:
-			comment << "LTOVisibilityPublic";
-			break;
-		case clang::attr::Kind::LayoutVersion:
-			comment << "LayoutVersion";
-			break;
-		case clang::attr::Kind::Leaf:
-			comment << "Leaf";
-			break;
-		case clang::attr::Kind::LockReturned:
-			comment << "LockReturned";
-			break;
-		case clang::attr::Kind::LocksExcluded:
-			comment << "LocksExcluded";
-			break;
-		case clang::attr::Kind::M68kInterrupt:
-			comment << "M68kInterrupt";
-			break;
-		case clang::attr::Kind::MIGServerRoutine:
-			comment << "MIGServerRoutine";
-			break;
-		case clang::attr::Kind::MSAllocator:
-			comment << "MSAllocator";
-			break;
-		case clang::attr::Kind::MSInheritance:
-			comment << "MSInheritance";
-			break;
-		case clang::attr::Kind::MSNoVTable:
-			comment << "MSNoVTable";
-			break;
-		case clang::attr::Kind::MSP430Interrupt:
-			comment << "MSP430Interrupt";
-			break;
-		case clang::attr::Kind::MSStruct:
-			comment << "MSStruct";
-			break;
-		case clang::attr::Kind::MSVtorDisp:
-			comment << "MSVtorDisp";
-			break;
-		case clang::attr::Kind::MaxFieldAlignment:
-			comment << "MaxFieldAlignment";
-			break;
-		case clang::attr::Kind::MayAlias:
-			comment << "MayAlias";
-			break;
-		case clang::attr::Kind::MicroMips:
-			comment << "MicroMips";
-			break;
-		case clang::attr::Kind::MinSize:
-			comment << "MinSize";
-			break;
-		case clang::attr::Kind::MinVectorWidth:
-			comment << "MinVectorWidth";
-			break;
-		case clang::attr::Kind::Mips16:
-			comment << "Mips16";
-			break;
-		case clang::attr::Kind::MipsInterrupt:
-			comment << "MipsInterrupt";
-			break;
-		case clang::attr::Kind::MipsLongCall:
-			comment << "MipsLongCall";
-			break;
-		case clang::attr::Kind::MipsShortCall:
-			comment << "MipsShortCall";
-			break;
-		case clang::attr::Kind::NSConsumesSelf:
-			comment << "NSConsumesSelf";
-			break;
-		case clang::attr::Kind::NSErrorDomain:
-			comment << "NSErrorDomain";
-			break;
-		case clang::attr::Kind::NSReturnsAutoreleased:
-			comment << "NSReturnsAutoreleased";
-			break;
-		case clang::attr::Kind::NSReturnsNotRetained:
-			comment << "NSReturnsNotRetained";
-			break;
-		case clang::attr::Kind::Naked:
-			comment << "Naked";
-			break;
-		case clang::attr::Kind::NoAlias:
-			comment << "NoAlias";
-			break;
-		case clang::attr::Kind::NoCommon:
-			comment << "NoCommon";
-			break;
-		case clang::attr::Kind::NoConvergent:
-			comment << "NoConvergent";
-			break;
-		case clang::attr::Kind::NoDebug:
-			comment << "NoDebug";
-			break;
-		case clang::attr::Kind::NoDestroy:
-			comment << "NoDestroy";
-			break;
-		case clang::attr::Kind::NoDuplicate:
-			comment << "NoDuplicate";
-			break;
-		case clang::attr::Kind::NoInline:
-			comment << "NoInline";
-			break;
-		case clang::attr::Kind::NoInstrumentFunction:
-			comment << "NoInstrumentFunction";
-			break;
-		case clang::attr::Kind::NoMicroMips:
-			comment << "NoMicroMips";
-			break;
-		case clang::attr::Kind::NoMips16:
-			comment << "NoMips16";
-			break;
-		case clang::attr::Kind::NoProfileFunction:
-			comment << "NoProfileFunction";
-			break;
-		case clang::attr::Kind::NoReturn:
-			comment << "NoReturn";
-			break;
-		case clang::attr::Kind::NoSanitize:
-			comment << "NoSanitize";
-			break;
-		case clang::attr::Kind::NoSpecializations:
-			comment << "NoSpecializations";
-			break;
-		case clang::attr::Kind::NoSpeculativeLoadHardening:
-			comment << "NoSpeculativeLoadHardening";
-			break;
-		case clang::attr::Kind::NoSplitStack:
-			comment << "NoSplitStack";
-			break;
-		case clang::attr::Kind::NoStackProtector:
-			comment << "NoStackProtector";
-			break;
-		case clang::attr::Kind::NoThreadSafetyAnalysis:
-			comment << "NoThreadSafetyAnalysis";
-			break;
-		case clang::attr::Kind::NoThrow:
-			comment << "NoThrow";
-			break;
-		case clang::attr::Kind::NoTrivialAutoVarInit:
-			comment << "NoTrivialAutoVarInit";
-			break;
-		case clang::attr::Kind::NoUniqueAddress:
-			comment << "NoUniqueAddress";
-			break;
-		case clang::attr::Kind::NoUwtable:
-			comment << "NoUwtable";
-			break;
-		case clang::attr::Kind::NonString:
-			comment << "NonString";
-			break;
-		case clang::attr::Kind::NotTailCalled:
-			comment << "NotTailCalled";
-			break;
-		case clang::attr::Kind::OMPAllocateDecl:
-			comment << "OMPAllocateDecl";
-			break;
-		case clang::attr::Kind::OMPAssume:
-			comment << "OMPAssume";
-			break;
-		case clang::attr::Kind::OMPCaptureNoInit:
-			comment << "OMPCaptureNoInit";
-			break;
-		case clang::attr::Kind::OMPDeclareTargetDecl:
-			comment << "OMPDeclareTargetDecl";
-			break;
-		case clang::attr::Kind::OMPDeclareVariant:
-			comment << "OMPDeclareVariant";
-			break;
-		case clang::attr::Kind::OMPThreadPrivateDecl:
-			comment << "OMPThreadPrivateDecl";
-			break;
-		case clang::attr::Kind::OSConsumesThis:
-			comment << "OSConsumesThis";
-			break;
-		case clang::attr::Kind::OSReturnsNotRetained:
-			comment << "OSReturnsNotRetained";
-			break;
-		case clang::attr::Kind::OSReturnsRetained:
-			comment << "OSReturnsRetained";
-			break;
-		case clang::attr::Kind::OSReturnsRetainedOnNonZero:
-			comment << "OSReturnsRetainedOnNonZero";
-			break;
-		case clang::attr::Kind::OSReturnsRetainedOnZero:
-			comment << "OSReturnsRetainedOnZero";
-			break;
-		case clang::attr::Kind::ObjCBridge:
-			comment << "ObjCBridge";
-			break;
-		case clang::attr::Kind::ObjCBridgeMutable:
-			comment << "ObjCBridgeMutable";
-			break;
-		case clang::attr::Kind::ObjCBridgeRelated:
-			comment << "ObjCBridgeRelated";
-			break;
-		case clang::attr::Kind::ObjCException:
-			comment << "ObjCException";
-			break;
-		case clang::attr::Kind::ObjCExplicitProtocolImpl:
-			comment << "ObjCExplicitProtocolImpl";
-			break;
-		case clang::attr::Kind::ObjCExternallyRetained:
-			comment << "ObjCExternallyRetained";
-			break;
-		case clang::attr::Kind::ObjCIndependentClass:
-			comment << "ObjCIndependentClass";
-			break;
-		case clang::attr::Kind::ObjCMethodFamily:
-			comment << "ObjCMethodFamily";
-			break;
-		case clang::attr::Kind::ObjCNSObject:
-			comment << "ObjCNSObject";
-			break;
-		case clang::attr::Kind::ObjCPreciseLifetime:
-			comment << "ObjCPreciseLifetime";
-			break;
-		case clang::attr::Kind::ObjCRequiresPropertyDefs:
-			comment << "ObjCRequiresPropertyDefs";
-			break;
-		case clang::attr::Kind::ObjCRequiresSuper:
-			comment << "ObjCRequiresSuper";
-			break;
-		case clang::attr::Kind::ObjCReturnsInnerPointer:
-			comment << "ObjCReturnsInnerPointer";
-			break;
-		case clang::attr::Kind::ObjCRootClass:
-			comment << "ObjCRootClass";
-			break;
-		case clang::attr::Kind::ObjCSubclassingRestricted:
-			comment << "ObjCSubclassingRestricted";
-			break;
-		case clang::attr::Kind::OpenACCRoutineAnnot:
-			comment << "OpenACCRoutineAnnot";
-			break;
-		case clang::attr::Kind::OpenACCRoutineDecl:
-			comment << "OpenACCRoutineDecl";
-			break;
-		case clang::attr::Kind::OpenCLIntelReqdSubGroupSize:
-			comment << "OpenCLIntelReqdSubGroupSize";
-			break;
-		case clang::attr::Kind::OptimizeNone:
-			comment << "OptimizeNone";
-			break;
-		case clang::attr::Kind::Override:
-			comment << "Override";
-			break;
-		case clang::attr::Kind::Owner:
-			comment << "Owner";
-			break;
-		case clang::attr::Kind::Ownership:
-			comment << "Ownership";
-			break;
-		case clang::attr::Kind::Packed:
-			comment << "Packed";
-			break;
-		case clang::attr::Kind::ParamTypestate:
-			comment << "ParamTypestate";
-			break;
-		case clang::attr::Kind::PatchableFunctionEntry:
-			comment << "PatchableFunctionEntry";
-			break;
-		case clang::attr::Kind::Pointer:
-			comment << "Pointer";
-			break;
-		case clang::attr::Kind::PragmaClangBSSSection:
-			comment << "PragmaClangBSSSection";
-			break;
-		case clang::attr::Kind::PragmaClangDataSection:
-			comment << "PragmaClangDataSection";
-			break;
-		case clang::attr::Kind::PragmaClangRelroSection:
-			comment << "PragmaClangRelroSection";
-			break;
-		case clang::attr::Kind::PragmaClangRodataSection:
-			comment << "PragmaClangRodataSection";
-			break;
-		case clang::attr::Kind::PragmaClangTextSection:
-			comment << "PragmaClangTextSection";
-			break;
-		case clang::attr::Kind::PreferredName:
-			comment << "PreferredName";
-			break;
-		case clang::attr::Kind::PtGuardedBy:
-			comment << "PtGuardedBy";
-			break;
-		case clang::attr::Kind::PtGuardedVar:
-			comment << "PtGuardedVar";
-			break;
-		case clang::attr::Kind::Pure:
-			comment << "Pure";
-			break;
-		case clang::attr::Kind::RISCVInterrupt:
-			comment << "RISCVInterrupt";
-			break;
-		case clang::attr::Kind::RandomizeLayout:
-			comment << "RandomizeLayout";
-			break;
-		case clang::attr::Kind::ReadOnlyPlacement:
-			comment << "ReadOnlyPlacement";
-			break;
-		case clang::attr::Kind::ReentrantCapability:
-			comment << "ReentrantCapability";
-			break;
-		case clang::attr::Kind::Reinitializes:
-			comment << "Reinitializes";
-			break;
-		case clang::attr::Kind::ReleaseCapability:
-			comment << "ReleaseCapability";
-			break;
-		case clang::attr::Kind::Replaceable:
-			comment << "Replaceable";
-			break;
-		case clang::attr::Kind::ReqdWorkGroupSize:
-			comment << "ReqdWorkGroupSize";
-			break;
-		case clang::attr::Kind::RequiresCapability:
-			comment << "RequiresCapability";
-			break;
-		case clang::attr::Kind::Restrict:
-			comment << "Restrict";
-			break;
-		case clang::attr::Kind::Retain:
-			comment << "Retain";
-			break;
-		case clang::attr::Kind::ReturnTypestate:
-			comment << "ReturnTypestate";
-			break;
-		case clang::attr::Kind::ReturnsNonNull:
-			comment << "ReturnsNonNull";
-			break;
-		case clang::attr::Kind::ReturnsTwice:
-			comment << "ReturnsTwice";
-			break;
-		case clang::attr::Kind::SYCLKernelEntryPoint:
-			comment << "SYCLKernelEntryPoint";
-			break;
-		case clang::attr::Kind::SYCLSpecialClass:
-			comment << "SYCLSpecialClass";
-			break;
-		case clang::attr::Kind::ScopedLockable:
-			comment << "ScopedLockable";
-			break;
-		case clang::attr::Kind::Section:
-			comment << "Section";
-			break;
-		case clang::attr::Kind::SelectAny:
-			comment << "SelectAny";
-			break;
-		case clang::attr::Kind::Sentinel:
-			comment << "Sentinel";
-			break;
-		case clang::attr::Kind::SetTypestate:
-			comment << "SetTypestate";
-			break;
-		case clang::attr::Kind::SpeculativeLoadHardening:
-			comment << "SpeculativeLoadHardening";
-			break;
-		case clang::attr::Kind::StandaloneDebug:
-			comment << "StandaloneDebug";
-			break;
-		case clang::attr::Kind::StrictFP:
-			comment << "StrictFP";
-			break;
-		case clang::attr::Kind::SwiftAsync:
-			comment << "SwiftAsync";
-			break;
-		case clang::attr::Kind::SwiftAsyncError:
-			comment << "SwiftAsyncError";
-			break;
-		case clang::attr::Kind::SwiftAsyncName:
-			comment << "SwiftAsyncName";
-			break;
-		case clang::attr::Kind::SwiftAttr:
-			comment << "SwiftAttr";
-			break;
-		case clang::attr::Kind::SwiftBridge:
-			comment << "SwiftBridge";
-			break;
-		case clang::attr::Kind::SwiftBridgedTypedef:
-			comment << "SwiftBridgedTypedef";
-			break;
-		case clang::attr::Kind::SwiftError:
-			comment << "SwiftError";
-			break;
-		case clang::attr::Kind::SwiftName:
-			comment << "SwiftName";
-			break;
-		case clang::attr::Kind::SwiftNewType:
-			comment << "SwiftNewType";
-			break;
-		case clang::attr::Kind::SwiftPrivate:
-			comment << "SwiftPrivate";
-			break;
-		case clang::attr::Kind::TLSModel:
-			comment << "TLSModel";
-			break;
-		case clang::attr::Kind::Target:
-			comment << "Target";
-			break;
-		case clang::attr::Kind::TargetClones:
-			comment << "TargetClones";
-			break;
-		case clang::attr::Kind::TestTypestate:
-			comment << "TestTypestate";
-			break;
-		case clang::attr::Kind::TransparentUnion:
-			comment << "TransparentUnion";
-			break;
-		case clang::attr::Kind::TrivialABI:
-			comment << "TrivialABI";
-			break;
-		case clang::attr::Kind::TriviallyRelocatable:
-			comment << "TriviallyRelocatable";
-			break;
-		case clang::attr::Kind::TryAcquireCapability:
-			comment << "TryAcquireCapability";
-			break;
-		case clang::attr::Kind::TypeTagForDatatype:
-			comment << "TypeTagForDatatype";
-			break;
-		case clang::attr::Kind::TypeVisibility:
-			comment << "TypeVisibility";
-			break;
-		case clang::attr::Kind::Unavailable:
-			comment << "Unavailable";
-			break;
-		case clang::attr::Kind::Uninitialized:
-			comment << "Uninitialized";
-			break;
-		case clang::attr::Kind::Unused:
-			comment << "Unused";
-			break;
-		case clang::attr::Kind::Used:
-			comment << "Used";
-			break;
-		case clang::attr::Kind::UsingIfExists:
-			comment << "UsingIfExists";
-			break;
-		case clang::attr::Kind::Uuid:
-			comment << "Uuid";
-			break;
-		case clang::attr::Kind::VTablePointerAuthentication:
-			comment << "VTablePointerAuthentication";
-			break;
-		case clang::attr::Kind::VecReturn:
-			comment << "VecReturn";
-			break;
-		case clang::attr::Kind::VecTypeHint:
-			comment << "VecTypeHint";
-			break;
-		case clang::attr::Kind::Visibility:
-			comment << "Visibility";
-			break;
-		case clang::attr::Kind::WarnUnused:
-			comment << "WarnUnused";
-			break;
-		case clang::attr::Kind::WarnUnusedResult:
-			comment << "WarnUnusedResult";
-			break;
-		case clang::attr::Kind::Weak:
-			comment << "Weak";
-			break;
-		case clang::attr::Kind::WeakImport:
-			comment << "WeakImport";
-			break;
-		case clang::attr::Kind::WeakRef:
-			comment << "WeakRef";
-			break;
-		case clang::attr::Kind::WebAssemblyExportName:
-			comment << "WebAssemblyExportName";
-			break;
-		case clang::attr::Kind::WebAssemblyImportModule:
-			comment << "WebAssemblyImportModule";
-			break;
-		case clang::attr::Kind::WebAssemblyImportName:
-			comment << "WebAssemblyImportName";
-			break;
-		case clang::attr::Kind::WorkGroupSizeHint:
-			comment << "WorkGroupSizeHint";
-			break;
-		case clang::attr::Kind::X86ForceAlignArgPointer:
-			comment << "X86ForceAlignArgPointer";
-			break;
-		case clang::attr::Kind::XRayInstrument:
-			comment << "XRayInstrument";
-			break;
-		case clang::attr::Kind::XRayLogArgs:
-			comment << "XRayLogArgs";
-			break;
-		case clang::attr::Kind::AbiTag:
-			comment << "AbiTag";
-			break;
-		case clang::attr::Kind::Alias:
-			comment << "Alias";
-			break;
-		case clang::attr::Kind::AlignValue:
-			comment << "AlignValue";
-			break;
-		case clang::attr::Kind::BuiltinAlias:
-			comment << "BuiltinAlias";
-			break;
-		case clang::attr::Kind::CalledOnce:
-			comment << "CalledOnce";
-			break;
-		case clang::attr::Kind::IFunc:
-			comment << "IFunc";
-			break;
-		case clang::attr::Kind::InitSeg:
-			comment << "InitSeg";
-			break;
-		case clang::attr::Kind::LoaderUninitialized:
-			comment << "LoaderUninitialized";
-			break;
-		case clang::attr::Kind::LoopHint:
-			comment << "LoopHint";
-			break;
-		case clang::attr::Kind::Mode:
-			comment << "Mode";
-			break;
-		case clang::attr::Kind::NoBuiltin:
-			comment << "NoBuiltin";
-			break;
-		case clang::attr::Kind::NoEscape:
-			comment << "NoEscape";
-			break;
-		case clang::attr::Kind::OMPCaptureKind:
-			comment << "OMPCaptureKind";
-			break;
-		case clang::attr::Kind::OMPDeclareSimdDecl:
-			comment << "OMPDeclareSimdDecl";
-			break;
-		case clang::attr::Kind::OMPReferencedVar:
-			comment << "OMPReferencedVar";
-			break;
-		case clang::attr::Kind::ObjCBoxable:
-			comment << "ObjCBoxable";
-			break;
-		case clang::attr::Kind::ObjCClassStub:
-			comment << "ObjCClassStub";
-			break;
-		case clang::attr::Kind::ObjCDesignatedInitializer:
-			comment << "ObjCDesignatedInitializer";
-			break;
-		case clang::attr::Kind::ObjCDirect:
-			comment << "ObjCDirect";
-			break;
-		case clang::attr::Kind::ObjCDirectMembers:
-			comment << "ObjCDirectMembers";
-			break;
-		case clang::attr::Kind::ObjCNonLazyClass:
-			comment << "ObjCNonLazyClass";
-			break;
-		case clang::attr::Kind::ObjCNonRuntimeProtocol:
-			comment << "ObjCNonRuntimeProtocol";
-			break;
-		case clang::attr::Kind::ObjCRuntimeName:
-			comment << "ObjCRuntimeName";
-			break;
-		case clang::attr::Kind::ObjCRuntimeVisible:
-			comment << "ObjCRuntimeVisible";
-			break;
-		case clang::attr::Kind::OpenCLAccess:
-			comment << "OpenCLAccess";
-			break;
-		case clang::attr::Kind::Overloadable:
-			comment << "Overloadable";
-			break;
-		case clang::attr::Kind::RootSignature:
-			comment << "RootSignature";
-			break;
-		case clang::attr::Kind::SwiftNullability:
-			comment << "SwiftNullability";
-			break;
-		case clang::attr::Kind::SwiftObjCMembers:
-			comment << "SwiftObjCMembers";
-			break;
-		case clang::attr::Kind::SwiftType:
-			comment << "SwiftType";
-			break;
-		case clang::attr::Kind::SwiftVersionedAddition:
-			comment << "SwiftVersionedAddition";
-			break;
-		case clang::attr::Kind::SwiftVersionedRemoval:
-			comment << "SwiftVersionedRemoval";
-			break;
-		case clang::attr::Kind::Thread:
-			comment << "Thread";
-			break;
-		default:
-			comment << "Unknown attribute";
-			break;
-		}
-	}
+		comment << "\n  " << getAttributeKindString(attribute->getKind());
 
 	attributeComment->setBody(comment.str());
 	element->addOwnedComment(attributeComment);
