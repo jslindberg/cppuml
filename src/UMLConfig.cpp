@@ -33,11 +33,16 @@
 #include <clang/Basic/SourceLocation.h>
 #include <clang/Basic/FileEntry.h>
 
+#include <llvm/Support/Debug.h>
+#include <llvm/Support/raw_ostream.h>
+
 #include <sstream>
 #include <iostream>
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
+
+#define DEBUG_TYPE "UMLConfig"
 
 std::set<std::string>									UMLConfig::m_targetClasses;
 std::set<std::string>									UMLConfig::m_targetFunctions;
@@ -129,6 +134,51 @@ const std::string	NO_DESCEND_FUNCTION("no descend function");
 const std::string	NO_OPERATION_BLOCK("no operation block");
 const std::string	NO_ATTRIBUTE_BLOCK("no attribute block");
 
+namespace
+{
+	struct LocalFlagSpec
+	{
+		const std::string *	text;
+		ConfigFlags		flag;
+	};
+
+	const std::array<LocalFlagSpec, 23>	localFlagSpecs =
+	{{
+		{&DRAW_CLASS, ConfigFlags::DRAW_CLASS},
+		{&PUBLIC_ONLY, ConfigFlags::PUBLIC_ONLY},
+		{&SIMPLE_TYPES, ConfigFlags::SIMPLE_TYPES},
+		{&COMPLEX_TYPES, ConfigFlags::COMPLEX_TYPES},
+		{&DRAW_PACKAGES, ConfigFlags::DRAW_PACKAGES},
+		{&DRAW_FULLY_QUALIFIED_NAMES, ConfigFlags::DRAW_FULLY_QUALIFIED_NAMES},
+		{&DRAW_COMMENTS, ConfigFlags::DRAW_COMMENTS},
+		{&DRAW_LOCATION_COMMENTS, ConfigFlags::DRAW_LOCATION_COMMENTS},
+		{&DRAW_CALL_LOCATION_COMMENTS, ConfigFlags::DRAW_CALL_LOCATION_COMMENTS},
+		{&DRAW_BLOCK_LOCATION_COMMENTS, ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS},
+		{&DRAW_TYPEDEF_COMMENTS, ConfigFlags::DRAW_TYPEDEF_COMMENTS},
+		{&DRAW_FUNCTION, ConfigFlags::DRAW_FUNCTION},
+		{&GENVIS_NONE, ConfigFlags::GENVIS_NONE},
+		{&GENVIS_NONPUBLIC, ConfigFlags::GENVIS_NONPUBLIC},
+		{&GENVIS_ALL, ConfigFlags::GENVIS_ALL},
+		{&OPERATION_TEMPLATES, ConfigFlags::OPERATION_TEMPLATES},
+		{&OPERATION_PARAMETERS, ConfigFlags::OPERATION_PARAMETERS},
+		{&OPERATION_NAMES, ConfigFlags::OPERATION_NAMES},
+		{&OPERATION_QUALIFY_PARAMETERS, ConfigFlags::OPERATION_QUALIFY_PARAMETERS},
+		{&NO_DRAW_FUNCTION, ConfigFlags::NO_DRAW_FUNCTION},
+		{&NO_DESCEND_FUNCTION, ConfigFlags::NO_DESCEND_FUNCTION},
+		{&NO_OPERATION_BLOCK, ConfigFlags::NO_OPERATION_BLOCK},
+		{&NO_ATTRIBUTE_BLOCK, ConfigFlags::NO_ATTRIBUTE_BLOCK}
+	}};
+
+	const LocalFlagSpec * findLocalFlagSpec(const std::string & flagString)
+	{
+		for (const LocalFlagSpec & spec : localFlagSpecs)
+			if (flagString.starts_with(*spec.text))
+				return &spec;
+
+		return nullptr;
+	}
+}
+
 static SourceSpanKey makeSourceSpanKey(const std::string & filename,
   unsigned startLineNumber,
   unsigned startColumnNumber,
@@ -208,52 +258,10 @@ void UMLConfig::parseFlag(const std::string flagString,
 	  endLineNumber,
 	  endColumnNumber));
 
-	if (flagString.starts_with(DRAW_CLASS))
-		m_localFlags[span].insert(ConfigFlags::DRAW_CLASS);
-	else if (flagString.starts_with(PUBLIC_ONLY))
-		m_localFlags[span].insert(ConfigFlags::PUBLIC_ONLY);
-	else if (flagString.starts_with(SIMPLE_TYPES))
-		m_localFlags[span].insert(ConfigFlags::SIMPLE_TYPES);
-	else if (flagString.starts_with(COMPLEX_TYPES))
-		m_localFlags[span].insert(ConfigFlags::COMPLEX_TYPES);
-	else if (flagString.starts_with(DRAW_PACKAGES))
-		m_localFlags[span].insert(ConfigFlags::DRAW_PACKAGES);
-	else if (flagString.starts_with(DRAW_FULLY_QUALIFIED_NAMES))
-		m_localFlags[span].insert(ConfigFlags::DRAW_FULLY_QUALIFIED_NAMES);
-	else if (flagString.starts_with(DRAW_COMMENTS))
-		m_localFlags[span].insert(ConfigFlags::DRAW_COMMENTS);
-	else if (flagString.starts_with(DRAW_LOCATION_COMMENTS))
-		m_localFlags[span].insert(ConfigFlags::DRAW_LOCATION_COMMENTS);
-	else if (flagString.starts_with(DRAW_CALL_LOCATION_COMMENTS))
-		m_localFlags[span].insert(ConfigFlags::DRAW_CALL_LOCATION_COMMENTS);
-	else if (flagString.starts_with(DRAW_BLOCK_LOCATION_COMMENTS))
-		m_localFlags[span].insert(ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS);
-	else if (flagString.starts_with(DRAW_TYPEDEF_COMMENTS))
-		m_localFlags[span].insert(ConfigFlags::DRAW_TYPEDEF_COMMENTS);
-	else if (flagString.starts_with(DRAW_FUNCTION))
-		m_localFlags[span].insert(ConfigFlags::DRAW_FUNCTION);
-	else if (flagString.starts_with(GENVIS_NONE))
-		m_localFlags[span].insert(ConfigFlags::GENVIS_NONE);
-	else if (flagString.starts_with(GENVIS_NONPUBLIC))
-		m_localFlags[span].insert(ConfigFlags::GENVIS_NONPUBLIC);
-	else if (flagString.starts_with(GENVIS_ALL))
-		m_localFlags[span].insert(ConfigFlags::GENVIS_ALL);
-	else if (flagString.starts_with(OPERATION_TEMPLATES))
-		m_localFlags[span].insert(ConfigFlags::OPERATION_TEMPLATES);
-	else if (flagString.starts_with(OPERATION_PARAMETERS))
-		m_localFlags[span].insert(ConfigFlags::OPERATION_PARAMETERS);
-	else if (flagString.starts_with(OPERATION_NAMES))
-		m_localFlags[span].insert(ConfigFlags::OPERATION_NAMES);
-	else if (flagString.starts_with(OPERATION_QUALIFY_PARAMETERS))
-		m_localFlags[span].insert(ConfigFlags::OPERATION_QUALIFY_PARAMETERS);
-	else if (flagString.starts_with(NO_DRAW_FUNCTION))
-		m_localFlags[span].insert(ConfigFlags::NO_DRAW_FUNCTION);
-	else if (flagString.starts_with(NO_DESCEND_FUNCTION))
-		m_localFlags[span].insert(ConfigFlags::NO_DESCEND_FUNCTION);
-	else if (flagString.starts_with(NO_OPERATION_BLOCK))
-		m_localFlags[span].insert(ConfigFlags::NO_OPERATION_BLOCK);
-	else if (flagString.starts_with(NO_ATTRIBUTE_BLOCK))
-		m_localFlags[span].insert(ConfigFlags::NO_ATTRIBUTE_BLOCK);
+	if (const LocalFlagSpec * spec = findLocalFlagSpec(flagString))
+		m_localFlags[span].insert(spec->flag);
+	else
+		LLVM_DEBUG({llvm::dbgs() << "parseFlag: ignoring unknown local flag '" << flagString << "'";});
 }
 
 void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> element,

@@ -53,7 +53,197 @@
 #include <clang/AST/Decl.h>
 #include <clang/AST/Expr.h>
 
+#include <string_view>
+
 #define DEBUG_TYPE "TreeParserStatement"
+
+namespace
+{
+	template <typename ENUM_TYPE>
+	struct EnumStringSpec
+	{
+		ENUM_TYPE		value;
+		std::string_view	text;
+	};
+
+	template <typename ENUM_TYPE, std::size_t N>
+	std::string_view lookupEnumString(ENUM_TYPE value,
+	  const std::array<EnumStringSpec<ENUM_TYPE>, N> & specs,
+	  std::string_view defaultValue = "?")
+	{
+		for (const EnumStringSpec<ENUM_TYPE> & spec : specs)
+			if (spec.value == value)
+				return spec.text;
+
+		return defaultValue;
+	}
+
+	template <typename STMT_TYPE>
+	bool dispatchStatementNode(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
+	  std::shared_ptr<OperationImpl> function,
+	  std::shared_ptr<UML::Interactions::Interaction> fragment,
+	  const clang::Stmt * statement,
+	  TreeParserVisitor * treeParser,
+	  void (*handler)(std::shared_ptr<UML::StructuredClassifiers::Class>,
+	    std::shared_ptr<OperationImpl>,
+	    std::shared_ptr<UML::Interactions::Interaction>,
+	    const STMT_TYPE *,
+	    TreeParserVisitor *))
+	{
+		if (const STMT_TYPE * typedStatement = clang::dyn_cast<STMT_TYPE>(statement))
+		{
+			handler(owningClass, function, fragment, typedStatement, treeParser);
+			return true;
+		}
+
+		return false;
+	}
+
+	template <typename EXPR_TYPE>
+	bool dispatchInteractionExpressionNode(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
+	  std::shared_ptr<OperationImpl> function,
+	  std::shared_ptr<UML::Interactions::Interaction> fragment,
+	  const clang::Expr * expression,
+	  TreeParserVisitor * treeParser,
+	  void (*handler)(std::shared_ptr<UML::StructuredClassifiers::Class>,
+	    std::shared_ptr<OperationImpl>,
+	    std::shared_ptr<UML::Interactions::Interaction>,
+	    const EXPR_TYPE *,
+	    TreeParserVisitor *))
+	{
+		if (const EXPR_TYPE * typedExpression = clang::dyn_cast<EXPR_TYPE>(expression))
+		{
+			handler(owningClass, function, fragment, typedExpression, treeParser);
+			return true;
+		}
+
+		return false;
+	}
+
+	template <typename EXPR_TYPE>
+	bool dispatchStringExpressionNode(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
+	  std::stringstream & sstream,
+	  const clang::Expr * expression,
+	  TreeParserVisitor * treeParser,
+	  std::stringstream & (*handler)(std::shared_ptr<UML::StructuredClassifiers::Class>,
+	    std::stringstream &,
+	    const EXPR_TYPE *,
+	    TreeParserVisitor *))
+	{
+		if (const EXPR_TYPE * typedExpression = clang::dyn_cast<EXPR_TYPE>(expression))
+		{
+			handler(owningClass, sstream, typedExpression, treeParser);
+			return true;
+		}
+
+		return false;
+	}
+}
+
+#define TREEPARSER_STATEMENT_DISPATCH_LIST(X) \
+	X(clang::DeclStmt, buildDeclStmt) \
+	X(clang::NullStmt, buildNullStmt) \
+	X(clang::CompoundStmt, buildCompoundStmt) \
+	X(clang::SwitchCase, buildSwitchCase) \
+	X(clang::LabelStmt, buildLabelStmt) \
+	X(clang::AttributedStmt, buildAttributedStmt) \
+	X(clang::IfStmt, buildIfStmt) \
+	X(clang::SwitchStmt, buildSwitchStmt) \
+	X(clang::WhileStmt, buildWhileStmt) \
+	X(clang::DoStmt, buildDoStmt) \
+	X(clang::ForStmt, buildForStmt) \
+	X(clang::CXXForRangeStmt, buildCXXForRangeStmt) \
+	X(clang::GotoStmt, buildGotoStmt) \
+	X(clang::IndirectGotoStmt, buildIndirectGotoStmt) \
+	X(clang::ContinueStmt, buildContinueStmt) \
+	X(clang::BreakStmt, buildBreakStmt) \
+	X(clang::ReturnStmt, buildReturnStmt) \
+	X(clang::CapturedStmt, buildCapturedStmt) \
+	X(clang::CXXCatchStmt, buildCXXCatchStmt) \
+	X(clang::CXXTryStmt, buildCXXTryStmt) \
+	X(clang::CoroutineBodyStmt, buildCoroutineBodyStmt) \
+	X(clang::CoreturnStmt, buildCoreturnStmt)
+
+#define TREEPARSER_EXPRESSION_DISPATCH_LIST(X) \
+	X(clang::CXXRewrittenBinaryOperator, buildCXXRewrittenBinaryOperator) \
+	X(clang::CXXBoolLiteralExpr, buildCXXBoolLiteralExpr) \
+	X(clang::CXXNullPtrLiteralExpr, buildCXXNullPtrLiteralExpr) \
+	X(clang::CXXStdInitializerListExpr, buildCXXStdInitializerListExpr) \
+	X(clang::CXXTypeidExpr, buildCXXTypeidExpr) \
+	X(clang::CXXThisExpr, buildCXXThisExpr) \
+	X(clang::CXXThrowExpr, buildCXXThrowExpr) \
+	X(clang::CXXDefaultArgExpr, buildCXXDefaultArgExpr) \
+	X(clang::CXXDefaultInitExpr, buildCXXDefaultInitExpr) \
+	X(clang::CXXBindTemporaryExpr, buildCXXBindTemporaryExpr) \
+	X(clang::CXXConstructExpr, buildCXXConstructExpr) \
+	X(clang::CXXInheritedCtorInitExpr, buildCXXInheritedCtorInitExpr) \
+	X(clang::LambdaExpr, buildLambdaExpr) \
+	X(clang::CXXScalarValueInitExpr, buildCXXScalarValueInitExpr) \
+	X(clang::CXXNewExpr, buildCXXNewExpr) \
+	X(clang::CXXDeleteExpr, buildCXXDeleteExpr) \
+	X(clang::CXXPseudoDestructorExpr, buildCXXPseudoDestructorExpr) \
+	X(clang::TypeTraitExpr, buildTypeTraitExpr) \
+	X(clang::ArrayTypeTraitExpr, buildArrayTypeTraitExpr) \
+	X(clang::ExpressionTraitExpr, buildExpressionTraitExpr) \
+	X(clang::OverloadExpr, buildOverloadExpr) \
+	X(clang::DependentScopeDeclRefExpr, buildDependentScopeDeclRefExpr) \
+	X(clang::CXXUnresolvedConstructExpr, buildCXXUnresolvedConstructExpr) \
+	X(clang::CXXDependentScopeMemberExpr, buildCXXDependentScopeMemberExpr) \
+	X(clang::CXXNoexceptExpr, buildCXXNoexceptExpr) \
+	X(clang::PackExpansionExpr, buildPackExpansionExpr) \
+	X(clang::SizeOfPackExpr, buildSizeOfPackExpr) \
+	X(clang::SubstNonTypeTemplateParmExpr, buildSubstNonTypeTemplateParmExpr) \
+	X(clang::SubstNonTypeTemplateParmPackExpr, buildSubstNonTypeTemplateParmPackExpr) \
+	X(clang::FunctionParmPackExpr, buildFunctionParmPackExpr) \
+	X(clang::MaterializeTemporaryExpr, buildMaterializeTemporaryExpr) \
+	X(clang::CXXFoldExpr, buildCXXFoldExpr) \
+	X(clang::CoroutineSuspendExpr, buildCoroutineSuspendExpr) \
+	X(clang::DependentCoawaitExpr, buildDependentCoawaitExpr) \
+	X(clang::FullExpr, buildFullExpr) \
+	X(clang::OpaqueValueExpr, buildOpaqueValueExpr) \
+	X(clang::DeclRefExpr, buildDeclRefExpr) \
+	X(clang::IntegerLiteral, buildIntegerLiteral) \
+	X(clang::FixedPointLiteral, buildFixedPointLiteral) \
+	X(clang::CharacterLiteral, buildCharacterLiteral) \
+	X(clang::FloatingLiteral, buildFloatingLiteral) \
+	X(clang::ImaginaryLiteral, buildImaginaryLiteral) \
+	X(clang::StringLiteral, buildStringLiteral) \
+	X(clang::PredefinedExpr, buildPredefinedExpr) \
+	X(clang::ParenExpr, buildParenExpr) \
+	X(clang::UnaryOperator, buildUnaryOperator) \
+	X(clang::OffsetOfExpr, buildOffsetOfExpr) \
+	X(clang::UnaryExprOrTypeTraitExpr, buildUnaryExprOrTypeTraitExpr) \
+	X(clang::ArraySubscriptExpr, buildArraySubscriptExpr) \
+	X(clang::MatrixSubscriptExpr, buildMatrixSubscriptExpr) \
+	X(clang::CallExpr, buildCallExpr) \
+	X(clang::MemberExpr, buildMemberExpr) \
+	X(clang::CompoundLiteralExpr, buildCompoundLiteralExpr) \
+	X(clang::CastExpr, buildCastExpr) \
+	X(clang::BinaryOperator, buildBinaryOperator) \
+	X(clang::ConditionalOperator, buildConditionalOperator) \
+	X(clang::BinaryConditionalOperator, buildBinaryConditionalOperator) \
+	X(clang::AddrLabelExpr, buildAddrLabelExpr) \
+	X(clang::StmtExpr, buildStmtExpr) \
+	X(clang::ShuffleVectorExpr, buildShuffleVectorExpr) \
+	X(clang::ConvertVectorExpr, buildConvertVectorExpr) \
+	X(clang::ChooseExpr, buildChooseExpr) \
+	X(clang::GNUNullExpr, buildGNUNullExpr) \
+	X(clang::VAArgExpr, buildVAArgExpr) \
+	X(clang::SourceLocExpr, buildSourceLocExpr) \
+	X(clang::InitListExpr, buildInitListExpr) \
+	X(clang::DesignatedInitExpr, buildDesignatedInitExpr) \
+	X(clang::NoInitExpr, buildNoInitExpr) \
+	X(clang::DesignatedInitUpdateExpr, buildDesignatedInitUpdateExpr) \
+	X(clang::ArrayInitLoopExpr, buildArrayInitLoopExpr) \
+	X(clang::ArrayInitIndexExpr, buildArrayInitIndexExpr) \
+	X(clang::ImplicitValueInitExpr, buildImplicitValueInitExpr) \
+	X(clang::ParenListExpr, buildParenListExpr) \
+	X(clang::GenericSelectionExpr, buildGenericSelectionExpr) \
+	X(clang::ExtVectorElementExpr, buildExtVectorElementExpr) \
+	X(clang::BlockExpr, buildBlockExpr) \
+	X(clang::AsTypeExpr, buildAsTypeExpr) \
+	X(clang::PseudoObjectExpr, buildPseudoObjectExpr) \
+	X(clang::AtomicExpr, buildAtomicExpr)
 
 static bool ignoreMacroContent(clang::SourceRange sourceRange, TreeParserVisitor * treeParser)
 {
@@ -119,500 +309,123 @@ static std::string extractNestedName(clang::NestedNameSpecifier * qualifier, Tre
 	}
 }
 
-static const std::string & getBinaryOperatorString(clang::BinaryOperatorKind op)
+static std::string_view getBinaryOperatorString(clang::BinaryOperatorKind op)
 {
-	switch(op)
-	{
-	case clang::BO_PtrMemD:
-	{
-		static const std::string	str(".*");
-		return str;
-	}
-	case clang::BO_PtrMemI:
-	{
-		static const std::string	str("->*");
-		return str;
-	}
-	case clang::BO_Mul:
-	{
-		static const std::string	str("*");
-		return str;
-	}
-	case clang::BO_Div:
-	{
-		static const std::string	str("/");
-		return str;
-	}
-	case clang::BO_Rem:
-	{
-		static const std::string	str("%");
-		return str;
-	}
-	case clang::BO_Add:
-	{
-		static const std::string	str("+");
-		return str;
-	}
-	case clang::BO_Sub:
-	{
-		static const std::string	str("-");
-		return str;
-	}
-	case clang::BO_Shl:
-	{
-		static const std::string	str("<<");
-		return str;
-	}
-	case clang::BO_Shr:
-	{
-		static const std::string	str(">>");
-		return str;
-	}
-	case clang::BO_Cmp:
-	{
-		static const std::string	str("<=>");
-		return str;
-	}
-	case clang::BO_LT:
-	{
-		static const std::string	str("<");
-		return str;
-	}
-	case clang::BO_GT:
-	{
-		static const std::string	str(">");
-		return str;
-	}
-	case clang::BO_LE:
-	{
-		static const std::string	str("<=");
-		return str;
-	}
-	case clang::BO_GE:
-	{
-		static const std::string	str(">=");
-		return str;
-	}
-	case clang::BO_EQ:
-	{
-		static const std::string	str("==");
-		return str;
-	}
-	case clang::BO_NE:
-	{
-		static const std::string	str("!=");
-		return str;
-	}
-	case clang::BO_And:
-	{
-		static const std::string	str("&");
-		return str;
-	}
-	case clang::BO_Xor:
-	{
-		static const std::string	str("^");
-		return str;
-	}
-	case clang::BO_Or:
-	{
-		static const std::string	str("|");
-		return str;
-	}
-	case clang::BO_LAnd:
-	{
-		static const std::string	str("&&");
-		return str;
-	}
-	case clang::BO_LOr:
-	{
-		static const std::string	str("||");
-		return str;
-	}
-	case clang::BO_Assign:
-	{
-		static const std::string	str("=");
-		return str;
-	}
-	case clang::BO_MulAssign:
-	{
-		static const std::string	str("*=");
-		return str;
-	}
-	case clang::BO_DivAssign:
-	{
-		static const std::string	str("/=");
-		return str;
-	}
-	case clang::BO_RemAssign:
-	{
-		static const std::string	str("%=");
-		return str;
-	}
-	case clang::BO_AddAssign:
-	{
-		static const std::string	str("+=");
-		return str;
-	}
-	case clang::BO_SubAssign:
-	{
-		static const std::string	str("-=");
-		return str;
-	}
-	case clang::BO_ShlAssign:
-	{
-		static const std::string	str("<<=");
-		return str;
-	}
-	case clang::BO_ShrAssign:
-	{
-		static const std::string	str(">>=");
-		return str;
-	}
-	case clang::BO_AndAssign:
-	{
-		static const std::string	str("&=");
-		return str;
-	}
-	case clang::BO_XorAssign:
-	{
-		static const std::string	str("^=");
-		return str;
-	}
-	case clang::BO_OrAssign:
-	{
-		static const std::string	str("|=");
-		return str;
-	}
-	case clang::BO_Comma:
-	{
-		static const std::string	str(",");
-		return str;
-	}
-	default:
-	{
-		static const std::string	str("?");
-		return str;
-	}
-	}
+	static const std::array<EnumStringSpec<clang::BinaryOperatorKind>, 33>	specs =
+	{{
+		{clang::BO_PtrMemD, ".*"},
+		{clang::BO_PtrMemI, "->*"},
+		{clang::BO_Mul, "*"},
+		{clang::BO_Div, "/"},
+		{clang::BO_Rem, "%"},
+		{clang::BO_Add, "+"},
+		{clang::BO_Sub, "-"},
+		{clang::BO_Shl, "<<"},
+		{clang::BO_Shr, ">>"},
+		{clang::BO_Cmp, "<=>"},
+		{clang::BO_LT, "<"},
+		{clang::BO_GT, ">"},
+		{clang::BO_LE, "<="},
+		{clang::BO_GE, ">="},
+		{clang::BO_EQ, "=="},
+		{clang::BO_NE, "!="},
+		{clang::BO_And, "&"},
+		{clang::BO_Xor, "^"},
+		{clang::BO_Or, "|"},
+		{clang::BO_LAnd, "&&"},
+		{clang::BO_LOr, "||"},
+		{clang::BO_Assign, "="},
+		{clang::BO_MulAssign, "*="},
+		{clang::BO_DivAssign, "/="},
+		{clang::BO_RemAssign, "%="},
+		{clang::BO_AddAssign, "+="},
+		{clang::BO_SubAssign, "-="},
+		{clang::BO_ShlAssign, "<<="},
+		{clang::BO_ShrAssign, ">>="},
+		{clang::BO_AndAssign, "&="},
+		{clang::BO_XorAssign, "^="},
+		{clang::BO_OrAssign, "|="},
+		{clang::BO_Comma, ","}
+	}};
+
+	return lookupEnumString(op, specs);
 }
 
-static const std::string & getUnaryOperatorString(clang::UnaryOperatorKind op)
+static std::string_view getUnaryOperatorString(clang::UnaryOperatorKind op)
 {
-	switch(op)
-	{
-	case clang::UO_PostInc:
-	{
-		static const std::string	str("++");
-		return str;
-	}
-	case clang::UO_PostDec:
-	{
-		static const std::string	str("--");
-		return str;
-	}
-	case clang::UO_PreInc:
-	{
-		static const std::string	str("++");
-		return str;
-	}
-	case clang::UO_PreDec:
-	{
-		static const std::string	str("--");
-		return str;
-	}
-	case clang::UO_AddrOf:
-	{
-		static const std::string	str("&");
-		return str;
-	}
-	case clang::UO_Deref:
-	{
-		static const std::string	str("*");
-		return str;
-	}
-	case clang::UO_Plus:
-	{
-		static const std::string	str("+");
-		return str;
-	}
-	case clang::UO_Minus:
-	{
-		static const std::string	str("-");
-		return str;
-	}
-	case clang::UO_Not:
-	{
-		static const std::string	str("~");
-		return str;
-	}
-	case clang::UO_LNot:
-	{
-		static const std::string	str("!");
-		return str;
-	}
-	case clang::UO_Real:
-	{
-		static const std::string	str("__real");
-		return str;
-	}
-	case clang::UO_Imag:
-	{
-		static const std::string	str("__imag");
-		return str;
-	}
-	case clang::UO_Extension:
-	{
-		static const std::string	str("__extension__");
-		return str;
-	}
-	case clang::UO_Coawait:
-	{
-		static const std::string	str("co_await");
-		return str;
-	}
-	default:
-	{
-		static const std::string	str("?");
-		return str;
-	}
-	}
+	static const std::array<EnumStringSpec<clang::UnaryOperatorKind>, 14>	specs =
+	{{
+		{clang::UO_PostInc, "++"},
+		{clang::UO_PostDec, "--"},
+		{clang::UO_PreInc, "++"},
+		{clang::UO_PreDec, "--"},
+		{clang::UO_AddrOf, "&"},
+		{clang::UO_Deref, "*"},
+		{clang::UO_Plus, "+"},
+		{clang::UO_Minus, "-"},
+		{clang::UO_Not, "~"},
+		{clang::UO_LNot, "!"},
+		{clang::UO_Real, "__real"},
+		{clang::UO_Imag, "__imag"},
+		{clang::UO_Extension, "__extension__"},
+		{clang::UO_Coawait, "co_await"}
+	}};
+
+	return lookupEnumString(op, specs);
 }
 
-static const std::string & getOverloadedOperatorString(clang::OverloadedOperatorKind op)
+static std::string_view getOverloadedOperatorString(clang::OverloadedOperatorKind op)
 {
-	switch(op)
-	{
-	case clang::OO_New:
-	{
-		static const std::string	str("new");
-		return str;
-	}
-	case clang::OO_Delete:
-	{
-		static const std::string	str("delete");
-		return str;
-	}
-	case clang::OO_Array_New:
-	{
-		static const std::string	str("new[]");
-		return str;
-	}
-	case clang::OO_Array_Delete:
-	{
-		static const std::string	str("delete[]");
-		return str;
-	}
-	case clang::OO_Plus:
-	{
-		static const std::string	str("+");
-		return str;
-	}
-	case clang::OO_Minus:
-	{
-		static const std::string	str("-");
-		return str;
-	}
-	case clang::OO_Star:
-	{
-		static const std::string	str("*");
-		return str;
-	}
-	case clang::OO_Slash:
-	{
-		static const std::string	str("/");
-		return str;
-	}
-	case clang::OO_Percent:
-	{
-		static const std::string	str("%");
-		return str;
-	}
-	case clang::OO_Caret:
-	{
-		static const std::string	str("^");
-		return str;
-	}
-	case clang::OO_Amp:
-	{
-		static const std::string	str("&");
-		return str;
-	}
-	case clang::OO_Pipe:
-	{
-		static const std::string	str("|");
-		return str;
-	}
-	case clang::OO_Tilde:
-	{
-		static const std::string	str("~");
-		return str;
-	}
-	case clang::OO_Exclaim:
-	{
-		static const std::string	str("!");
-		return str;
-	}
-	case clang::OO_Equal:
-	{
-		static const std::string	str("=");
-		return str;
-	}
-	case clang::OO_Less:
-	{
-		static const std::string	str("<");
-		return str;
-	}
-	case clang::OO_Greater:
-	{
-		static const std::string	str(">");
-		return str;
-	}
-	case clang::OO_PlusEqual:
-	{
-		static const std::string	str("+=");
-		return str;
-	}
-	case clang::OO_MinusEqual:
-	{
-		static const std::string	str("-=");
-		return str;
-	}
-	case clang::OO_StarEqual:
-	{
-		static const std::string	str("*=");
-		return str;
-	}
-	case clang::OO_SlashEqual:
-	{
-		static const std::string	str("/=");
-		return str;
-	}
-	case clang::OO_PercentEqual:
-	{
-		static const std::string	str("%=");
-		return str;
-	}
-	case clang::OO_CaretEqual:
-	{
-		static const std::string	str("^=");
-		return str;
-	}
-	case clang::OO_AmpEqual:
-	{
-		static const std::string	str("&=");
-		return str;
-	}
-	case clang::OO_PipeEqual:
-	{
-		static const std::string	str("|=");
-		return str;
-	}
-	case clang::OO_LessLess:
-	{
-		static const std::string	str("<<");
-		return str;
-	}
-	case clang::OO_GreaterGreater:
-	{
-		static const std::string	str(">>");
-		return str;
-	}
-	case clang::OO_LessLessEqual:
-	{
-		static const std::string	str("<<=");
-		return str;
-	}
-	case clang::OO_GreaterGreaterEqual:
-	{
-		static const std::string	str(">>=");
-		return str;
-	}
-	case clang::OO_EqualEqual:
-	{
-		static const std::string	str("==");
-		return str;
-	}
-	case clang::OO_ExclaimEqual:
-	{
-		static const std::string	str("!=");
-		return str;
-	}
-	case clang::OO_LessEqual:
-	{
-		static const std::string	str("<=");
-		return str;
-	}
-	case clang::OO_GreaterEqual:
-	{
-		static const std::string	str(">=");
-		return str;
-	}
-	case clang::OO_Spaceship:
-	{
-		static const std::string	str("<=>");
-		return str;
-	}
-	case clang::OO_AmpAmp:
-	{
-		static const std::string	str("&&");
-		return str;
-	}
-	case clang::OO_PipePipe:
-	{
-		static const std::string	str("||");
-		return str;
-	}
-	case clang::OO_PlusPlus:
-	{
-		static const std::string	str("++");
-		return str;
-	}
-	case clang::OO_MinusMinus:
-	{
-		static const std::string	str("--");
-		return str;
-	}
-	case clang::OO_Comma:
-	{
-		static const std::string	str(",");
-		return str;
-	}
-	case clang::OO_ArrowStar:
-	{
-		static const std::string	str("->*");
-		return str;
-	}
-	case clang::OO_Arrow:
-	{
-		static const std::string	str("->");
-		return str;
-	}
-	case clang::OO_Call:
-	{
-		static const std::string	str("()");
-		return str;
-	}
-	case clang::OO_Subscript:
-	{
-		static const std::string	str("[]");
-		return str;
-	}
-	case clang::OO_Conditional:
-	{
-		static const std::string	str("?");
-		return str;
-	}
-	case clang::OO_Coawait:
-	{
-		static const std::string	str("co_await");
-		return str;
-	}
-	default:
-	{
-		static const std::string	str("?");
-		return str;
-	}
-	}
+	static const std::array<EnumStringSpec<clang::OverloadedOperatorKind>, 45>	specs =
+	{{
+		{clang::OO_New, "new"},
+		{clang::OO_Delete, "delete"},
+		{clang::OO_Array_New, "new[]"},
+		{clang::OO_Array_Delete, "delete[]"},
+		{clang::OO_Plus, "+"},
+		{clang::OO_Minus, "-"},
+		{clang::OO_Star, "*"},
+		{clang::OO_Slash, "/"},
+		{clang::OO_Percent, "%"},
+		{clang::OO_Caret, "^"},
+		{clang::OO_Amp, "&"},
+		{clang::OO_Pipe, "|"},
+		{clang::OO_Tilde, "~"},
+		{clang::OO_Exclaim, "!"},
+		{clang::OO_Equal, "="},
+		{clang::OO_Less, "<"},
+		{clang::OO_Greater, ">"},
+		{clang::OO_PlusEqual, "+="},
+		{clang::OO_MinusEqual, "-="},
+		{clang::OO_StarEqual, "*="},
+		{clang::OO_SlashEqual, "/="},
+		{clang::OO_PercentEqual, "%="},
+		{clang::OO_CaretEqual, "^="},
+		{clang::OO_AmpEqual, "&="},
+		{clang::OO_PipeEqual, "|="},
+		{clang::OO_LessLess, "<<"},
+		{clang::OO_GreaterGreater, ">>"},
+		{clang::OO_LessLessEqual, "<<="},
+		{clang::OO_GreaterGreaterEqual, ">>="},
+		{clang::OO_EqualEqual, "=="},
+		{clang::OO_ExclaimEqual, "!="},
+		{clang::OO_LessEqual, "<="},
+		{clang::OO_GreaterEqual, ">="},
+		{clang::OO_Spaceship, "<=>"},
+		{clang::OO_AmpAmp, "&&"},
+		{clang::OO_PipePipe, "||"},
+		{clang::OO_PlusPlus, "++"},
+		{clang::OO_MinusMinus, "--"},
+		{clang::OO_Comma, ","},
+		{clang::OO_ArrowStar, "->*"},
+		{clang::OO_Arrow, "->"},
+		{clang::OO_Call, "()"},
+		{clang::OO_Subscript, "[]"},
+		{clang::OO_Conditional, "?"},
+		{clang::OO_Coawait, "co_await"}
+	}};
+
+	return lookupEnumString(op, specs);
 }
 
 static std::string getConstructorName(const clang::FunctionDecl * constructor)
@@ -776,64 +589,19 @@ void buildStatement(std::shared_ptr<UML::StructuredClassifiers::Class> owningCla
 	if (ignoreMacroContent(compoundStatement->getSourceRange(), treeParser))
 		return;
 
-	if (clang::isa<clang::DeclStmt>(compoundStatement))
-		buildDeclStmt(owningClass, function, fragment, clang::dyn_cast<clang::DeclStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::NullStmt>(compoundStatement))
-		buildNullStmt(owningClass, function, fragment, clang::dyn_cast<clang::NullStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::CompoundStmt>(compoundStatement))
-		buildCompoundStmt(owningClass, function, fragment, clang::dyn_cast<clang::CompoundStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::SwitchCase>(compoundStatement))	// CaseStmt, DefaultStmt
-		buildSwitchCase(owningClass, function, fragment, clang::dyn_cast<clang::SwitchCase>(compoundStatement), treeParser);
-	else if (clang::isa<clang::LabelStmt>(compoundStatement))	// ValueStmt is LabelStmt, AttributedStmt and ExprStmt
-		buildLabelStmt(owningClass, function, fragment, clang::dyn_cast<clang::LabelStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::AttributedStmt>(compoundStatement))
-		buildAttributedStmt(owningClass, function, fragment, clang::dyn_cast<clang::AttributedStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::IfStmt>(compoundStatement))
-		buildIfStmt(owningClass, function, fragment, clang::dyn_cast<clang::IfStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::SwitchStmt>(compoundStatement))
-		buildSwitchStmt(owningClass, function, fragment, clang::dyn_cast<clang::SwitchStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::WhileStmt>(compoundStatement))
-		buildWhileStmt(owningClass, function, fragment, clang::dyn_cast<clang::WhileStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::DoStmt>(compoundStatement))
-		buildDoStmt(owningClass, function, fragment, clang::dyn_cast<clang::DoStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::ForStmt>(compoundStatement))
-		buildForStmt(owningClass, function, fragment, clang::dyn_cast<clang::ForStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::CXXForRangeStmt>(compoundStatement))
-		buildCXXForRangeStmt(owningClass, function, fragment, clang::dyn_cast<clang::CXXForRangeStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::GotoStmt>(compoundStatement))
-		buildGotoStmt(owningClass, function, fragment, clang::dyn_cast<clang::GotoStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::IndirectGotoStmt>(compoundStatement))
-		buildIndirectGotoStmt(owningClass, function, fragment, clang::dyn_cast<clang::IndirectGotoStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::ContinueStmt>(compoundStatement))
-		buildContinueStmt(owningClass, function, fragment, clang::dyn_cast<clang::ContinueStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::BreakStmt>(compoundStatement))
-		buildBreakStmt(owningClass, function, fragment, clang::dyn_cast<clang::BreakStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::ReturnStmt>(compoundStatement))
-		buildReturnStmt(owningClass, function, fragment, clang::dyn_cast<clang::ReturnStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::CapturedStmt>(compoundStatement))
-		buildCapturedStmt(owningClass, function, fragment, clang::dyn_cast<clang::CapturedStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::CXXCatchStmt>(compoundStatement))
-		buildCXXCatchStmt(owningClass, function, fragment, clang::dyn_cast<clang::CXXCatchStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::CXXTryStmt>(compoundStatement))
-		buildCXXTryStmt(owningClass, function, fragment, clang::dyn_cast<clang::CXXTryStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::CoroutineBodyStmt>(compoundStatement))
-		buildCoroutineBodyStmt(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CoroutineBodyStmt>(compoundStatement), treeParser);
-	else if (clang::isa<clang::CoreturnStmt>(compoundStatement))
-		buildCoreturnStmt(owningClass, function, fragment, clang::dyn_cast<clang::CoreturnStmt>(compoundStatement),
-		  treeParser);
-	else if (clang::isa<clang::Expr>(compoundStatement))
-		buildExpression(owningClass, function, fragment, clang::dyn_cast<clang::Expr>(compoundStatement), treeParser);
-	else
-	{
-	}
+	bool	handled(false);
+
+#define TREEPARSER_DISPATCH_STATEMENT(TYPE, HANDLER) \
+	if (!handled) \
+		handled = dispatchStatementNode<TYPE>(owningClass, function, fragment, compoundStatement, treeParser, HANDLER);
+
+	TREEPARSER_STATEMENT_DISPATCH_LIST(TREEPARSER_DISPATCH_STATEMENT)
+
+#undef TREEPARSER_DISPATCH_STATEMENT
+
+	if (!handled)
+		if (const clang::Expr * expression = clang::dyn_cast<clang::Expr>(compoundStatement))
+			buildExpression(owningClass, function, fragment, expression, treeParser);
 
 	//
 	// Eventually do this loop.
@@ -868,209 +636,13 @@ void buildExpression(std::shared_ptr<UML::StructuredClassifiers::Class> owningCl
 	if (ignoreMacroContent(expression->getSourceRange(), treeParser))
 		return;
 
-	if (clang::isa<clang::CXXRewrittenBinaryOperator>(expression))
-		buildCXXRewrittenBinaryOperator(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXRewrittenBinaryOperator>(expression), treeParser);
-	else if (clang::isa<clang::CXXBoolLiteralExpr>(expression))
-		buildCXXBoolLiteralExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXBoolLiteralExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXNullPtrLiteralExpr>(expression))
-		buildCXXNullPtrLiteralExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXNullPtrLiteralExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXStdInitializerListExpr>(expression))
-		buildCXXStdInitializerListExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXStdInitializerListExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXTypeidExpr>(expression))
-		buildCXXTypeidExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXTypeidExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXThisExpr>(expression))
-		buildCXXThisExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXThisExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXThrowExpr>(expression))
-		buildCXXThrowExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXThrowExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXDefaultArgExpr>(expression))
-		buildCXXDefaultArgExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXDefaultArgExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXDefaultInitExpr>(expression))
-		buildCXXDefaultInitExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXDefaultInitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXBindTemporaryExpr>(expression))
-		buildCXXBindTemporaryExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXBindTemporaryExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXConstructExpr>(expression))
-		buildCXXConstructExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXConstructExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXInheritedCtorInitExpr>(expression))
-		buildCXXInheritedCtorInitExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXInheritedCtorInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::LambdaExpr>(expression))
-		buildLambdaExpr(owningClass, function, fragment, clang::dyn_cast<clang::LambdaExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXScalarValueInitExpr>(expression))
-		buildCXXScalarValueInitExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXScalarValueInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXNewExpr   >(expression))
-		buildCXXNewExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXNewExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXDeleteExpr>(expression))
-		buildCXXDeleteExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXDeleteExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXPseudoDestructorExpr>(expression))
-		buildCXXPseudoDestructorExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXPseudoDestructorExpr>(expression), treeParser);
-	else if (clang::isa<clang::TypeTraitExpr   >(expression))
-		buildTypeTraitExpr(owningClass, function, fragment, clang::dyn_cast<clang::TypeTraitExpr>(expression), treeParser);
-	else if (clang::isa<clang::ArrayTypeTraitExpr>(expression))
-		buildArrayTypeTraitExpr(owningClass, function, fragment, clang::dyn_cast<clang::ArrayTypeTraitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ExpressionTraitExpr>(expression))
-		buildExpressionTraitExpr(owningClass, function, fragment, clang::dyn_cast<clang::ExpressionTraitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::OverloadExpr>(expression))
-		buildOverloadExpr(owningClass, function, fragment, clang::dyn_cast<clang::OverloadExpr>(expression), treeParser);
-	else if (clang::isa<clang::DependentScopeDeclRefExpr   >(expression))
-		buildDependentScopeDeclRefExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::DependentScopeDeclRefExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXUnresolvedConstructExpr   >(expression))
-		buildCXXUnresolvedConstructExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXUnresolvedConstructExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXDependentScopeMemberExpr   >(expression))
-		buildCXXDependentScopeMemberExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::CXXDependentScopeMemberExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXNoexceptExpr>(expression))
-		buildCXXNoexceptExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXNoexceptExpr>(expression), treeParser);
-	else if (clang::isa<clang::PackExpansionExpr>(expression))
-		buildPackExpansionExpr(owningClass, function, fragment, clang::dyn_cast<clang::PackExpansionExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::SizeOfPackExpr   >(expression))
-		buildSizeOfPackExpr(owningClass, function, fragment, clang::dyn_cast<clang::SizeOfPackExpr>(expression), treeParser);
-	else if (clang::isa<clang::SubstNonTypeTemplateParmExpr>(expression))
-		buildSubstNonTypeTemplateParmExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::SubstNonTypeTemplateParmExpr>(expression), treeParser);
-	else if (clang::isa<clang::SubstNonTypeTemplateParmPackExpr>(expression))
-		buildSubstNonTypeTemplateParmPackExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::SubstNonTypeTemplateParmPackExpr>(expression), treeParser);
-	else if (clang::isa<clang::FunctionParmPackExpr   >(expression))
-		buildFunctionParmPackExpr(owningClass, function, fragment, clang::dyn_cast<clang::FunctionParmPackExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::MaterializeTemporaryExpr>(expression))
-		buildMaterializeTemporaryExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::MaterializeTemporaryExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXFoldExpr>(expression))
-		buildCXXFoldExpr(owningClass, function, fragment, clang::dyn_cast<clang::CXXFoldExpr>(expression), treeParser);
-	else if (clang::isa<clang::CoroutineSuspendExpr>(expression))
-		buildCoroutineSuspendExpr(owningClass, function, fragment, clang::dyn_cast<clang::CoroutineSuspendExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::DependentCoawaitExpr>(expression))
-		buildDependentCoawaitExpr(owningClass, function, fragment, clang::dyn_cast<clang::DependentCoawaitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::FullExpr>(expression))
-		buildFullExpr(owningClass, function, fragment, clang::dyn_cast<clang::FullExpr>(expression), treeParser);
-	else if (clang::isa<clang::OpaqueValueExpr>(expression))
-		buildOpaqueValueExpr(owningClass, function, fragment, clang::dyn_cast<clang::OpaqueValueExpr>(expression), treeParser);
-	else if (clang::isa<clang::DeclRefExpr   >(expression))
-		buildDeclRefExpr(owningClass, function, fragment, clang::dyn_cast<clang::DeclRefExpr>(expression), treeParser);
-	else if (clang::isa<clang::IntegerLiteral>(expression))
-		buildIntegerLiteral(owningClass, function, fragment, clang::dyn_cast<clang::IntegerLiteral>(expression), treeParser);
-	else if (clang::isa<clang::FixedPointLiteral>(expression))
-		buildFixedPointLiteral(owningClass, function, fragment, clang::dyn_cast<clang::FixedPointLiteral>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CharacterLiteral>(expression))
-		buildCharacterLiteral(owningClass, function, fragment, clang::dyn_cast<clang::CharacterLiteral>(expression),
-		  treeParser);
-	else if (clang::isa<clang::FloatingLiteral>(expression))
-		buildFloatingLiteral(owningClass, function, fragment, clang::dyn_cast<clang::FloatingLiteral>(expression), treeParser);
-	else if (clang::isa<clang::ImaginaryLiteral>(expression))
-		buildImaginaryLiteral(owningClass, function, fragment, clang::dyn_cast<clang::ImaginaryLiteral>(expression),
-		  treeParser);
-	else if (clang::isa<clang::StringLiteral   >(expression))
-		buildStringLiteral(owningClass, function, fragment, clang::dyn_cast<clang::StringLiteral>(expression), treeParser);
-	else if (clang::isa<clang::PredefinedExpr   >(expression))
-		buildPredefinedExpr(owningClass, function, fragment, clang::dyn_cast<clang::PredefinedExpr>(expression), treeParser);
-	else if (clang::isa<clang::ParenExpr>(expression))
-		buildParenExpr(owningClass, function, fragment, clang::dyn_cast<clang::ParenExpr>(expression), treeParser);
-	else if (clang::isa<clang::UnaryOperator   >(expression))
-		buildUnaryOperator(owningClass, function, fragment, clang::dyn_cast<clang::UnaryOperator>(expression), treeParser);
-	else if (clang::isa<clang::OffsetOfExpr  >(expression))
-		buildOffsetOfExpr(owningClass, function, fragment, clang::dyn_cast<clang::OffsetOfExpr>(expression), treeParser);
-	else if (clang::isa<clang::UnaryExprOrTypeTraitExpr>(expression))
-		buildUnaryExprOrTypeTraitExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::UnaryExprOrTypeTraitExpr>(expression), treeParser);
-	else if (clang::isa<clang::ArraySubscriptExpr>(expression))
-		buildArraySubscriptExpr(owningClass, function, fragment, clang::dyn_cast<clang::ArraySubscriptExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::MatrixSubscriptExpr>(expression))
-		buildMatrixSubscriptExpr(owningClass, function, fragment, clang::dyn_cast<clang::MatrixSubscriptExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CallExpr>(expression))
-		buildCallExpr(owningClass, function, fragment, clang::dyn_cast<clang::CallExpr>(expression), treeParser);
-	else if (clang::isa<clang::MemberExpr   >(expression))
-		buildMemberExpr(owningClass, function, fragment, clang::dyn_cast<clang::MemberExpr>(expression), treeParser);
-	else if (clang::isa<clang::CompoundLiteralExpr>(expression))
-		buildCompoundLiteralExpr(owningClass, function, fragment, clang::dyn_cast<clang::CompoundLiteralExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CastExpr>(expression))
-		buildCastExpr(owningClass, function, fragment, clang::dyn_cast<clang::CastExpr>(expression), treeParser);
-	else if (clang::isa<clang::BinaryOperator>(expression))
-		buildBinaryOperator(owningClass, function, fragment, clang::dyn_cast<clang::BinaryOperator>(expression), treeParser);
-	else if (clang::isa<clang::ConditionalOperator>(expression))
-		buildConditionalOperator(owningClass, function, fragment, clang::dyn_cast<clang::ConditionalOperator>(expression),
-		  treeParser);
-	else if (clang::isa<clang::BinaryConditionalOperator>(expression))
-		buildBinaryConditionalOperator(owningClass, function, fragment,
-		  clang::dyn_cast<clang::BinaryConditionalOperator>(expression), treeParser);
-	else if (clang::isa<clang::AddrLabelExpr>(expression))
-		buildAddrLabelExpr(owningClass, function, fragment, clang::dyn_cast<clang::AddrLabelExpr>(expression), treeParser);
-	else if (clang::isa<clang::StmtExpr>(expression))
-		buildStmtExpr(owningClass, function, fragment, clang::dyn_cast<clang::StmtExpr>(expression), treeParser);
-	else if (clang::isa<clang::ShuffleVectorExpr>(expression))
-		buildShuffleVectorExpr(owningClass, function, fragment, clang::dyn_cast<clang::ShuffleVectorExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ConvertVectorExpr>(expression))
-		buildConvertVectorExpr(owningClass, function, fragment, clang::dyn_cast<clang::ConvertVectorExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ChooseExpr>(expression))
-		buildChooseExpr(owningClass, function, fragment, clang::dyn_cast<clang::ChooseExpr>(expression), treeParser);
-	else if (clang::isa<clang::GNUNullExpr>(expression))
-		buildGNUNullExpr(owningClass, function, fragment, clang::dyn_cast<clang::GNUNullExpr>(expression), treeParser);
-	else if (clang::isa<clang::VAArgExpr>(expression))
-		buildVAArgExpr(owningClass, function, fragment, clang::dyn_cast<clang::VAArgExpr>(expression), treeParser);
-	else if (clang::isa<clang::SourceLocExpr>(expression))
-		buildSourceLocExpr(owningClass, function, fragment, clang::dyn_cast<clang::SourceLocExpr>(expression), treeParser);
-	else if (clang::isa<clang::InitListExpr>(expression))
-		buildInitListExpr(owningClass, function, fragment, clang::dyn_cast<clang::InitListExpr>(expression), treeParser);
-	else if (clang::isa<clang::DesignatedInitExpr   >(expression))
-		buildDesignatedInitExpr(owningClass, function, fragment, clang::dyn_cast<clang::DesignatedInitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::NoInitExpr>(expression))
-		buildNoInitExpr(owningClass, function, fragment, clang::dyn_cast<clang::NoInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::DesignatedInitUpdateExpr>(expression))
-		buildDesignatedInitUpdateExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::DesignatedInitUpdateExpr>(expression), treeParser);
-	else if (clang::isa<clang::ArrayInitLoopExpr>(expression))
-		buildArrayInitLoopExpr(owningClass, function, fragment, clang::dyn_cast<clang::ArrayInitLoopExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ArrayInitIndexExpr>(expression))
-		buildArrayInitIndexExpr(owningClass, function, fragment, clang::dyn_cast<clang::ArrayInitIndexExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ImplicitValueInitExpr>(expression))
-		buildImplicitValueInitExpr(owningClass, function, fragment,
-		  clang::dyn_cast<clang::ImplicitValueInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::ParenListExpr   >(expression))
-		buildParenListExpr(owningClass, function, fragment, clang::dyn_cast<clang::ParenListExpr>(expression), treeParser);
-	else if (clang::isa<clang::GenericSelectionExpr   >(expression))
-		buildGenericSelectionExpr(owningClass, function, fragment, clang::dyn_cast<clang::GenericSelectionExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ExtVectorElementExpr>(expression))
-		buildExtVectorElementExpr(owningClass, function, fragment, clang::dyn_cast<clang::ExtVectorElementExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::BlockExpr>(expression))
-		buildBlockExpr(owningClass, function, fragment, clang::dyn_cast<clang::BlockExpr>(expression), treeParser);
-	else if (clang::isa<clang::AsTypeExpr>(expression))
-		buildAsTypeExpr(owningClass, function, fragment, clang::dyn_cast<clang::AsTypeExpr>(expression), treeParser);
-	else if (clang::isa<clang::PseudoObjectExpr   >(expression))
-		buildPseudoObjectExpr(owningClass, function, fragment, clang::dyn_cast<clang::PseudoObjectExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::AtomicExpr>(expression))
-		buildAtomicExpr(owningClass, function, fragment, clang::dyn_cast<clang::AtomicExpr>(expression), treeParser);
-	else
-	{
-	}
+#define TREEPARSER_DISPATCH_INTERACTION_EXPRESSION(TYPE, HANDLER) \
+	if (dispatchInteractionExpressionNode<TYPE>(owningClass, function, fragment, expression, treeParser, HANDLER)) \
+		return;
+
+	TREEPARSER_EXPRESSION_DISPATCH_LIST(TREEPARSER_DISPATCH_INTERACTION_EXPRESSION)
+
+#undef TREEPARSER_DISPATCH_INTERACTION_EXPRESSION
 }
 
 //
@@ -1087,207 +659,19 @@ std::stringstream & buildExpression(std::shared_ptr<UML::StructuredClassifiers::
 		return sstream;
 	}
 
-	if (clang::isa<clang::CXXRewrittenBinaryOperator>(expression))
-		return buildCXXRewrittenBinaryOperator(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXRewrittenBinaryOperator>(expression), treeParser);
-	else if (clang::isa<clang::CXXBoolLiteralExpr>(expression))
-		return buildCXXBoolLiteralExpr(owningClass, sstream, clang::dyn_cast<clang::CXXBoolLiteralExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXNullPtrLiteralExpr>(expression))
-		return buildCXXNullPtrLiteralExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXNullPtrLiteralExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXStdInitializerListExpr>(expression))
-		return buildCXXStdInitializerListExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXStdInitializerListExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXTypeidExpr>(expression))
-		return buildCXXTypeidExpr(owningClass, sstream, clang::dyn_cast<clang::CXXTypeidExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXThisExpr>(expression))
-		return buildCXXThisExpr(owningClass, sstream, clang::dyn_cast<clang::CXXThisExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXThrowExpr>(expression))
-		return buildCXXThrowExpr(owningClass, sstream, clang::dyn_cast<clang::CXXThrowExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXDefaultArgExpr>(expression))
-		return buildCXXDefaultArgExpr(owningClass, sstream, clang::dyn_cast<clang::CXXDefaultArgExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXDefaultInitExpr>(expression))
-		return buildCXXDefaultInitExpr(owningClass, sstream, clang::dyn_cast<clang::CXXDefaultInitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXBindTemporaryExpr>(expression))
-		return buildCXXBindTemporaryExpr(owningClass, sstream, clang::dyn_cast<clang::CXXBindTemporaryExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CXXConstructExpr>(expression))
-		return buildCXXConstructExpr(owningClass, sstream, clang::dyn_cast<clang::CXXConstructExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXInheritedCtorInitExpr>(expression))
-		return buildCXXInheritedCtorInitExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXInheritedCtorInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::LambdaExpr>(expression))
-		return buildLambdaExpr(owningClass, sstream, clang::dyn_cast<clang::LambdaExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXScalarValueInitExpr>(expression))
-		return buildCXXScalarValueInitExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXScalarValueInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXNewExpr   >(expression))
-		return buildCXXNewExpr(owningClass, sstream, clang::dyn_cast<clang::CXXNewExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXDeleteExpr>(expression))
-		return buildCXXDeleteExpr(owningClass, sstream, clang::dyn_cast<clang::CXXDeleteExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXPseudoDestructorExpr>(expression))
-		return buildCXXPseudoDestructorExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXPseudoDestructorExpr>(expression), treeParser);
-	else if (clang::isa<clang::TypeTraitExpr   >(expression))
-		return buildTypeTraitExpr(owningClass, sstream, clang::dyn_cast<clang::TypeTraitExpr>(expression), treeParser);
-	else if (clang::isa<clang::ArrayTypeTraitExpr>(expression))
-		return buildArrayTypeTraitExpr(owningClass, sstream, clang::dyn_cast<clang::ArrayTypeTraitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ExpressionTraitExpr>(expression))
-		return buildExpressionTraitExpr(owningClass, sstream, clang::dyn_cast<clang::ExpressionTraitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::OverloadExpr>(expression))
-		return buildOverloadExpr(owningClass, sstream, clang::dyn_cast<clang::OverloadExpr>(expression), treeParser);
-	else if (clang::isa<clang::DependentScopeDeclRefExpr   >(expression))
-		return buildDependentScopeDeclRefExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::DependentScopeDeclRefExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXUnresolvedConstructExpr   >(expression))
-		return buildCXXUnresolvedConstructExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXUnresolvedConstructExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXDependentScopeMemberExpr   >(expression))
-		return buildCXXDependentScopeMemberExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::CXXDependentScopeMemberExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXNoexceptExpr>(expression))
-		return buildCXXNoexceptExpr(owningClass, sstream, clang::dyn_cast<clang::CXXNoexceptExpr>(expression), treeParser);
-	else if (clang::isa<clang::PackExpansionExpr>(expression))
-		return buildPackExpansionExpr(owningClass, sstream, clang::dyn_cast<clang::PackExpansionExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::SizeOfPackExpr   >(expression))
-		return buildSizeOfPackExpr(owningClass, sstream, clang::dyn_cast<clang::SizeOfPackExpr>(expression), treeParser);
-	else if (clang::isa<clang::SubstNonTypeTemplateParmExpr>(expression))
-		return buildSubstNonTypeTemplateParmExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::SubstNonTypeTemplateParmExpr>(expression), treeParser);
-	else if (clang::isa<clang::SubstNonTypeTemplateParmPackExpr>(expression))
-		return buildSubstNonTypeTemplateParmPackExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::SubstNonTypeTemplateParmPackExpr>(expression), treeParser);
-	else if (clang::isa<clang::FunctionParmPackExpr   >(expression))
-		return buildFunctionParmPackExpr(owningClass, sstream, clang::dyn_cast<clang::FunctionParmPackExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::MaterializeTemporaryExpr>(expression))
-		return buildMaterializeTemporaryExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::MaterializeTemporaryExpr>(expression), treeParser);
-	else if (clang::isa<clang::CXXFoldExpr>(expression))
-		return buildCXXFoldExpr(owningClass, sstream, clang::dyn_cast<clang::CXXFoldExpr>(expression), treeParser);
-	else if (clang::isa<clang::CoroutineSuspendExpr>(expression))
-		return buildCoroutineSuspendExpr(owningClass, sstream, clang::dyn_cast<clang::CoroutineSuspendExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::DependentCoawaitExpr>(expression))
-		return buildDependentCoawaitExpr(owningClass, sstream, clang::dyn_cast<clang::DependentCoawaitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::FullExpr>(expression))
-		return buildFullExpr(owningClass, sstream, clang::dyn_cast<clang::FullExpr>(expression), treeParser);
-	else if (clang::isa<clang::OpaqueValueExpr>(expression))
-		return buildOpaqueValueExpr(owningClass, sstream, clang::dyn_cast<clang::OpaqueValueExpr>(expression), treeParser);
-	else if (clang::isa<clang::DeclRefExpr   >(expression))
-		return buildDeclRefExpr(owningClass, sstream, clang::dyn_cast<clang::DeclRefExpr>(expression), treeParser);
-	else if (clang::isa<clang::IntegerLiteral>(expression))
-		return buildIntegerLiteral(owningClass, sstream, clang::dyn_cast<clang::IntegerLiteral>(expression), treeParser);
-	else if (clang::isa<clang::FixedPointLiteral>(expression))
-		return buildFixedPointLiteral(owningClass, sstream, clang::dyn_cast<clang::FixedPointLiteral>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CharacterLiteral>(expression))
-		return buildCharacterLiteral(owningClass, sstream, clang::dyn_cast<clang::CharacterLiteral>(expression), treeParser);
-	else if (clang::isa<clang::FloatingLiteral>(expression))
-		return buildFloatingLiteral(owningClass, sstream, clang::dyn_cast<clang::FloatingLiteral>(expression), treeParser);
-	else if (clang::isa<clang::ImaginaryLiteral>(expression))
-		return buildImaginaryLiteral(owningClass, sstream, clang::dyn_cast<clang::ImaginaryLiteral>(expression), treeParser);
-	else if (clang::isa<clang::StringLiteral   >(expression))
-		return buildStringLiteral(owningClass, sstream, clang::dyn_cast<clang::StringLiteral>(expression), treeParser);
-	else if (clang::isa<clang::PredefinedExpr   >(expression))
-		return buildPredefinedExpr(owningClass, sstream, clang::dyn_cast<clang::PredefinedExpr>(expression), treeParser);
-	else if (clang::isa<clang::ParenExpr>(expression))
-		return buildParenExpr(owningClass, sstream, clang::dyn_cast<clang::ParenExpr>(expression), treeParser);
-	else if (clang::isa<clang::UnaryOperator   >(expression))
-		return buildUnaryOperator(owningClass, sstream, clang::dyn_cast<clang::UnaryOperator>(expression), treeParser);
-	else if (clang::isa<clang::OffsetOfExpr  >(expression))
-		return buildOffsetOfExpr(owningClass, sstream, clang::dyn_cast<clang::OffsetOfExpr>(expression), treeParser);
-	else if (clang::isa<clang::UnaryExprOrTypeTraitExpr>(expression))
-		return buildUnaryExprOrTypeTraitExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::UnaryExprOrTypeTraitExpr>(expression), treeParser);
-	else if (clang::isa<clang::ArraySubscriptExpr>(expression))
-		return buildArraySubscriptExpr(owningClass, sstream, clang::dyn_cast<clang::ArraySubscriptExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::MatrixSubscriptExpr>(expression))
-		return buildMatrixSubscriptExpr(owningClass, sstream, clang::dyn_cast<clang::MatrixSubscriptExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CallExpr>(expression))
-		return buildCallExpr(owningClass, sstream, clang::dyn_cast<clang::CallExpr>(expression), treeParser);
-	else if (clang::isa<clang::MemberExpr>(expression))
-		return buildMemberExpr(owningClass, sstream, clang::dyn_cast<clang::MemberExpr>(expression), treeParser);
-	else if (clang::isa<clang::CompoundLiteralExpr>(expression))
-		return buildCompoundLiteralExpr(owningClass, sstream, clang::dyn_cast<clang::CompoundLiteralExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::CastExpr>(expression))
-		return buildCastExpr(owningClass, sstream, clang::dyn_cast<clang::CastExpr>(expression), treeParser);
-	else if (clang::isa<clang::BinaryOperator>(expression))
-		return buildBinaryOperator(owningClass, sstream, clang::dyn_cast<clang::BinaryOperator>(expression), treeParser);
-	else if (clang::isa<clang::ConditionalOperator>(expression))
-		return buildConditionalOperator(owningClass, sstream, clang::dyn_cast<clang::ConditionalOperator>(expression),
-		  treeParser);
-	else if (clang::isa<clang::BinaryConditionalOperator>(expression))
-		return buildBinaryConditionalOperator(owningClass, sstream,
-		  clang::dyn_cast<clang::BinaryConditionalOperator>(expression), treeParser);
-	else if (clang::isa<clang::AddrLabelExpr>(expression))
-		return buildAddrLabelExpr(owningClass, sstream, clang::dyn_cast<clang::AddrLabelExpr>(expression), treeParser);
-	else if (clang::isa<clang::StmtExpr>(expression))
-		return buildStmtExpr(owningClass, sstream, clang::dyn_cast<clang::StmtExpr>(expression), treeParser);
-	else if (clang::isa<clang::ShuffleVectorExpr>(expression))
-		return buildShuffleVectorExpr(owningClass, sstream, clang::dyn_cast<clang::ShuffleVectorExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ConvertVectorExpr>(expression))
-		return buildConvertVectorExpr(owningClass, sstream, clang::dyn_cast<clang::ConvertVectorExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ChooseExpr>(expression))
-		return buildChooseExpr(owningClass, sstream, clang::dyn_cast<clang::ChooseExpr>(expression), treeParser);
-	else if (clang::isa<clang::GNUNullExpr>(expression))
-		return buildGNUNullExpr(owningClass, sstream, clang::dyn_cast<clang::GNUNullExpr>(expression), treeParser);
-	else if (clang::isa<clang::VAArgExpr>(expression))
-		return buildVAArgExpr(owningClass, sstream, clang::dyn_cast<clang::VAArgExpr>(expression), treeParser);
-	else if (clang::isa<clang::SourceLocExpr>(expression))
-		return buildSourceLocExpr(owningClass, sstream, clang::dyn_cast<clang::SourceLocExpr>(expression), treeParser);
-	else if (clang::isa<clang::InitListExpr>(expression))
-		return buildInitListExpr(owningClass, sstream, clang::dyn_cast<clang::InitListExpr>(expression), treeParser);
-	else if (clang::isa<clang::DesignatedInitExpr   >(expression))
-		return buildDesignatedInitExpr(owningClass, sstream, clang::dyn_cast<clang::DesignatedInitExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::NoInitExpr>(expression))
-		return buildNoInitExpr(owningClass, sstream, clang::dyn_cast<clang::NoInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::DesignatedInitUpdateExpr>(expression))
-		return buildDesignatedInitUpdateExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::DesignatedInitUpdateExpr>(expression), treeParser);
-	else if (clang::isa<clang::ArrayInitLoopExpr>(expression))
-		return buildArrayInitLoopExpr(owningClass, sstream, clang::dyn_cast<clang::ArrayInitLoopExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ArrayInitIndexExpr>(expression))
-		return buildArrayInitIndexExpr(owningClass, sstream, clang::dyn_cast<clang::ArrayInitIndexExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ImplicitValueInitExpr>(expression))
-		return buildImplicitValueInitExpr(owningClass, sstream,
-		  clang::dyn_cast<clang::ImplicitValueInitExpr>(expression), treeParser);
-	else if (clang::isa<clang::ParenListExpr   >(expression))
-		return buildParenListExpr(owningClass, sstream, clang::dyn_cast<clang::ParenListExpr>(expression), treeParser);
-	else if (clang::isa<clang::GenericSelectionExpr   >(expression))
-		return buildGenericSelectionExpr(owningClass, sstream, clang::dyn_cast<clang::GenericSelectionExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::ExtVectorElementExpr>(expression))
-		return buildExtVectorElementExpr(owningClass, sstream, clang::dyn_cast<clang::ExtVectorElementExpr>(expression),
-		  treeParser);
-	else if (clang::isa<clang::BlockExpr>(expression))
-		return buildBlockExpr(owningClass, sstream, clang::dyn_cast<clang::BlockExpr>(expression), treeParser);
-	else if (clang::isa<clang::AsTypeExpr>(expression))
-		return buildAsTypeExpr(owningClass, sstream, clang::dyn_cast<clang::AsTypeExpr>(expression), treeParser);
-	else if (clang::isa<clang::PseudoObjectExpr   >(expression))
-		return buildPseudoObjectExpr(owningClass, sstream, clang::dyn_cast<clang::PseudoObjectExpr>(expression), treeParser);
-	else if (clang::isa<clang::AtomicExpr>(expression))
-		return buildAtomicExpr(owningClass, sstream, clang::dyn_cast<clang::AtomicExpr>(expression), treeParser);
-	else
-	{
+#define TREEPARSER_DISPATCH_STRING_EXPRESSION(TYPE, HANDLER) \
+	if (dispatchStringExpressionNode<TYPE>(owningClass, sstream, expression, treeParser, HANDLER)) \
 		return sstream;
-	}
+
+	TREEPARSER_EXPRESSION_DISPATCH_LIST(TREEPARSER_DISPATCH_STRING_EXPRESSION)
+
+#undef TREEPARSER_DISPATCH_STRING_EXPRESSION
+
+	return sstream;
 }
+
+#undef TREEPARSER_EXPRESSION_DISPATCH_LIST
+#undef TREEPARSER_STATEMENT_DISPATCH_LIST
 
 //
 // These dependencies are not used anywhere in the current diagrams, but capturing the information
@@ -3212,7 +2596,8 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 			  buildType(operatorExpr->getDirectCallee()->getReturnType(), dummyClass, treeParser);
 
 			if (clang::isa<clang::CXXMethodDecl>(operatorExpr->getDirectCallee()))
-				functionName	= std::string("operator") + getOverloadedOperatorString(operatorExpr->getOperator());
+				functionName	=
+				  std::string("operator") + std::string(getOverloadedOperatorString(operatorExpr->getOperator()));
 			else
 				functionName	= getPseudoQualifiedFunctionName(operatorExpr->getDirectCallee());
 
@@ -3221,7 +2606,8 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 		}
 		else
 		{
-			functionName	= std::string("operator") + getOverloadedOperatorString(operatorExpr->getOperator());
+			functionName	=
+			  std::string("operator") + std::string(getOverloadedOperatorString(operatorExpr->getOperator()));
 
 			if (operatorExpr->getCallee())
 				buildExpression(owningClass, function, fragment, operatorExpr->getCallee(), treeParser);
