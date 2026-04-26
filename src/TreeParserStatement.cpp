@@ -58,6 +58,10 @@
 
 #define DEBUG_TYPE "TreeParserStatement"
 
+using namespace TreeParserComments;
+using namespace TreeParserOperation;
+using namespace TreeParserType;
+
 namespace
 {
 	template <typename ENUM_TYPE>
@@ -472,6 +476,9 @@ static std::string getConstructorName(const clang::FunctionDecl * constructor)
 	return functionName.empty() ? "<anonymous function>" : functionName;
 }
 
+namespace TreeParserStatement
+{
+
 void buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
   std::shared_ptr<OperationImpl> function,
   const clang::FunctionDecl * functionDecl,
@@ -721,7 +728,7 @@ void buildDeclStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 		{
 			auto	varType(std::get<0>(buildType(varDecl->getType(), owningClass, treeParser)));
 
-			addDependencyToClass(owningClass, varType);
+			TreeParserClass::addDependencyToClass(owningClass, varType);
 			addDependencyToOperation(function, varType);
 		}
 
@@ -3448,3 +3455,5 @@ std::stringstream & buildAtomicExpr(std::shared_ptr<UML::StructuredClassifiers::
 
 	return sstream;
 }
+
+} // namespace TreeParserStatement

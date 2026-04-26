@@ -25,7 +25,6 @@
 #ifndef PLANTUMLEXPORTER_H
 #define PLANTUMLEXPORTER_H
 
-#include "PlantUMLHelpers.h"
 #include "UMLExporter.h"
 
 #include <memory>
@@ -55,10 +54,6 @@ protected:
 	virtual std::unique_ptr<UMLLetter>	createLetter(const LetterSpec & spec) const;
 private:
 	UMLExportContext		m_context;
-	PlantUMLTextHelpers		m_textHelpers;
-	PlantUMLCommentWriter		m_commentWriter;
-	PlantUMLRelationshipWriter	m_relationshipWriter;
-	PlantUMLClassNodeWriter		m_classNodeWriter;
 };
 
 #endif // PLANTUMLEXPORTER_H

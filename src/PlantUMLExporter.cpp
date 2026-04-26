@@ -36,10 +36,7 @@
 PlantUMLExporter::PlantUMLExporter(const UMLConfig & config,
   const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) :
-	m_context{config, namespaces, classes},
-	m_commentWriter(m_textHelpers),
-	m_relationshipWriter(m_textHelpers),
-	m_classNodeWriter(m_textHelpers)
+	m_context{config, namespaces, classes}
 {
 	for (const LetterSpec & spec : buildLetterSpecs())
 		m_letters.emplace_back(createLetter(spec));
@@ -148,15 +145,13 @@ std::unique_ptr<UMLLetter> PlantUMLExporter::createLetter(const LetterSpec & spe
 	switch (spec.kind)
 	{
 	case LetterKind::Class:
-		return std::make_unique<PlantUMLClassLetter>
-		  (m_context, spec, m_textHelpers, m_commentWriter, m_relationshipWriter, m_classNodeWriter);
+		return std::make_unique<PlantUMLClassLetter>(m_context, spec);
 	case LetterKind::Sequence:
-		return std::make_unique<PlantUMLSequenceLetter>(m_context, spec, m_textHelpers);
+		return std::make_unique<PlantUMLSequenceLetter>(m_context, spec);
 	case LetterKind::Ancestor:
 	case LetterKind::Descendant:
 	case LetterKind::ParentChild:
-		return std::make_unique<PlantUMLGeneralizationLetter>
-		  (m_context, spec, m_textHelpers, m_commentWriter, m_relationshipWriter, m_classNodeWriter);
+		return std::make_unique<PlantUMLGeneralizationLetter>(m_context, spec);
 	}
 
 	return std::unique_ptr<UMLLetter>();

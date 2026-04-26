@@ -76,9 +76,87 @@ static const std::string	basicTypes[] =
 static const std::string	interfaceString("interface");
 static const std::string	abstractString("abstract");
 static const std::string	classString("class");
+
+static bool isBuiltInType(const std::string & t)
+{
+	for (const std::string & bt : basicTypes)
+		if (bt == t)
+			return true;
+
+	return false;
 }
 
-const std::string & PlantUMLTextHelpers::openDiagram(void) const
+static bool isSimpleDrawableType(const std::shared_ptr<const UML::CommonStructure::NamedElement> & type)
+{
+	if (!type || isBuiltInType(type->getName()) ||
+	  std::dynamic_pointer_cast<const UML::SimpleClassifiers::DataType>(type))
+		return true;
+
+	return type->getName().contains(")(");
+}
+
+static void getTemplateParameterStrings(const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
+  std::vector<std::string> & parameterStrings)
+{
+	parameterStrings.clear();
+
+	if (!templatedElement->getOwnedTemplateSignature())
+		return;
+
+	for (const std::shared_ptr<const UML::CommonStructure::TemplateParameter> p :
+	  templatedElement->getOwnedTemplateSignature()->getOwnedParameter())
+	{
+		std::stringstream parameter;
+
+		if (const std::shared_ptr<const UML::Classification::Property> property =
+		  std::dynamic_pointer_cast<UML::Classification::Property>(p->getParameteredElement()))
+		{
+			parameter << (property->getName().empty() ? "_" : property->getName());
+
+			if (property->getType())
+				parameter << " : " << property->getType()->getName();
+		}
+
+		if (const std::shared_ptr<const UML::CommonStructure::Type> def =
+		  std::dynamic_pointer_cast<UML::CommonStructure::Type>(p->getDefaultKW()))
+			parameter << " = " << def->getName();
+
+		if (!parameter.str().empty())
+			parameterStrings.emplace_back(parameter.str());
+	}
+}
+
+static void getTemplateParameterBindingStrings(
+  const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
+  std::vector<std::string> & parameterStrings)
+{
+	parameterStrings.clear();
+
+	if (templatedElement->getTemplateBinding().empty())
+		return;
+
+	for (const std::shared_ptr<UML::CommonStructure::TemplateBinding> tb : templatedElement->getTemplateBinding())
+		for (const std::shared_ptr<UML::CommonStructure::TemplateParameterSubstitution> tps :
+		  tb->getParameterSubstitution())
+		{
+			if (const std::shared_ptr<UML::CommonStructure::Type> ownedActualType =
+			  std::dynamic_pointer_cast<UML::CommonStructure::Type>(tps->getOwnedActual()))
+			{
+				auto [subTypeString, subTypes] =
+				  PlantUMLHelpers::rebuildTypeString(ownedActualType, true, true, true);
+				parameterStrings.emplace_back(subTypeString);
+			}
+			else
+			{
+				const std::shared_ptr<UML::CommonStructure::NamedElement> ownedActual
+				  (std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(tps->getOwnedActual()));
+				parameterStrings.emplace_back(ownedActual ? buildQualifiedName(ownedActual) : "anonymous");
+			}
+		}
+}
+}
+
+const std::string & PlantUMLHelpers::openDiagram(void)
 {
 	static const std::string	beginning
 	  ("@startuml\n" + (UMLConfig().getScale() < 1.0 ? ("\nscale " + std::to_string(UMLConfig().getScale()) + "\n\n") : ""));
@@ -86,15 +164,15 @@ const std::string & PlantUMLTextHelpers::openDiagram(void) const
 	return beginning;
 }
 
-const std::string & PlantUMLTextHelpers::closeDiagram(void) const
+const std::string & PlantUMLHelpers::closeDiagram(void)
 {
 	static const std::string	end("@enduml\n");
 
 	return end;
 }
 
-std::string PlantUMLTextHelpers::makeAssociationStereotypeString
-  (const std::shared_ptr<const UML::CommonStructure::Element> assoc, GenVisFlags genVisFlag) const
+std::string PlantUMLHelpers::makeAssociationStereotypeString
+  (const std::shared_ptr<const UML::CommonStructure::Element> assoc, GenVisFlags genVisFlag)
 {
 	std::stringstream	stereotypes;
 	std::string		stseparator;
@@ -113,8 +191,8 @@ std::string PlantUMLTextHelpers::makeAssociationStereotypeString
 	return stereotypes.str();
 }
 
-std::string PlantUMLTextHelpers::getStereotypeString
-  (const std::shared_ptr<UML::Packages::Stereotype> st, GenVisFlags genVisFlag) const
+std::string PlantUMLHelpers::getStereotypeString
+  (const std::shared_ptr<UML::Packages::Stereotype> st, GenVisFlags genVisFlag)
 {
 	if (dynamic_cast<StereotypeFriend *>(st.get()))
 		return "friend";
@@ -154,7 +232,7 @@ std::string PlantUMLTextHelpers::getStereotypeString
 	return "unknown";
 }
 
-std::string PlantUMLTextHelpers::buildOperationSignature(const std::shared_ptr<const UML::Classification::Operation> op,
+std::string PlantUMLHelpers::buildOperationSignature(const std::shared_ptr<const UML::Classification::Operation> op,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & allTypeNames,
   bool includeClass,
   bool fullyQualifyClass,
@@ -162,7 +240,7 @@ std::string PlantUMLTextHelpers::buildOperationSignature(const std::shared_ptr<c
   bool includeParameters,
   bool includeParameterNames,
   bool fullyQualifyParameterTypes,
-  bool includeDefaults) const
+  bool includeDefaults)
 {
 	std::stringstream	signature;
 	std::stringstream	qualifierStereotypes;
@@ -275,7 +353,7 @@ std::string PlantUMLTextHelpers::buildOperationSignature(const std::shared_ptr<c
 	return signature.str();
 }
 
-const std::string PlantUMLTextHelpers::getVisibilityString(UML::CommonStructure::VisibilityKind vk) const
+const std::string PlantUMLHelpers::getVisibilityString(UML::CommonStructure::VisibilityKind vk)
 {
 	static const std::string plus("+");
 	static const std::string minus("-");
@@ -294,10 +372,10 @@ const std::string PlantUMLTextHelpers::getVisibilityString(UML::CommonStructure:
 }
 
 const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
-  PlantUMLTextHelpers::rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type,
+  PlantUMLHelpers::rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type,
   bool qualifyType,
   bool includeTemplates,
-  bool useTemplateBinding) const
+  bool useTemplateBinding)
 {
 	std::stringstream							typeStream;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
@@ -401,27 +479,8 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 	return std::make_tuple(typeStream.str(), typeNames);
 }
 
-bool PlantUMLTextHelpers::isBuiltInType(const std::string & t) const
-{
-	for (const std::string & bt : basicTypes)
-		if (bt == t)
-			return true;
-
-	return false;
-}
-
-bool PlantUMLTextHelpers::isSimpleDrawableType
-  (const std::shared_ptr<const UML::CommonStructure::NamedElement> & type) const
-{
-	if (!type || isBuiltInType(type->getName()) ||
-	  std::dynamic_pointer_cast<const UML::SimpleClassifiers::DataType>(type))
-		return true;
-
-	return type->getName().contains(")(");
-}
-
-std::string PlantUMLTextHelpers::getTemplateString
-  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement) const
+std::string PlantUMLHelpers::getTemplateString
+  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement)
 {
 	std::string			parameterSeparator("<");
 	std::stringstream		templateStream;
@@ -441,40 +500,8 @@ std::string PlantUMLTextHelpers::getTemplateString
 	return templateStream.str();
 }
 
-void PlantUMLTextHelpers::getTemplateParameterStrings
-  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
-  std::vector<std::string> & parameterStrings) const
-{
-	parameterStrings.clear();
-
-	if (!templatedElement->getOwnedTemplateSignature())
-		return;
-
-	for (const std::shared_ptr<const UML::CommonStructure::TemplateParameter> p :
-	  templatedElement->getOwnedTemplateSignature()->getOwnedParameter())
-	{
-		std::stringstream parameter;
-
-		if (const std::shared_ptr<const UML::Classification::Property> property =
-		  std::dynamic_pointer_cast<UML::Classification::Property>(p->getParameteredElement()))
-		{
-			parameter << (property->getName().empty() ? "_" : property->getName());
-
-			if (property->getType())
-				parameter << " : " << property->getType()->getName();
-		}
-
-		if (const std::shared_ptr<const UML::CommonStructure::Type> def =
-		  std::dynamic_pointer_cast<UML::CommonStructure::Type>(p->getDefaultKW()))
-			parameter << " = " << def->getName();
-
-		if (!parameter.str().empty())
-			parameterStrings.emplace_back(parameter.str());
-	}
-}
-
-std::string PlantUMLTextHelpers::getTemplateBindingString
-  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement) const
+std::string PlantUMLHelpers::getTemplateBindingString
+  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement)
 {
 	std::string			parameterSeparator("<");
 	std::stringstream		templateStream;
@@ -494,39 +521,11 @@ std::string PlantUMLTextHelpers::getTemplateBindingString
 	return templateStream.str();
 }
 
-void PlantUMLTextHelpers::getTemplateParameterBindingStrings
-  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
-  std::vector<std::string> & parameterStrings) const
-{
-	parameterStrings.clear();
-
-	if (templatedElement->getTemplateBinding().empty())
-		return;
-
-	for (const std::shared_ptr<UML::CommonStructure::TemplateBinding> tb : templatedElement->getTemplateBinding())
-		for (const std::shared_ptr<UML::CommonStructure::TemplateParameterSubstitution> tps :
-		  tb->getParameterSubstitution())
-		{
-			if (const std::shared_ptr<UML::CommonStructure::Type> ownedActualType =
-			  std::dynamic_pointer_cast<UML::CommonStructure::Type>(tps->getOwnedActual()))
-			{
-				auto [subTypeString, subTypes] = rebuildTypeString(ownedActualType, true, true, true);
-				parameterStrings.emplace_back(subTypeString);
-			}
-			else
-			{
-				const std::shared_ptr<UML::CommonStructure::NamedElement> ownedActual
-				  (std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(tps->getOwnedActual()));
-				parameterStrings.emplace_back(ownedActual ? buildQualifiedName(ownedActual) : "anonymous");
-			}
-		}
-}
-
-void PlantUMLCommentWriter::addClassComments
+void PlantUMLHelpers::addClassComments
   (const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
   bool drawLocationComments,
   const std::string & commentOwner,
-  std::stringstream & outComments) const
+  std::stringstream & outComments)
 {
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 	{
@@ -540,10 +539,10 @@ void PlantUMLCommentWriter::addClassComments
 	}
 }
 
-void PlantUMLCommentWriter::addTypedefComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
+void PlantUMLHelpers::addTypedefComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
   bool drawTypedefComments,
   const std::string & commentOwner,
-  std::stringstream & outComments) const
+  std::stringstream & outComments)
 {
 	if (!drawTypedefComments)
 		return;
@@ -558,9 +557,9 @@ void PlantUMLCommentWriter::addTypedefComments(const std::shared_ptr<const UML::
 		}
 }
 
-void PlantUMLCommentWriter::addStereotypeComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
+void PlantUMLHelpers::addStereotypeComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
   const std::string & commentOwner,
-  std::stringstream & outComments) const
+  std::stringstream & outComments)
 {
 	for (const std::shared_ptr<const UML::Classification::Operation> o : c->getOwnedOperation())
 		if (!o->getStereotype().empty())
@@ -578,7 +577,7 @@ void PlantUMLCommentWriter::addStereotypeComments(const std::shared_ptr<const UM
 				  dynamic_cast<StereotypeVariadic *>(stereotype.get()))
 					continue;
 
-				std::string stereotypeString(m_textHelpers.getStereotypeString(stereotype));
+				std::string stereotypeString(getStereotypeString(stereotype));
 
 				if (!stereotypeString.empty())
 				{
@@ -594,11 +593,11 @@ void PlantUMLCommentWriter::addStereotypeComments(const std::shared_ptr<const UM
 		}
 }
 
-std::tuple<std::string, std::string> PlantUMLClassNodeWriter::generateClass(const UMLConfig & config,
+std::tuple<std::string, std::string> PlantUMLHelpers::generateClass(const UMLConfig & config,
   const std::set<ConfigFlags> & localFlags,
   const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
   const std::string & typeString,
-  std::stringstream & outClasses) const
+  std::stringstream & outClasses)
 {
 	std::string	name;
 	std::string	indent;
@@ -614,10 +613,10 @@ std::tuple<std::string, std::string> PlantUMLClassNodeWriter::generateClass(cons
 	else
 		name = buildQualifiedName(c);
 
-	std::string templateString(m_textHelpers.getTemplateBindingString(c));
+	std::string templateString(getTemplateBindingString(c));
 
 	if (templateString.empty())
-		templateString = m_textHelpers.getTemplateString(c);
+		templateString = getTemplateString(c);
 
 	std::string alias(buildAlias(c));
 
@@ -630,7 +629,7 @@ std::tuple<std::string, std::string> PlantUMLClassNodeWriter::generateClass(cons
 	return std::make_tuple(indent, packageClose);
 }
 
-void PlantUMLRelationshipWriter::addAssociation(const UMLConfig & config,
+void PlantUMLHelpers::addAssociation(const UMLConfig & config,
   std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
   std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
@@ -639,11 +638,11 @@ void PlantUMLRelationshipWriter::addAssociation(const UMLConfig & config,
   const std::string & arrowType,
   std::set<std::string> & writtenAssociations,
   const std::string & stereotypes,
-  std::shared_ptr<const UML::CommonStructure::Element> association) const
+  std::shared_ptr<const UML::CommonStructure::Element> association)
 {
 	static const std::string dependencyString(" ..> ");
 
-	if (!toClass || m_textHelpers.isSimpleDrawableType(toClass))
+	if (!toClass || isSimpleDrawableType(toClass))
 		return;
 
 	std::string	fromAlias(buildAlias(fromClass));
@@ -671,10 +670,10 @@ void PlantUMLRelationshipWriter::addAssociation(const UMLConfig & config,
 				typeString = classString;
 
 			std::string qualifiedName(buildQualifiedName(toClass));
-			std::string templateString(m_textHelpers.getTemplateBindingString(actualClass));
+			std::string templateString(getTemplateBindingString(actualClass));
 
 			if (templateString.empty())
-				templateString = m_textHelpers.getTemplateString(actualClass);
+				templateString = getTemplateString(actualClass);
 
 			if (outClasses.str().find(typeString + " " + alias + " as ") == std::string::npos)
 			{

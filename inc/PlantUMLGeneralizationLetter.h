@@ -31,11 +31,6 @@
 #include <memory>
 #include <set>
 
-class PlantUMLClassNodeWriter;
-class PlantUMLCommentWriter;
-class PlantUMLRelationshipWriter;
-class PlantUMLTextHelpers;
-
 namespace UML
 {
 	namespace StructuredClassifiers
@@ -48,14 +43,10 @@ class PlantUMLGeneralizationLetter : public UMLLetter
 {
 public:
 	//
-	// Construct the generalization-diagram letter with the shared export context and helper services.
+	// Construct the generalization-diagram letter with the shared export context and specification.
 	//
 	PlantUMLGeneralizationLetter(const UMLExportContext & context,
-	  const LetterSpec & spec,
-	  const PlantUMLTextHelpers & textHelpers,
-	  const PlantUMLCommentWriter & commentWriter,
-	  const PlantUMLRelationshipWriter & relationshipWriter,
-	  const PlantUMLClassNodeWriter & classNodeWriter);
+	  const LetterSpec & spec);
 
 	//
 	// Write the complete PlantUML ancestor, descendant, or parent-child diagram for this letter.
@@ -84,10 +75,6 @@ private:
 
 	const UMLExportContext &		m_context;
 	LetterSpec				m_spec;
-	const PlantUMLTextHelpers &		m_textHelpers;
-	const PlantUMLCommentWriter &		m_commentWriter;
-	const PlantUMLRelationshipWriter &	m_relationshipWriter;
-	const PlantUMLClassNodeWriter &		m_classNodeWriter;
 };
 
 #endif // PLANTUMLGENERALIZATIONLETTER_H

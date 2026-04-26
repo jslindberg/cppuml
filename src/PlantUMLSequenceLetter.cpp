@@ -183,11 +183,9 @@ static std::vector<std::pair<std::shared_ptr<const UML::StructuredClassifiers::C
 }
 
 PlantUMLSequenceLetter::PlantUMLSequenceLetter(const UMLExportContext & context,
-  const LetterSpec & spec,
-  const PlantUMLTextHelpers & textHelpers) :
+  const LetterSpec & spec) :
 	m_context(context),
-	m_spec(spec),
-	m_textHelpers(textHelpers)
+	m_spec(spec)
 {
 }
 
@@ -195,7 +193,7 @@ void PlantUMLSequenceLetter::writeUML(void) const
 {
 	std::stringstream umlString;
 
-	umlString << m_textHelpers.openDiagram();
+	umlString << PlantUMLHelpers::openDiagram();
 
 	if (UMLConfig().isEnableAutonumber())
 		umlString << "\nautonumber\n\n";
@@ -265,10 +263,10 @@ void PlantUMLSequenceLetter::writeUML(void) const
 
 			if (UMLConfig().isSequenceObjectTemplates())
 			{
-				std::string templateString(m_textHelpers.getTemplateBindingString(c));
+				std::string templateString(PlantUMLHelpers::getTemplateBindingString(c));
 
 				if (templateString.empty())
-					templateString = m_textHelpers.getTemplateString(c);
+					templateString = PlantUMLHelpers::getTemplateString(c);
 
 				nameStream << templateString;
 			}
@@ -299,7 +297,7 @@ void PlantUMLSequenceLetter::writeUML(void) const
 	  "\n' ---- Messages ==================================\n" <<
 	  diagram.outMessages.str() <<
 	  "\n" <<
-	  m_textHelpers.closeDiagram();
+	  PlantUMLHelpers::closeDiagram();
 
 	writeOutput(m_spec.filename, umlString);
 }
@@ -619,7 +617,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		diagram.outMessages << classAlias << " -> " << resolvedReceiverAlias <<
 		  " : " <<
-		  m_textHelpers.buildOperationSignature(resolvedOp, allTypeNames, false, false,
+		  PlantUMLHelpers::buildOperationSignature(resolvedOp, allTypeNames, false, false,
 		  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
 		  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
 		  diagram.config.isOperationNames(diagram.initialClass, localFlags),
@@ -668,10 +666,10 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 			if (UMLConfig().isSequenceObjectTemplates())
 			{
-				std::string templateString(m_textHelpers.getTemplateBindingString(resolvedReceiver));
+				std::string templateString(PlantUMLHelpers::getTemplateBindingString(resolvedReceiver));
 
 				if (templateString.empty())
-					templateString = m_textHelpers.getTemplateString(resolvedReceiver);
+					templateString = PlantUMLHelpers::getTemplateString(resolvedReceiver);
 
 				nameStream << templateString;
 			}
@@ -726,7 +724,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
 		  " : " <<
-		  m_textHelpers.buildOperationSignature(op, allTypeNames, false, false,
+		  PlantUMLHelpers::buildOperationSignature(op, allTypeNames, false, false,
 		  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
 		  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
 		  diagram.config.isOperationNames(diagram.initialClass, localFlags),
@@ -777,10 +775,10 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 				if (UMLConfig().isSequenceObjectTemplates())
 				{
-					std::string templateString(m_textHelpers.getTemplateBindingString(actualReceiver));
+					std::string templateString(PlantUMLHelpers::getTemplateBindingString(actualReceiver));
 
 					if (templateString.empty())
-						templateString = m_textHelpers.getTemplateString(actualReceiver);
+						templateString = PlantUMLHelpers::getTemplateString(actualReceiver);
 
 					nameStream << templateString;
 				}

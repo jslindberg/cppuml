@@ -62,28 +62,27 @@ namespace UML
 	}
 }
 
-class PlantUMLTextHelpers
+namespace PlantUMLHelpers
 {
-public:
 	//
 	// Return the PlantUML directive that begins a diagram.
 	//
-	const std::string &	openDiagram(void) const;
+	const std::string &	openDiagram(void);
 	//
 	// Return the PlantUML directive that closes a diagram.
 	//
-	const std::string &	closeDiagram(void) const;
+	const std::string &	closeDiagram(void);
 	//
 	// Build the stereotype suffix for an association-like relationship.
 	//
 	std::string		makeAssociationStereotypeString
 				  (const std::shared_ptr<const UML::CommonStructure::Element> assoc,
-				  GenVisFlags genVisFlag = GenVisFlags::ALL) const;
+				  GenVisFlags genVisFlag = GenVisFlags::ALL);
 	//
 	// Convert a UML stereotype object into its PlantUML text representation.
 	//
 	std::string		getStereotypeString(const std::shared_ptr<UML::Packages::Stereotype> st,
-				  GenVisFlags genVisFlag = GenVisFlags::ALL) const;
+				  GenVisFlags genVisFlag = GenVisFlags::ALL);
 	//
 	// Build a PlantUML operation signature string while collecting referenced types.
 	//
@@ -95,11 +94,11 @@ public:
 				  bool includeParameters,
 				  bool includeParameterNames,
 				  bool fullyQualifyParameterTypes,
-				  bool includeDefaults) const;
+				  bool includeDefaults);
 	//
 	// Translate a UML visibility enumerator into the corresponding PlantUML symbol.
 	//
-	const std::string	getVisibilityString(UML::CommonStructure::VisibilityKind vk) const;
+	const std::string	getVisibilityString(UML::CommonStructure::VisibilityKind vk);
 	//
 	// Reconstruct a UML type as PlantUML text and return any referenced named elements.
 	//
@@ -107,46 +106,17 @@ public:
 				rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type,
 				  bool qualifyType,
 				  bool includeTemplates,
-				  bool useTemplateBinding) const;
-	//
-	// Test whether the provided type name is one of the built-in primitive forms.
-	//
-	bool			isBuiltInType(const std::string & t) const;
-	//
-	// Test whether a named element can be drawn as a simple non-expanded type reference.
-	//
-	bool			isSimpleDrawableType(const std::shared_ptr<const UML::CommonStructure::NamedElement> & type) const;
+				  bool useTemplateBinding);
 	//
 	// Build the template parameter list string for a templated UML element.
 	//
 	std::string		getTemplateString
-				  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement) const;
-	//
-	// Extract each template parameter string from a templated UML element.
-	//
-	void			getTemplateParameterStrings
-				  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
-				  std::vector<std::string> & parameterStrings) const;
+				  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement);
 	//
 	// Build the template binding argument list string for a bound UML template.
 	//
 	std::string		getTemplateBindingString
-				  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement) const;
-	//
-	// Extract each template binding argument string from a bound UML template.
-	//
-	void			getTemplateParameterBindingStrings
-				  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
-				  std::vector<std::string> & parameterStrings) const;
-};
-
-class PlantUMLCommentWriter
-{
-public:
-	//
-	// Construct a comment writer that uses the shared text helper policies.
-	//
-	explicit PlantUMLCommentWriter(const PlantUMLTextHelpers & textHelpers) : m_textHelpers(textHelpers) {}
+				  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement);
 
 	//
 	// Emit attached UML comments as PlantUML note blocks for a class node.
@@ -154,31 +124,20 @@ public:
 	void	addClassComments(const std::vector<std::shared_ptr<UML::CommonStructure::Comment>> & comments,
 		  bool drawLocationComments,
 		  const std::string & commentOwner,
-		  std::stringstream & outComments) const;
+		  std::stringstream & outComments);
 	//
 	// Emit typedef-related comments associated with a class node.
 	//
 	void	addTypedefComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
 		  bool drawTypedefComments,
 		  const std::string & commentOwner,
-		  std::stringstream & outComments) const;
+		  std::stringstream & outComments);
 	//
 	// Emit stereotype-derived explanatory comments for a class node.
 	//
 	void	addStereotypeComments(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
 		  const std::string & commentOwner,
-		  std::stringstream & outComments) const;
-private:
-	const PlantUMLTextHelpers &	m_textHelpers;
-};
-
-class PlantUMLClassNodeWriter
-{
-public:
-	//
-	// Construct a class node writer that uses the shared text helper policies.
-	//
-	explicit PlantUMLClassNodeWriter(const PlantUMLTextHelpers & textHelpers) : m_textHelpers(textHelpers) {}
+		  std::stringstream & outComments);
 
 	//
 	// Emit the PlantUML text for a class-like node and return its qualified name and alias.
@@ -188,18 +147,7 @@ public:
 		  const std::set<ConfigFlags> & localFlags,
 		  const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
 		  const std::string & typeString,
-		  std::stringstream & outClasses) const;
-private:
-	const PlantUMLTextHelpers &	m_textHelpers;
-};
-
-class PlantUMLRelationshipWriter
-{
-public:
-	//
-	// Construct a relationship writer that uses the shared text helper policies.
-	//
-	explicit PlantUMLRelationshipWriter(const PlantUMLTextHelpers & textHelpers) : m_textHelpers(textHelpers) {}
+		  std::stringstream & outClasses);
 
 	//
 	// Emit an association-style relationship between two named elements if it has not already been written.
@@ -213,9 +161,7 @@ public:
 		  const std::string & arrowType,
 		  std::set<std::string> & writtenAssociations,
 		  const std::string & stereotypes = "",
-		  std::shared_ptr<const UML::CommonStructure::Element> association = nullptr) const;
-private:
-	const PlantUMLTextHelpers &	m_textHelpers;
-};
+		  std::shared_ptr<const UML::CommonStructure::Element> association = nullptr);
+}
 
 #endif // PLANTUMLHELPERS_H

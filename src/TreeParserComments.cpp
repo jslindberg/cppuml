@@ -485,7 +485,11 @@ static std::string_view getAttributeKindString(clang::attr::Kind kind)
 	return "Unknown attribute";
 }
 
-static void	mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c, const std::string & tdString, bool isDirect);
+namespace TreeParserComments
+{
+	static void	mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c,
+	  const std::string & tdString,
+	  bool isDirect);
 
 bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
   const clang::FullSourceLoc & fullLocation,
@@ -771,3 +775,5 @@ void addAttributeComment(std::shared_ptr<UML::CommonStructure::Element> element,
 	element->addOwnedComment(attributeComment);
 	attributeComment->addAnnotatedElement(element);
 }
+
+} // namespace TreeParserComments

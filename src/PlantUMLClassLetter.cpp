@@ -87,17 +87,9 @@ static void writeOutput(const std::string & filename, const std::stringstream & 
 }
 
 PlantUMLClassLetter::PlantUMLClassLetter(const UMLExportContext & context,
-  const LetterSpec & spec,
-  const PlantUMLTextHelpers & textHelpers,
-  const PlantUMLCommentWriter & commentWriter,
-  const PlantUMLRelationshipWriter & relationshipWriter,
-  const PlantUMLClassNodeWriter & classNodeWriter) :
+  const LetterSpec & spec) :
 	m_context(context),
-	m_spec(spec),
-	m_textHelpers(textHelpers),
-	m_commentWriter(commentWriter),
-	m_relationshipWriter(relationshipWriter),
-	m_classNodeWriter(classNodeWriter)
+	m_spec(spec)
 {
 }
 
@@ -118,7 +110,7 @@ void PlantUMLClassLetter::writeUML(void) const
 	std::set<std::string>							writtenAssociations;
 	std::set<std::string>							writtenNested;
 
-	umlString << m_textHelpers.openDiagram();
+	umlString << PlantUMLHelpers::openDiagram();
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : m_context.classes)
 	{
@@ -149,17 +141,20 @@ void PlantUMLClassLetter::writeUML(void) const
 		if (isPureVirtual(c))
 		{
 			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is PURE VIRTUAL.\n"; });
-			std::tie(indent, packageClose) = m_classNodeWriter.generateClass(m_context.config, localFlags, c, interfaceString, outClasses);
+			std::tie(indent, packageClose) =
+			  PlantUMLHelpers::generateClass(m_context.config, localFlags, c, interfaceString, outClasses);
 		}
 		else if (isAbstract(c))
 		{
 			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is ABSTRACT.\n"; });
-			std::tie(indent, packageClose) = m_classNodeWriter.generateClass(m_context.config, localFlags, c, abstractString, outClasses);
+			std::tie(indent, packageClose) =
+			  PlantUMLHelpers::generateClass(m_context.config, localFlags, c, abstractString, outClasses);
 		}
 		else
 		{
 			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is CONCRETE.\n"; });
-			std::tie(indent, packageClose) = m_classNodeWriter.generateClass(m_context.config, localFlags, c, classString, outClasses);
+			std::tie(indent, packageClose) =
+			  PlantUMLHelpers::generateClass(m_context.config, localFlags, c, classString, outClasses);
 			isConcrete = true;
 		}
 
@@ -190,7 +185,7 @@ void PlantUMLClassLetter::writeUML(void) const
 		generateBindingRealizations(attrTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 
 		for (const std::shared_ptr<const UML::Classification::Classifier> nc : c->getNestedClassifier())
-			m_relationshipWriter.addAssociation(m_context.config, c, nc, drawnClasses, outClasses, outNestedClassifiers,
+			PlantUMLHelpers::addAssociation(m_context.config, c, nc, drawnClasses, outClasses, outNestedClassifiers,
 			  nestedString, writtenNested);
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> attrType : attrTypes)
@@ -202,11 +197,11 @@ void PlantUMLClassLetter::writeUML(void) const
 				for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
 					if (attrName == buildQualifiedName(supplier))
 					{
-						stereotypes << m_textHelpers.makeAssociationStereotypeString(dep);
+						stereotypes << PlantUMLHelpers::makeAssociationStereotypeString(dep);
 						break;
 					}
 
-			m_relationshipWriter.addAssociation(m_context.config, c, attrType, drawnClasses, outClasses, outAssociations,
+			PlantUMLHelpers::addAssociation(m_context.config, c, attrType, drawnClasses, outClasses, outAssociations,
 			  associationString, writtenAssociations, stereotypes.str());
 		}
 
@@ -227,17 +222,17 @@ void PlantUMLClassLetter::writeUML(void) const
 				for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
 					if (attrName == buildQualifiedName(supplier))
 					{
-						stereotypes << m_textHelpers.makeAssociationStereotypeString(dep);
+						stereotypes << PlantUMLHelpers::makeAssociationStereotypeString(dep);
 						break;
 					}
 
-			m_relationshipWriter.addAssociation(m_context.config, c, opType, drawnClasses, outClasses, outDependencies,
+			PlantUMLHelpers::addAssociation(m_context.config, c, opType, drawnClasses, outClasses, outDependencies,
 			  dependencyString, writtenAssociations, stereotypes.str());
 		}
 
 		for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
 		{
-			std::string stereotypes(m_textHelpers.makeAssociationStereotypeString(dep));
+			std::string stereotypes(PlantUMLHelpers::makeAssociationStereotypeString(dep));
 			bool isFriendDependency(false);
 
 			for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : dep->getStereotype())
@@ -248,18 +243,19 @@ void PlantUMLClassLetter::writeUML(void) const
 				}
 
 			for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
-				if (isFriendDependency || writtenAssociations.find(buildQualifiedName(supplier)) == writtenAssociations.end())
-					m_relationshipWriter.addAssociation(m_context.config, c, supplier, drawnClasses, outClasses, outDependencies,
-					  dependencyString, writtenAssociations, stereotypes, dep);
+				if (isFriendDependency ||
+				  writtenAssociations.find(buildQualifiedName(supplier)) == writtenAssociations.end())
+					PlantUMLHelpers::addAssociation(m_context.config, c, supplier, drawnClasses, outClasses,
+					  outDependencies, dependencyString, writtenAssociations, stereotypes, dep);
 		}
 
 		if (m_context.config.isDrawComments(c, localFlags) && drawnComments.insert(c).second)
 		{
-			m_commentWriter.addClassComments(c->getOwnedComment(), m_context.config.isDrawLocationComments(c, localFlags),
-			  buildAlias(c), outComments);
-			m_commentWriter.addTypedefComments(c, m_context.config.isDrawTypedefComments(c, localFlags), buildAlias(c),
+			PlantUMLHelpers::addClassComments(c->getOwnedComment(), m_context.config.isDrawLocationComments(c,
+			  localFlags), buildAlias(c), outComments);
+			PlantUMLHelpers::addTypedefComments(c, m_context.config.isDrawTypedefComments(c, localFlags), buildAlias(c),
 			  outComments);
-			m_commentWriter.addStereotypeComments(c, buildAlias(c), outComments);
+			PlantUMLHelpers::addStereotypeComments(c, buildAlias(c), outComments);
 		}
 
 		if (m_context.config.isDrawPackages(c, localFlags))
@@ -274,7 +270,7 @@ void PlantUMLClassLetter::writeUML(void) const
 
 					std::stringstream ownerName;
 					ownerName << "\"" << buildAlias(package) << "\"";
-					m_commentWriter.addClassComments(package->getOwnedComment(),
+					PlantUMLHelpers::addClassComments(package->getOwnedComment(),
 					  m_context.config.isDrawLocationComments(package, localFlags), ownerName.str(), outComments);
 				}
 	}
@@ -293,7 +289,7 @@ void PlantUMLClassLetter::writeUML(void) const
 	  "\n' ---- Comments ==================================\n" <<
 	  outComments.str() <<
 	  "\n" <<
-	  m_textHelpers.closeDiagram();
+	  PlantUMLHelpers::closeDiagram();
 
 	writeOutput(m_spec.filename, umlString);
 }
@@ -341,13 +337,13 @@ void PlantUMLClassLetter::generateGeneralizations(const std::shared_ptr<const UM
 
 		bool generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
 		if (isConcrete && generalIsConcrete)
-			m_relationshipWriter.addAssociation(m_context.config, c, generalClass, drawnClasses, outClasses,
+			PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, drawnClasses, outClasses,
 			  outGeneralizations, realizationString, writtenGeneralizations,
-			  m_textHelpers.makeAssociationStereotypeString(generalization, genVisFlag));
+			  PlantUMLHelpers::makeAssociationStereotypeString(generalization, genVisFlag));
 		else
-			m_relationshipWriter.addAssociation(m_context.config, c, generalClass, drawnClasses, outClasses,
+			PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, drawnClasses, outClasses,
 			  outGeneralizations, generalizationString, writtenGeneralizations,
-			  m_textHelpers.makeAssociationStereotypeString(generalization, genVisFlag));
+			  PlantUMLHelpers::makeAssociationStereotypeString(generalization, genVisFlag));
 
 		generateGeneralizations(generalClass, generalIsConcrete, genVisFlag, drawnClasses, outClasses, outGeneralizations,
 		  writtenGeneralizations);
@@ -367,7 +363,7 @@ void PlantUMLClassLetter::generateBindingRealizations
 			for (const std::shared_ptr<const UML::CommonStructure::TemplateBinding> binding : te->getTemplateBinding())
 				if (std::shared_ptr<const UML::CommonStructure::NamedElement> generalClass =
 				  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(binding->getBoundElement()))
-					m_relationshipWriter.addAssociation(m_context.config, type, generalClass, drawnClasses, outClasses,
+					PlantUMLHelpers::addAssociation(m_context.config, type, generalClass, drawnClasses, outClasses,
 					  outGeneralizations, realizationString, writtenGeneralizations);
 }
 
@@ -406,7 +402,7 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 	if (a->getType())
 	{
 		static const std::string separator(" : ");
-		std::tie(typeString, typeNames) = m_textHelpers.rebuildTypeString(a->getType(), true, true, true);
+		std::tie(typeString, typeNames) = PlantUMLHelpers::rebuildTypeString(a->getType(), true, true, true);
 		typeString = separator + typeString;
 	}
 
@@ -428,7 +424,7 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 
 	for (const std::shared_ptr<UML::Packages::Stereotype> s : a->getStereotype())
 	{
-		properties << propertySeparator << m_textHelpers.getStereotypeString(s);
+		properties << propertySeparator << PlantUMLHelpers::getStereotypeString(s);
 		propertySeparator = ", ";
 	}
 
@@ -437,7 +433,7 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 
 	if (writeComplexTypes)
 		return std::make_tuple(std::string("{field} ") +
-		  m_textHelpers.getVisibilityString(a->getVisibility()) +
+		  PlantUMLHelpers::getVisibilityString(a->getVisibility()) +
 		  a->getName() + typeString + multiplicity.str() + defaultValue.str() + propertyString + "\n", typeNames);
 
 	return std::make_tuple(a->getName() + typeString + "\n", typeNames);
@@ -470,7 +466,7 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 	std::shared_ptr<UML::CommonStructure::NamedElement>			emptyElement;
 	std::stringstream							operationStream;
 
-	std::string signature(m_textHelpers.buildOperationSignature(o,
+	std::string signature(PlantUMLHelpers::buildOperationSignature(o,
 	  allTypeNames,
 	  false,
 	  false,
@@ -480,6 +476,6 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 	  m_context.config.isOperationQualifyParameters(emptyElement, localFlags),
 	  true));
 
-	operationStream << "{method} " << m_textHelpers.getVisibilityString(o->getVisibility()) << signature << "\n";
+	operationStream << "{method} " << PlantUMLHelpers::getVisibilityString(o->getVisibility()) << signature << "\n";
 	return std::make_tuple(operationStream.str(), allTypeNames);
 }

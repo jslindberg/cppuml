@@ -74,6 +74,12 @@
 
 #define DEBUG_TYPE "TreeParserVisitor"
 
+using namespace TreeParserClass;
+using namespace TreeParserComments;
+using namespace TreeParserOperation;
+using namespace TreeParserStatement;
+using namespace TreeParserType;
+
 TreeParserVisitor::TreeParserVisitor(void)
 {
 	//

@@ -502,14 +502,17 @@ static bool processCPPUMLArguments(void)
 //
 static TreeParserVisitor *	m_visitor(nullptr);
 
-void setGlobalVisitor(TreeParserVisitor * visitor)
+namespace TreeParser
 {
-	m_visitor	= visitor;
-}
+	void setGlobalVisitor(TreeParserVisitor * visitor)
+	{
+		m_visitor	= visitor;
+	}
 
-TreeParserVisitor * getGlobalVisitor(void)
-{
-	return m_visitor;
+	TreeParserVisitor * getGlobalVisitor(void)
+	{
+		return m_visitor;
+	}
 }
 
 int main(int argc, const char **argv)
@@ -537,11 +540,11 @@ int main(int argc, const char **argv)
 	std::unique_ptr<clang::tooling::FrontendActionFactory>
 						factory(clang::tooling::newFrontendActionFactory<TreeParserAction>());
 	TreeParserVisitor			visitor;
-	setGlobalVisitor(&visitor);
+	TreeParser::setGlobalVisitor(&visitor);
 
 	int					result(tool.run(factory.get()));
 
-	setGlobalVisitor(nullptr);
+	TreeParser::setGlobalVisitor(nullptr);
 	visitor.resolveGeneralizations();
 	PlantUMLExporter	exporter(configuration, visitor.getNamespaces(), visitor.getClasses());
 	exporter.writeUML();

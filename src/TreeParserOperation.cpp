@@ -25,9 +25,9 @@
 
 #include "CPPStereotypes.h"
 #include "TreeParser.h"
-#include "TreeParserClass.h"
 #include "TreeParserOperation.h"
 #include "TreeParserStatement.h"
+#include "TreeParserTemplate.h"
 #include "TreeParserType.h"
 #include "UMLImplementations.h"
 
@@ -52,6 +52,10 @@
 
 #define DEBUG_TYPE "TreeParserOperation"
 
+using namespace TreeParserStatement;
+using namespace TreeParserTemplate;
+using namespace TreeParserType;
+
 static void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::TemplateArgumentList * arguments,
   TreeParserVisitor * treeParser)
 {
@@ -66,6 +70,9 @@ static void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang:
 
 	unpackTemplateArguments(op, binding, arguments->asArray(), treeParser);
 }
+
+namespace TreeParserOperation
+{
 
 void addTemplateArguments(std::shared_ptr<UML::Interactions::Interaction> interaction,
   const clang::TemplateArgumentList * arguments, TreeParserVisitor * treeParser)
@@ -136,7 +143,7 @@ static void addTemplateParameters(std::shared_ptr<OperationImpl> op,
 
 			std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
 			std::shared_ptr<PropertyImpl>
-			  parameteredElement(buildTemplateParameterElement(parameter, umlTemplateParameter, treeParser));
+			  parameteredElement(TreeParserTemplate::buildTemplateParameterElement(parameter, umlTemplateParameter, treeParser));
 
 			umlTemplateParameter->setSignature(templateSignature);
 			umlTemplateParameter->setOwnedParameteredElement(parameteredElement);
@@ -447,3 +454,5 @@ std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
 
 	assert(false && "Interaction found without a BehaviorExecutionSpecification.");
 }
+
+} // namespace TreeParserOperation

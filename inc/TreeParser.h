@@ -334,17 +334,20 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern void			setGlobalVisitor(TreeParserVisitor * visitor);
-extern TreeParserVisitor *	getGlobalVisitor(void);
+namespace TreeParser
+{
+	extern void			setGlobalVisitor(TreeParserVisitor * visitor);
+	extern TreeParserVisitor *	getGlobalVisitor(void);
+}
 
 class TreeParserAction : public clang::ASTFrontendAction
 {
 public:
 	virtual std::unique_ptr<clang::ASTConsumer> CreateASTConsumer(clang::CompilerInstance & compiler, llvm::StringRef inFile)
 	{
-		assert(getGlobalVisitor() && "No TreeParserVisitor provided to TreeParserAction.");
+		assert(TreeParser::getGlobalVisitor() && "No TreeParserVisitor provided to TreeParserAction.");
 
-		return std::make_unique<TreeParserConsumer>(getGlobalVisitor(),
+		return std::make_unique<TreeParserConsumer>(TreeParser::getGlobalVisitor(),
 		  &compiler.getASTContext(),
 		  &compiler.getPreprocessor(),
 		  &compiler.getDiagnostics());

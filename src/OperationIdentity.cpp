@@ -30,6 +30,8 @@
 #include <NamedElement.h>
 #include <Type.h>
 
+using namespace TreeParserType;
+
 namespace
 {
 std::string buildParserTypeIdentity(const clang::QualType & qType, TreeParserVisitor * treeParser)

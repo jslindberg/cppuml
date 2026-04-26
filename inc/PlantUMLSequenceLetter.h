@@ -35,7 +35,6 @@
 #include <tuple>
 #include <vector>
 
-class PlantUMLTextHelpers;
 class UMLConfig;
 
 namespace UML
@@ -69,11 +68,10 @@ class PlantUMLSequenceLetter : public UMLLetter
 {
 public:
 	//
-	// Construct the sequence-diagram letter with the shared export context and text helpers.
+	// Construct the sequence-diagram letter with the shared export context and specification.
 	//
 	PlantUMLSequenceLetter(const UMLExportContext & context,
-	  const LetterSpec & spec,
-	  const PlantUMLTextHelpers & textHelpers);
+	  const LetterSpec & spec);
 
 	//
 	// Write the complete PlantUML sequence diagram for this letter specification.
@@ -184,7 +182,6 @@ private:
 
 	const UMLExportContext &	m_context;
 	LetterSpec			m_spec;
-	const PlantUMLTextHelpers &	m_textHelpers;
 };
 
 #endif // PLANTUMLSEQUENCELETTER_H

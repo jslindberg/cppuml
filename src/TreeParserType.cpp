@@ -48,6 +48,11 @@
 
 #define DEBUG_TYPE "TreeParserType"
 
+using namespace TreeParserClass;
+using namespace TreeParserComments;
+using namespace TreeParserStatement;
+using namespace TreeParserType;
+
 static const std::string & buildQualifierString(const clang::QualType & qType)
 {
 	static const std::string	unqualifiedString;
@@ -483,6 +488,9 @@ static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::Templateab
 	}
 	}
 }
+
+namespace TreeParserType
+{
 
 std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* description */, std::string /* upper cardinality */>
   buildType(const clang::QualType & qType, std::shared_ptr<UML::CommonStructure::Type> containerType, TreeParserVisitor * treeParser)
@@ -1106,3 +1114,5 @@ void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableE
 		}
 	}
 }
+
+} // namespace TreeParserType

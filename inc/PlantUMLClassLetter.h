@@ -34,10 +34,6 @@
 #include <string>
 #include <tuple>
 
-class PlantUMLClassNodeWriter;
-class PlantUMLCommentWriter;
-class PlantUMLRelationshipWriter;
-class PlantUMLTextHelpers;
 enum class ConfigFlags;
 enum class GenVisFlags;
 
@@ -62,14 +58,10 @@ class PlantUMLClassLetter : public UMLLetter
 {
 public:
 	//
-	// Construct the class-diagram letter with the shared export context and helper services.
+	// Construct the class-diagram letter with the shared export context and specification.
 	//
 	PlantUMLClassLetter(const UMLExportContext & context,
-	  const LetterSpec & spec,
-	  const PlantUMLTextHelpers & textHelpers,
-	  const PlantUMLCommentWriter & commentWriter,
-	  const PlantUMLRelationshipWriter & relationshipWriter,
-	  const PlantUMLClassNodeWriter & classNodeWriter);
+	  const LetterSpec & spec);
 
 	//
 	// Write the complete PlantUML class diagram for this letter specification.
@@ -130,10 +122,6 @@ private:
 
 	const UMLExportContext &		m_context;
 	LetterSpec				m_spec;
-	const PlantUMLTextHelpers &		m_textHelpers;
-	const PlantUMLCommentWriter &		m_commentWriter;
-	const PlantUMLRelationshipWriter &	m_relationshipWriter;
-	const PlantUMLClassNodeWriter &		m_classNodeWriter;
 };
 
 #endif // PLANTUMLCLASSLETTER_H

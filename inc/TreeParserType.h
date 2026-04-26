@@ -73,38 +73,41 @@ class TreeParserVisitor;
 // attempt to remember whether a particular template instantiation has previously been created, but just creates
 // a new one each time it is needed.
 //
-std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string, std::string>
-								buildType(const clang::QualType & qType,
-								  std::shared_ptr<UML::CommonStructure::Type> containerType,
-								  TreeParserVisitor * treeParser);
+namespace TreeParserType
+{
+	std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string, std::string>
+									buildType(const clang::QualType & qType,
+									  std::shared_ptr<UML::CommonStructure::Type> containerType,
+									  TreeParserVisitor * treeParser);
 
-//
-// Create a Type for the given typeName.  This may be a basic type, enum, or other non-class type.  These types
-// are created new each time one is needed.
-//
-std::shared_ptr<UML::CommonStructure::Type>			makeSimpleType(const std::string & typeName);
+	//
+	// Create a Type for the given typeName.  This may be a basic type, enum, or other non-class type.  These types
+	// are created new each time one is needed.
+	//
+	std::shared_ptr<UML::CommonStructure::Type>			makeSimpleType(const std::string & typeName);
 
-//
-// Find the previously defined class during parsing given the Type.
-// These functions do only the abbreviated parsing of QualType and Type necessary to find the types that can be class bases.
-//
-std::tuple<std::shared_ptr<ClassImpl>, std::string>		getClassFromType(const clang::QualType & type,
-								  TreeParserVisitor * treeParser);
+	//
+	// Find the previously defined class during parsing given the Type.
+	// These functions do only the abbreviated parsing of QualType and Type necessary to find the types that can be class bases.
+	//
+	std::tuple<std::shared_ptr<ClassImpl>, std::string>		getClassFromType(const clang::QualType & type,
+									  TreeParserVisitor * treeParser);
 
-//
-// Find the base template described by templateName from one of the many different ways that a template may
-// be referred to by the AST.
-//
-std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
-								getTemplateFromName(const clang::TemplateName & templateName,
-								  TreeParserVisitor * treeParser);
+	//
+	// Find the base template described by templateName from one of the many different ways that a template may
+	// be referred to by the AST.
+	//
+	std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string>
+									getTemplateFromName(const clang::TemplateName & templateName,
+									  TreeParserVisitor * treeParser);
 
-//
-// Attach the template arguments in args to the appropriate template parameters in the binding.
-//
-void				unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
-				  std::shared_ptr<TemplateBindingImpl> binding,
-				  const llvm::ArrayRef<clang::TemplateArgument> & args,
-				  TreeParserVisitor * treeParser);
+	//
+	// Attach the template arguments in args to the appropriate template parameters in the binding.
+	//
+	void				unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
+					  std::shared_ptr<TemplateBindingImpl> binding,
+					  const llvm::ArrayRef<clang::TemplateArgument> & args,
+					  TreeParserVisitor * treeParser);
+}
 
 #endif // TREEPARSERTYPE_H

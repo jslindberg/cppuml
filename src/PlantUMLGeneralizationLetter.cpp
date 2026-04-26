@@ -79,17 +79,9 @@ static void writeOutput(const std::string & filename, const std::stringstream & 
 }
 
 PlantUMLGeneralizationLetter::PlantUMLGeneralizationLetter(const UMLExportContext & context,
-  const LetterSpec & spec,
-  const PlantUMLTextHelpers & textHelpers,
-  const PlantUMLCommentWriter & commentWriter,
-  const PlantUMLRelationshipWriter & relationshipWriter,
-  const PlantUMLClassNodeWriter & classNodeWriter) :
+  const LetterSpec & spec) :
 	m_context(context),
-	m_spec(spec),
-	m_textHelpers(textHelpers),
-	m_commentWriter(commentWriter),
-	m_relationshipWriter(relationshipWriter),
-	m_classNodeWriter(classNodeWriter)
+	m_spec(spec)
 {
 }
 
@@ -120,7 +112,7 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 	std::set<std::string>							unusedWrittenGeneralizations;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnComments;
 
-	umlString << m_textHelpers.openDiagram();
+	umlString << PlantUMLHelpers::openDiagram();
 	unusedDrawnClasses.insert(classes.begin(), classes.end());
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)
@@ -135,12 +127,15 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 		bool									isConcrete(false);
 
 		if (isPureVirtual(c))
-			std::tie(indent, packageClose) = m_classNodeWriter.generateClass(m_context.config, localFlags, c, interfaceString, outClasses);
+			std::tie(indent, packageClose) =
+			  PlantUMLHelpers::generateClass(m_context.config, localFlags, c, interfaceString, outClasses);
 		else if (isAbstract(c))
-			std::tie(indent, packageClose) = m_classNodeWriter.generateClass(m_context.config, localFlags, c, abstractString, outClasses);
+			std::tie(indent, packageClose) =
+			  PlantUMLHelpers::generateClass(m_context.config, localFlags, c, abstractString, outClasses);
 		else
 		{
-			std::tie(indent, packageClose) = m_classNodeWriter.generateClass(m_context.config, localFlags, c, classString, outClasses);
+			std::tie(indent, packageClose) =
+			  PlantUMLHelpers::generateClass(m_context.config, localFlags, c, classString, outClasses);
 			isConcrete = true;
 		}
 
@@ -152,11 +147,12 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 
 				if (a->getType())
 				{
-					std::tie(typeString, ignoredTypes) = m_textHelpers.rebuildTypeString(a->getType(), true, true, true);
+					std::tie(typeString, ignoredTypes) =
+					  PlantUMLHelpers::rebuildTypeString(a->getType(), true, true, true);
 					typeString = " : " + typeString;
 				}
 
-				attributes += indent + "\t{field} " + m_textHelpers.getVisibilityString(a->getVisibility()) +
+				attributes += indent + "\t{field} " + PlantUMLHelpers::getVisibilityString(a->getVisibility()) +
 				  a->getName() + typeString + "\n";
 			}
 
@@ -165,8 +161,8 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 			{
 				std::shared_ptr<UML::CommonStructure::NamedElement> emptyElement;
 				std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> allTypeNames;
-				operations += indent + "\t{method} " + m_textHelpers.getVisibilityString(o->getVisibility()) +
-				  m_textHelpers.buildOperationSignature(o, allTypeNames, false, false,
+				operations += indent + "\t{method} " + PlantUMLHelpers::getVisibilityString(o->getVisibility()) +
+				  PlantUMLHelpers::buildOperationSignature(o, allTypeNames, false, false,
 				  m_context.config.isOperationTemplates(emptyElement, localFlags),
 				  m_context.config.isOperationParameters(emptyElement, localFlags),
 				  m_context.config.isOperationNames(emptyElement, localFlags),
@@ -190,24 +186,24 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 
 			bool generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
 			if (isConcrete && generalIsConcrete)
-				m_relationshipWriter.addAssociation(m_context.config, c, generalClass, unusedDrawnClasses, outClasses,
+				PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, unusedDrawnClasses, outClasses,
 				  outGeneralizations, realizationString, unusedWrittenGeneralizations,
-				  m_textHelpers.makeAssociationStereotypeString(generalization,
+				  PlantUMLHelpers::makeAssociationStereotypeString(generalization,
 				  m_context.config.isGeneralizationVisibility(localFlags)));
 			else
-				m_relationshipWriter.addAssociation(m_context.config, c, generalClass, unusedDrawnClasses, outClasses,
+				PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, unusedDrawnClasses, outClasses,
 				  outGeneralizations, generalizationString, unusedWrittenGeneralizations,
-				  m_textHelpers.makeAssociationStereotypeString(generalization,
+				  PlantUMLHelpers::makeAssociationStereotypeString(generalization,
 				  m_context.config.isGeneralizationVisibility(localFlags)));
 		}
 
 		if (m_context.config.isDrawComments(c, localFlags) && drawnComments.insert(c).second)
 		{
-			m_commentWriter.addClassComments(c->getOwnedComment(), m_context.config.isDrawLocationComments(c, localFlags),
-			  buildAlias(c), outComments);
-			m_commentWriter.addTypedefComments(c, m_context.config.isDrawTypedefComments(c, localFlags), buildAlias(c),
+			PlantUMLHelpers::addClassComments(c->getOwnedComment(), m_context.config.isDrawLocationComments(c,
+			  localFlags), buildAlias(c), outComments);
+			PlantUMLHelpers::addTypedefComments(c, m_context.config.isDrawTypedefComments(c, localFlags), buildAlias(c),
 			  outComments);
-			m_commentWriter.addStereotypeComments(c, buildAlias(c), outComments);
+			PlantUMLHelpers::addStereotypeComments(c, buildAlias(c), outComments);
 		}
 
 		if (m_context.config.isDrawPackages(c, localFlags))
@@ -222,7 +218,7 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 
 					std::stringstream ownerName;
 					ownerName << "\"" << buildAlias(package) << "\"";
-					m_commentWriter.addClassComments(package->getOwnedComment(),
+					PlantUMLHelpers::addClassComments(package->getOwnedComment(),
 					  m_context.config.isDrawLocationComments(package, localFlags), ownerName.str(), outComments);
 				}
 	}
@@ -235,7 +231,7 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 	  "\n' ---- Comments ==================================\n" <<
 	  outComments.str() <<
 	  "\n" <<
-	  m_textHelpers.closeDiagram();
+	  PlantUMLHelpers::closeDiagram();
 
 	writeOutput(m_spec.filename, umlString);
 }
