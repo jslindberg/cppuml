@@ -1,0 +1,102 @@
+///
+/// @header UML::StateMachines::ProtocolStateMachine
+///
+/// @author Jon Lindberg
+/// @updated 2023-7-9.
+/// @copyright 2023 Jon Lindberg.  All rights reserved.
+///
+/// @class ProtocolStateMachine
+///
+/// @description
+///
+/// A ProtocolStateMachine is always defined in the context of a Classifier. It specifies which BehavioralFeatures of the Classifier can be called in which State and under which conditions, thus specifying the allowed invocation sequences on the Classifier's BehavioralFeatures. A ProtocolStateMachine specifies the possible and permitted Transitions on the instances of its context Classifier, together with the BehavioralFeatures that carry the Transitions. In this manner, an instance lifecycle can be specified for a Classifier, by defining the order in which the BehavioralFeatures can be activated and the States through which an instance progresses during its existence.
+///
+/// Rule:  classifier_context
+/// Description:
+///	A ProtocolStateMachine must only have a Classifier context, not a BehavioralFeature context.
+/// Body:
+///	_'context' <> null and specification = null
+///
+/// Rule:  deep_or_shallow_history
+/// Description:
+///	ProtocolStateMachines cannot have deep or shallow history Pseudostates.
+/// Body:
+///	region->forAll (r | r.subvertex->forAll (v | v.oclIsKindOf(Pseudostate) implies
+///	((v.oclAsType(Pseudostate).kind <>  PseudostateKind::deepHistory) and (v.oclAsType(Pseudostate).kind <> PseudostateKind::shallowHistory))))
+///
+/// Rule:  entry_exit_do
+/// Description:
+///	The states of a ProtocolStateMachine cannot have entry, exit, or do activity Behaviors.
+/// Body:
+///	region->forAll(r | r.subvertex->forAll(v | v.oclIsKindOf(State) implies
+///	(v.oclAsType(State).entry->isEmpty() and v.oclAsType(State).exit->isEmpty() and v.oclAsType(State).doActivity->isEmpty())))
+///
+/// Rule:  protocol_transitions
+/// Description:
+///	All Transitions of a ProtocolStateMachine must be ProtocolTransitions.
+/// Body:
+///	region->forAll(r | r.transition->forAll(t | t.oclIsTypeOf(ProtocolTransition)))
+///
+
+#ifndef UML_STATEMACHINES_PROTOCOLSTATEMACHINE
+#define UML_STATEMACHINES_PROTOCOLSTATEMACHINE
+
+#include <StateMachine.h>
+#include <StateMachinesEnumerations.h>
+#include <vector>
+#include <set>
+#include <array>
+#include <memory>
+#include <string>
+
+namespace UML
+{
+	namespace StateMachines
+	{
+		class ProtocolConformance;
+	}
+}
+
+namespace UML
+{
+namespace StateMachines
+{
+
+class ProtocolStateMachine :
+  public virtual StateMachine
+{
+protected:
+	mutable std::vector<std::shared_ptr<UML::StateMachines::ProtocolConformance>>	_conformance;
+	///
+	/// @var conformance
+	/// @description
+	/// Attribute conformance has the following properties:
+	///   Subsets attribute UML::CommonStructure::Element::ownedElement
+	///   Subsets association A_source_directedRelationship
+	///
+	/// Conformance between ProtocolStateMachine 
+	///
+
+public:
+	ProtocolStateMachine(void);
+	///
+	/// @var conformance
+	/// @description
+	/// Attribute conformance has the following properties:
+	///   Subsets attribute UML::CommonStructure::Element::ownedElement
+	///   Subsets association A_source_directedRelationship
+	///
+	/// Conformance between ProtocolStateMachine 
+	///
+	virtual const std::vector<std::shared_ptr<UML::StateMachines::ProtocolConformance>> & 	getConformance(void) const;
+
+	virtual void	addConformance(std::shared_ptr<UML::StateMachines::ProtocolConformance> newConformance);
+	virtual void	removeConformance(std::shared_ptr<UML::StateMachines::ProtocolConformance> oldConformance);
+	virtual void	clearConformance(void);
+
+};
+
+} // StateMachines
+} // UML
+
+#endif // UML_STATEMACHINES_PROTOCOLSTATEMACHINE

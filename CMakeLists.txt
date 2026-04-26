@@ -35,27 +35,19 @@ set(CMAKE_BUILD_TYPE Debug)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Set the paths to the source, library, and header directories
-set(SOURCE_DIR /mnt/machost/Projects/cppuml/cppuml/src)
-set(LIBRARY_DIR /mnt/machost/Documents/TestUMLOutput/build)
-set(HEADER_DIR /mnt/machost/Projects/cppuml/cppuml/inc)
+# Set the paths to the source and header directories
+set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set(HEADER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/inc)
 #set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/bin)
 
 # Include header files
 include_directories(${HEADER_DIR})
-include_directories("/mnt/machost/Documents/TestUMLOutput")
 include_directories(${LLVM_INCLUDE_DIRS})
 
 separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND ${LLVM_DEFINITIONS})
 add_definitions(${LLVM_DEFINITIONS_LIST})
 
-# Set the library directory
-link_directories(${LIBRARY_DIR})
-
-message(STATUS "Adding link directory:  ${LIBRARY_DIR}")
-
-# Build the library
-#add_subdirectory(${LIBRARY_DIR}) # Include the library's CMakeLists.txt file
+add_subdirectory(support/UMLMetamodel)
 
 # Add the source files
 file(GLOB SOURCES "${SOURCE_DIR}/*.cpp")
@@ -76,7 +68,7 @@ set(LLVM_LINK_COMPONENTS Support)
 # Link with the library
 message(STATUS "Using libraries:  ${llvm_libs}")
 target_link_libraries(${PROJECT_NAME} PRIVATE
-	uml
+	UMLMetamodel
 	clangTooling
 	clangFrontend
 	clangAST
@@ -88,6 +80,4 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 #set(INSTALL_DIR /path/to/installation/directory)
 
 # Install the library and set permissions
-#install(TARGETS uml DESTINATION ${INSTALL_DIR})
-#install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libuml.so PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE DESTINATION ${INSTALL_DIR})
-
+#install(TARGETS UMLMetamodel DESTINATION ${INSTALL_DIR})

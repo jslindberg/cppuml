@@ -1,0 +1,90 @@
+///
+/// @header UML::Actions::StructuralFeatureAction
+///
+/// @author Jon Lindberg
+/// @updated 2023-7-9.
+/// @copyright 2023 Jon Lindberg.  All rights reserved.
+///
+/// @class StructuralFeatureAction
+///
+/// @description
+///
+/// StructuralFeatureAction is an abstract class for all Actions that operate on StructuralFeatures.
+///
+/// Rule:  multiplicity
+/// Description:
+///	The multiplicity of the object InputPin must be 1..1.
+/// Body:
+///	object.is(1,1)
+///
+/// Rule:  object_type
+/// Description:
+///	The structuralFeature must either be an owned or inherited feature of the type of the object InputPin, or it must be an owned end of a binary Association whose opposite end had as a type to which the type of the object InputPin conforms.
+/// Body:
+///	object.type.oclAsType(Classifier).allFeatures()->includes(structuralFeature) or
+///		object.type.conformsTo(structuralFeature.oclAsType(Property).opposite.type)
+///
+/// Rule:  visibility
+/// Description:
+///	The visibility of the structuralFeature must allow access from the object performing the ReadStructuralFeatureAction.
+/// Body:
+///	structuralFeature.visibility = VisibilityKind::public or
+///	_'context'.allFeatures()->includes(structuralFeature) or
+///	structuralFeature.visibility=VisibilityKind::protected and
+///	_'context'.conformsTo(structuralFeature.oclAsType(Property).opposite.type.oclAsType(Classifier))
+///
+/// Rule:  not_static
+/// Description:
+///	The structuralFeature must not be static.
+/// Body:
+///	not structuralFeature.isStatic
+///
+/// Rule:  one_featuring_classifier
+/// Description:
+///	The structuralFeature must have exactly one featuringClassifier.
+/// Body:
+///	structuralFeature.featuringClassifier->size() = 1
+///
+
+#include <StructuralFeatureAction.h>
+
+#include <InputPin.h>
+#include <StructuralFeature.h>
+
+UML::Actions::StructuralFeatureAction::StructuralFeatureAction(void)
+{
+}
+
+std::shared_ptr<UML::Actions::InputPin> UML::Actions::StructuralFeatureAction::getObject(void) const
+{
+	return _object;
+}
+
+void UML::Actions::StructuralFeatureAction::setObject(std::shared_ptr<UML::Actions::InputPin> newObject)
+{
+	_object	= newObject;
+
+	addInput(newObject);
+}
+
+void UML::Actions::StructuralFeatureAction::clearObject(void)
+{
+	removeInput(_object);
+
+	_object.reset();
+}
+
+std::shared_ptr<UML::Classification::StructuralFeature> UML::Actions::StructuralFeatureAction::getStructuralFeature(void) const
+{
+	return _structuralFeature;
+}
+
+void UML::Actions::StructuralFeatureAction::setStructuralFeature(std::shared_ptr<UML::Classification::StructuralFeature> newStructuralFeature)
+{
+	_structuralFeature	= newStructuralFeature;
+}
+
+void UML::Actions::StructuralFeatureAction::clearStructuralFeature(void)
+{
+	_structuralFeature.reset();
+}

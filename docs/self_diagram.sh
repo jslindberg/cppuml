@@ -30,7 +30,7 @@ echo First Test "===============================================================
 	--public-only \
 	../src/*.cpp \
 	-- -I ../inc \
-	-I ../../../../Documents/TestUMLOutput \
+	-I ../support/UMLMetamodel \
 	-I /usr/lib/llvm-18/include \
 	-std=gnu++2b \
 	-fparse-all-comments \
@@ -55,7 +55,7 @@ echo Second Test "==============================================================
 	--ignore-macro=LOG4CXX \
 	../src/*.cpp \
 	-- -I ../inc \
-	-I ../../../../Documents/TestUMLOutput \
+	-I ../support/UMLMetamodel \
 	-I /usr/lib/llvm-18/include \
 	-std=gnu++2b \
 	-fparse-all-comments \
