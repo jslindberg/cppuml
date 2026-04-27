@@ -26,13 +26,40 @@ output_dir="$script_dir/output"
 
 mkdir -p "$output_dir"
 
-if [ -x "$repo_dir/build/cppuml" ]; then
-    cppuml_bin="$repo_dir/build/cppuml"
-elif [ -x "$repo_dir/build-codex/cppuml" ]; then
-    cppuml_bin="$repo_dir/build-codex/cppuml"
-else
-    cppuml_bin="$repo_dir/build/cppuml"
-fi
+detect_native_cppuml() {
+    platform="$(uname -s)"
+    case "$platform" in
+        Darwin)
+            expected_format="Mach-O"
+            preferred_dir="$repo_dir/build-macos"
+            ;;
+        Linux)
+            expected_format="ELF"
+            preferred_dir="$repo_dir/build-linux"
+            ;;
+        *)
+            echo "Unsupported platform: $platform" >&2
+            return 1
+            ;;
+    esac
+
+    for candidate in \
+        "$preferred_dir/cppuml" \
+        "$repo_dir/build/cppuml" \
+        "$repo_dir/build-macos/cppuml" \
+        "$repo_dir/build-linux/cppuml"
+    do
+        if [ -f "$candidate" ] && file "$candidate" 2>/dev/null | grep -q "$expected_format"; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+
+    echo "No native cppuml executable found for $platform" >&2
+    return 1
+}
+
+cppuml_bin="$(detect_native_cppuml)"
 
 source_file="$script_dir/parser_fixture.cpp"
 common_args=(

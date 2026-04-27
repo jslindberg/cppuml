@@ -16,57 +16,56 @@
 # along with cppuml. If not, see <https://www.gnu.org/licenses/>.
 #
 cmake_minimum_required(VERSION 3.28)
-project(cppuml)
+project(cppuml LANGUAGES C CXX)
 
 find_package(LLVM REQUIRED CONFIG)
 
 find_package(Clang REQUIRED CONFIG)
 
-set(CMAKE_SKIP_BUILD_RPATH FALSE)
-set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
-set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-set(CMAKE_INSTALL_RPATH "/usr/lib/llvm-21/lib")
-
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
 message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
-message(STATUS "Using ClangConfig.cmake in: ${CLANG_DIR}")
+message(STATUS "Using ClangConfig.cmake in: ${Clang_DIR}")
 
-set(CMAKE_BUILD_TYPE Debug)
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+	set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
 
 # Set the paths to the source and header directories
 set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(HEADER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/inc)
 #set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/bin)
 
-# Include header files
-include_directories(${HEADER_DIR})
-include_directories(${LLVM_INCLUDE_DIRS})
-
 separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND ${LLVM_DEFINITIONS})
-add_definitions(${LLVM_DEFINITIONS_LIST})
 
 add_subdirectory(support/UMLMetamodel)
 
 # Add the source files
-file(GLOB SOURCES "${SOURCE_DIR}/*.cpp")
+file(GLOB SOURCES CONFIGURE_DEPENDS "${SOURCE_DIR}/*.cpp")
 
 # Build the executable
 add_executable(${PROJECT_NAME} ${SOURCES})
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
+target_include_directories(${PROJECT_NAME} PRIVATE
+	${HEADER_DIR}
+	${LLVM_INCLUDE_DIRS}
+)
+target_compile_definitions(${PROJECT_NAME} PRIVATE ${LLVM_DEFINITIONS_LIST})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME ${PROJECT_NAME})
 set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
-set_target_properties(${PROJECT_NAME} PROPERTIES C_STANDARD 23)
-set_target_properties(${PROJECT_NAME} PROPERTIES
-	BUILD_RPATH ${CMAKE_PREFIX_PATH}
-	INSTALL_RPATH ${CMAKE_PREFIX_PATH}
-)
+
+if(LLVM_LIBRARY_DIRS)
+	list(REMOVE_DUPLICATES LLVM_LIBRARY_DIRS)
+	set_target_properties(${PROJECT_NAME} PROPERTIES
+		BUILD_RPATH "${LLVM_LIBRARY_DIRS}"
+		INSTALL_RPATH "${LLVM_LIBRARY_DIRS}"
+		INSTALL_RPATH_USE_LINK_PATH TRUE
+	)
+endif()
 
 set(LLVM_LINK_COMPONENTS Support)
 
 # Link with the library
-message(STATUS "Using libraries:  ${llvm_libs}")
 target_link_libraries(${PROJECT_NAME} PRIVATE
 	UMLMetamodel
 	clangTooling

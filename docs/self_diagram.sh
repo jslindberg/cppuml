@@ -1,5 +1,40 @@
 #!/bin/bash
 
+detect_native_cppuml() {
+	platform="$(uname -s)"
+	case "$platform" in
+		Darwin)
+			expected_format="Mach-O"
+			preferred_dir="../build-macos"
+			;;
+		Linux)
+			expected_format="ELF"
+			preferred_dir="../build-linux"
+			;;
+		*)
+			echo "Unsupported platform: $platform" >&2
+			return 1
+			;;
+	esac
+
+	for candidate in \
+		"$preferred_dir/cppuml" \
+		../build/cppuml \
+		../build-macos/cppuml \
+		../build-linux/cppuml
+	do
+		if [ -f "$candidate" ] && file "$candidate" 2>/dev/null | grep -q "$expected_format"; then
+			printf '%s\n' "$candidate"
+			return 0
+		fi
+	done
+
+	echo "No native cppuml executable found for $platform" >&2
+	return 1
+}
+
+CPPUML_BIN="$(detect_native_cppuml)"
+
 args_array=("TreeParserVisitor" \
 	"TreeParserConsumer" \
 	"TreeParserAction" \
@@ -14,7 +49,7 @@ done
 diagrammed_classes=$(IFS=,; echo "${args_array[*]}")
 
 echo First Test "===================================================================================================="
-../build/cppuml --diagram=class \
+"$CPPUML_BIN" --diagram=class \
 	--draw-comments \
 	--include-location-comments \
 	--enable-autonumber \
@@ -37,7 +72,7 @@ echo First Test "===============================================================
 	-debug
 
 echo Second Test "===================================================================================================="
-../build/cppuml --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
+"$CPPUML_BIN" --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
 	--class=TreeParserVisitor.txt=TreeParserVisitor \
 	--class=NamespaceList.txt=NamespaceList,TreeParserVisitor \
 	--sequence=ExportSequence.txt=UMLExporter::writeUML \

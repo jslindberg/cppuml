@@ -1,4 +1,8 @@
 build
+build-linux
+build-macos
+build-codex
+support/UMLMetamodel/build
 
 *.png
 *.sw*
