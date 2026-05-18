@@ -18,6 +18,8 @@
 cmake_minimum_required(VERSION 3.28)
 project(cppuml LANGUAGES C CXX)
 
+include(CTest)
+
 find_package(LLVM REQUIRED CONFIG)
 
 find_package(Clang REQUIRED CONFIG)
@@ -74,6 +76,15 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 	clangBasic
 	LLVM
 	)
+
+if(BUILD_TESTING)
+	add_test(
+		NAME cppuml_fixture_regression
+		COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_diagrams.sh
+			--cppuml-bin=$<TARGET_FILE:${PROJECT_NAME}>
+			--output-dir=${CMAKE_CURRENT_BINARY_DIR}/test-output
+	)
+endif()
 
 # Specify the installation directory
 #set(INSTALL_DIR /path/to/installation/directory)

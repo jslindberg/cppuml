@@ -17,16 +17,17 @@
 # along with cppuml. If not, see <https://www.gnu.org/licenses/>.
 #
 
-
-set -eu
+set -euo pipefail
 
 script_dir="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 repo_dir="$(dirname "$script_dir")"
+expected_dir="$script_dir/expected"
 output_dir="$script_dir/output"
-
-mkdir -p "$output_dir"
+cppuml_bin=""
 
 detect_native_cppuml() {
+    local platform expected_format preferred_dir
+
     platform="$(uname -s)"
     case "$platform" in
         Darwin)
@@ -59,7 +60,133 @@ detect_native_cppuml() {
     return 1
 }
 
-cppuml_bin="$(detect_native_cppuml)"
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --cppuml-bin=*)
+            cppuml_bin="${1#*=}"
+            ;;
+        --output-dir=*)
+            output_dir="${1#*=}"
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+if [ -z "$cppuml_bin" ]; then
+    cppuml_bin="$(detect_native_cppuml)"
+fi
+
+mkdir -p "$output_dir"
+rm -f "$output_dir"/*.txt
+
+normalize_class_diagram() {
+    local input_file="$1"
+    local output_file="$2"
+
+    python3 - "$input_file" "$output_file" <<'PY'
+import pathlib
+import re
+import sys
+
+def normalize_paths(line: str) -> str:
+    # Normalize absolute source-location prefixes so the fixture is stable
+    # across macOS, Linux, containers, and mounted workspace paths.
+    return re.sub(
+        r'/[^:\s]*?((?:tests|src|inc|support|docs|examples)/)',
+        r'\1',
+        line,
+    )
+
+lines = [normalize_paths(line) for line in pathlib.Path(sys.argv[1]).read_text().splitlines()]
+
+if len(lines) < 2:
+    pathlib.Path(sys.argv[2]).write_text("\n".join(lines) + ("\n" if lines else ""))
+    sys.exit(0)
+
+first = lines[0]
+last = lines[-1]
+middle = sorted(line for line in lines[1:-1] if line.strip())
+normalized = "\n".join([first, *middle, last]) + "\n"
+pathlib.Path(sys.argv[2]).write_text(normalized)
+PY
+}
+
+normalize_exact_diagram() {
+    local input_file="$1"
+    local output_file="$2"
+
+    python3 - "$input_file" "$output_file" <<'PY'
+import pathlib
+import re
+import sys
+
+text = pathlib.Path(sys.argv[1]).read_text()
+text = re.sub(
+    r'/[^:\s]*?((?:tests|src|inc|support|docs|examples)/)',
+    r'\1',
+    text,
+)
+
+lines = text.splitlines()
+
+footer = []
+if lines and lines[-1] == "@enduml":
+    footer = [lines[-1]]
+    lines = lines[:-1]
+
+if "' ---- Messages ==================================" not in lines:
+    pathlib.Path(sys.argv[2]).write_text(text)
+    sys.exit(0)
+
+message_index = lines.index("' ---- Messages ==================================")
+header = lines[:message_index]
+message_marker = lines[message_index]
+body = lines[message_index + 1:]
+
+participants = sorted(set(line for line in header if line.startswith("participant ")))
+prefix = [line for line in header if not line.startswith("participant ") and line.strip()]
+
+blocks = []
+current = []
+for line in body:
+    if line.startswith("== ") and current:
+        blocks.append(current)
+        current = [line]
+    else:
+        current.append(line)
+if current:
+    blocks.append(current)
+
+def block_key(block):
+    for line in block:
+        if line.startswith("== "):
+            return line
+    return block[0] if block else ""
+
+blocks.sort(key=block_key)
+
+normalized_lines = []
+normalized_lines.extend(prefix)
+if normalized_lines:
+    normalized_lines.append("")
+normalized_lines.extend(participants)
+normalized_lines.append("")
+normalized_lines.append(message_marker)
+for block in blocks:
+    normalized_lines.extend(block)
+if footer:
+    normalized_lines.append("")
+    normalized_lines.extend(footer)
+
+normalized_lines = [line for line in normalized_lines if line.strip()]
+normalized = "\n".join(normalized_lines) + "\n"
+pathlib.Path(sys.argv[2]).write_text(normalized)
+PY
+}
 
 source_file="$script_dir/parser_fixture.cpp"
 common_args=(
@@ -123,3 +250,61 @@ echo "Fixture Test 3 ===========================================================
     --functions=testbed::sequences::Coordinator::orchestrate \
     --classes=testbed::sequences::Coordinator \
     "${common_args[@]}"
+
+expected_files=(
+    ancestors.txt
+    class_fixture.txt
+    descendants.txt
+    focused_class.txt
+    mixed_fixture.txt
+    parentchild.txt
+    sequence.txt
+)
+
+for expected_file in "${expected_files[@]}"; do
+    generated_file="$output_dir/$expected_file"
+    reference_file="$expected_dir/$expected_file"
+
+    if [ ! -f "$generated_file" ]; then
+        echo "Missing generated file: $generated_file" >&2
+        exit 1
+    fi
+
+    if [ ! -f "$reference_file" ]; then
+        echo "Missing expected file: $reference_file" >&2
+        exit 1
+    fi
+
+    case "$expected_file" in
+        sequence.txt)
+            normalized_reference="$(mktemp)"
+            normalized_generated="$(mktemp)"
+            normalize_exact_diagram "$reference_file" "$normalized_reference"
+            normalize_exact_diagram "$generated_file" "$normalized_generated"
+
+            if ! diff -u "$normalized_reference" "$normalized_generated"; then
+                rm -f "$normalized_reference" "$normalized_generated"
+                echo "Regression detected in $expected_file" >&2
+                exit 1
+            fi
+
+            rm -f "$normalized_reference" "$normalized_generated"
+            ;;
+        *)
+            normalized_reference="$(mktemp)"
+            normalized_generated="$(mktemp)"
+            normalize_class_diagram "$reference_file" "$normalized_reference"
+            normalize_class_diagram "$generated_file" "$normalized_generated"
+
+            if ! diff -u "$normalized_reference" "$normalized_generated"; then
+                rm -f "$normalized_reference" "$normalized_generated"
+                echo "Regression detected in $expected_file" >&2
+                exit 1
+            fi
+
+            rm -f "$normalized_reference" "$normalized_generated"
+            ;;
+    esac
+done
+
+echo "All fixture diagrams match expected outputs."

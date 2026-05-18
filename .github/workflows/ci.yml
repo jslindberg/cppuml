@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LLVM 21
+        run: brew install llvm@21
+
+      - name: Configure
+        run: |
+          LLVM_PREFIX="$(brew --prefix llvm@21)"
+          cmake --preset macos \
+            -DCMAKE_PREFIX_PATH="$LLVM_PREFIX/lib/cmake" \
+            -DLLVM_DIR="$LLVM_PREFIX/lib/cmake/llvm" \
+            -DClang_DIR="$LLVM_PREFIX/lib/cmake/clang"
+
+      - name: Build
+        run: cmake --build --preset macos
+
+      - name: Test
+        run: ctest --test-dir build-macos --output-on-failure
+
+  ubuntu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LLVM 21
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm-21 llvm-21-dev clang-21 libclang-21-dev cmake
+
+      - name: Configure
+        run: cmake --preset linux
+
+      - name: Build
+        run: cmake --build --preset linux
+
+      - name: Test
+        run: ctest --test-dir build-linux --output-on-failure

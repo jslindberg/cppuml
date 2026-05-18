@@ -1,0 +1,96 @@
+@startuml
+
+interface testbed_core_Interface as "testbed::core::Interface"
+interface testbed_core_Interface {
+--
+	{method} +~Interface
+	{method} +step
+	{method} +operator=
+	{method} +Interface
+	{method} +Interface
+}
+class testbed_core_Base as "testbed::core::Base"
+class testbed_core_Base {
+--
+	{method} +Base
+	{method} +~Base
+	{method} +compute <<const>> <<&>>
+	{method} +mutate <<volatile>> <<&&>>
+	{method} +helper
+	{method} +operator=
+	{method} +Base
+}
+class testbed_core_PublicEngine as "testbed::core::PublicEngine"
+class testbed_core_PublicEngine {
+	{field} +nested : testbed::core::PublicEngine::Nested
+--
+	{method} +PublicEngine
+	{method} +step
+	{method} +compute <<const>> <<&>>
+	{method} +operator+=
+	{method} +operator== <<const>>
+	{method} +PublicEngine
+	{method} +PublicEngine
+	{method} +operator=
+	{method} +operator=
+	{method} +~PublicEngine
+}
+class testbed_core_HiddenEngine as "testbed::core::HiddenEngine"
+class testbed_core_HiddenEngine {
+--
+	{method} +HiddenEngine
+	{method} +expose
+	{method} +HiddenEngine
+	{method} +HiddenEngine
+	{method} +operator=
+	{method} +operator=
+	{method} +~HiddenEngine
+}
+class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
+class testbed_sequences_Coordinator {
+--
+	{method} +Coordinator
+	{method} +orchestrate
+	{method} +run_template_flow
+	{method} +engine
+	{method} +operator=
+	{method} +operator=
+	{method} +Coordinator
+	{method} +Coordinator
+	{method} +~Coordinator
+}
+
+' ---- Generalizations ===========================
+testbed_core_PublicEngine -up-|> testbed_core_Base
+testbed_core_PublicEngine .up.|> testbed_core_Interface : <<virtual>>
+testbed_core_HiddenEngine -up-|> testbed_core_Base
+
+' ---- Comments ==================================
+note left of testbed_core_Interface
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:47:1 [Full]
+end note
+note left of testbed_core_Base
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:53:1 [Full]
+end note
+note left of testbed_core_PublicEngine
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:71:19
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:76:1 [Full]
+end note
+note left of testbed_core_PublicEngine
+/* Public engine combines inheritance, friends, nesting, and operators.
+end_note
+ This line should remain inert inside exported note blocks.*/
+end note
+note left of testbed_core_HiddenEngine
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:106:1 [Full]
+end note
+note left of testbed_sequences_Coordinator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:65:1 [Full]
+end note
+
+@enduml

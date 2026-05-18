@@ -4,5 +4,11 @@ build-macos
 build-codex
 support/UMLMetamodel/build
 
-*.png
+.DS_Store
 *.sw*
+
+tests/output/
+examples/output/
+docs/*.txt
+
+*.png

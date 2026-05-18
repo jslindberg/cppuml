@@ -1,0 +1,122 @@
+@startuml
+
+class testbed_templates_Holder as "testbed::templates::Holder"
+class testbed_templates_Holder<T : typename>
+class testbed_templates_Holder {
+--
+	{method} +Holder
+	{method} +get <<const>>
+	{method} +Holder
+	{method} +Holder
+	{method} +get <<const>>
+	{method} +Holder
+	{method} +Holder
+	{method} +get <<const>>
+	{method} +Holder
+	{method} +Holder
+}
+class testbed_core_PublicEngine as "testbed::core::PublicEngine"
+class testbed_core_PublicEngine {
+	nested : testbed::core::PublicEngine::Nested
+--
+	{method} +PublicEngine
+	{method} +step
+	{method} +compute <<const>> <<&>>
+	{method} +operator+=
+	{method} +operator== <<const>>
+	{method} +PublicEngine
+	{method} +PublicEngine
+	{method} +operator=
+	{method} +operator=
+	{method} +~PublicEngine
+}
+class testbed_core_Base as "testbed::core::Base"
+class testbed_core_Base
+interface testbed_core_Interface as "testbed::core::Interface"
+interface testbed_core_Interface
+interface testbed_core_PublicEngine_Nested as "testbed::core::PublicEngine::Nested"
+interface testbed_core_PublicEngine_Nested
+class testbed_core_Auditor as "testbed::core::Auditor"
+class testbed_core_Auditor
+class testbed_relations_Aggregator as "testbed::relations::Aggregator"
+class testbed_relations_Aggregator {
+	base_ref : testbed::core::Base
+	engine_ptr : testbed::core::PublicEngine
+	base_holder : testbed::templates::Holder<T : testbed::core::Base>
+	history : int
+	callback : int()(int,_int)
+--
+	{method} +Aggregator
+	{method} +invoke
+	{method} +Aggregator
+	{method} +Aggregator
+	{method} +operator=
+	{method} +operator=
+	{method} +~Aggregator
+}
+interface testbed_templates_Holder_testbed_core_Base as "testbed::templates::Holder"
+interface testbed_templates_Holder_testbed_core_Base<testbed::core::Base>
+class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
+class testbed_sequences_Coordinator {
+--
+	{method} +Coordinator
+	{method} +orchestrate
+	{method} +run_template_flow
+	{method} +engine
+	{method} +operator=
+	{method} +operator=
+	{method} +Coordinator
+	{method} +Coordinator
+	{method} +~Coordinator
+}
+class testbed_sequences_Worker as "testbed::sequences::Worker"
+class testbed_sequences_Worker
+interface testbed_templates_Buffer_int_4 as "testbed::templates::Buffer"
+interface testbed_templates_Buffer_int_4<int, 4>
+interface testbed_templates_Holder_int as "testbed::templates::Holder"
+interface testbed_templates_Holder_int<int>
+
+' ---- Generalizations ===========================
+testbed_core_PublicEngine -up-|> testbed_core_Base
+testbed_core_PublicEngine .up.|> testbed_core_Interface : <<virtual>>
+testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
+
+' ---- Associations ==============================
+testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
+testbed_relations_Aggregator --> testbed_templates_Holder
+testbed_relations_Aggregator --> testbed_core_Base
+testbed_relations_Aggregator --> testbed_core_PublicEngine
+testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
+
+' ---- Dependencies ==============================
+
+' ---- Nested Classifiers ========================
+testbed_core_PublicEngine +-- testbed_core_PublicEngine_Nested
+
+' ---- Comments ==================================
+note left of testbed_templates_Holder
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:63:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:88:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:103:1 [Full]
+end note
+note left of testbed_core_PublicEngine
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:71:19
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:76:1 [Full]
+end note
+note left of testbed_core_PublicEngine
+/* Public engine combines inheritance, friends, nesting, and operators.
+end_note
+ This line should remain inert inside exported note blocks.*/
+end note
+note left of testbed_relations_Aggregator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:45:1 [Full]
+end note
+note left of testbed_sequences_Coordinator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:65:1 [Full]
+end note
+
+@enduml
