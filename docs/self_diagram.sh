@@ -37,15 +37,76 @@ detect_native_cppuml() {
 }
 
 detect_llvm_prefix() {
-	for candidate in llvm@21 llvm; do
-		if prefix="$(brew --prefix "$candidate" 2>/dev/null)"; then
-			printf '%s\n' "$prefix"
-			return 0
-		fi
+	local brew_candidates=()
+	local brew_cmd prefix
+
+	if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] && [ -x /opt/homebrew/bin/brew ]; then
+		brew_candidates+=(/opt/homebrew/bin/brew)
+	fi
+
+	if [ -x /usr/local/bin/brew ]; then
+		brew_candidates+=(/usr/local/bin/brew)
+	fi
+
+	brew_candidates+=(brew)
+
+	for brew_cmd in "${brew_candidates[@]}"; do
+		for candidate in llvm@21 llvm; do
+			if prefix="$("$brew_cmd" --prefix "$candidate" 2>/dev/null)"; then
+				printf '%s\n' "$prefix"
+				return 0
+			fi
+		done
 	done
 
 	echo "No supported Homebrew LLVM installation found (tried llvm@21, llvm)." >&2
 	return 1
+}
+
+validate_llvm_architecture() {
+	local llvm_prefix="$1"
+	local machine_arch llvm_arch
+
+	machine_arch="$(uname -m)"
+
+	if [ "$(uname -s)" != "Darwin" ] || [ "$machine_arch" != "arm64" ]; then
+		return 0
+	fi
+
+	llvm_arch="$(file "$llvm_prefix/bin/clang" 2>/dev/null | awk '{print $NF}')"
+
+	if [ "$llvm_arch" != "arm64" ]; then
+		echo "Refusing to use non-native LLVM toolchain on Apple Silicon: $llvm_prefix/bin/clang is $llvm_arch." >&2
+		echo "Install arm64 Homebrew LLVM under /opt/homebrew and rerun this script." >&2
+		return 1
+	fi
+}
+
+validate_compilation_database_architecture() {
+	local compilation_database_dir="$1"
+	local machine_arch compiler_path compiler_arch
+
+	machine_arch="$(uname -m)"
+
+	if [ "$(uname -s)" != "Darwin" ] || [ "$machine_arch" != "arm64" ]; then
+		return 0
+	fi
+
+	compiler_path="$(
+		sed -n 's/.*"command": "\([^ ]*\).*/\1/p' "$compilation_database_dir/compile_commands.json" | head -n 1
+	)"
+
+	if [ -z "$compiler_path" ]; then
+		return 0
+	fi
+
+	compiler_arch="$(file "$compiler_path" 2>/dev/null | awk '{print $NF}')"
+
+	if [ "$compiler_arch" != "arm64" ]; then
+		echo "Refusing to use non-native compilation database on Apple Silicon: $compiler_path is $compiler_arch." >&2
+		echo "Regenerate compile_commands.json with arm64 LLVM under /opt/homebrew and rerun this script." >&2
+		return 1
+	fi
 }
 
 detect_compilation_database_dir() {
@@ -76,6 +137,7 @@ build_fallback_clang_args() {
 			}
 
 			llvm_prefix="$(detect_llvm_prefix)" || return 1
+			validate_llvm_architecture "$llvm_prefix" || return 1
 
 			if [ -x "$llvm_prefix/bin/clang++" ]; then
 				clang_resource_dir="$("$llvm_prefix/bin/clang++" -print-resource-dir 2>/dev/null)"
@@ -123,6 +185,7 @@ build_fallback_clang_args() {
 CPPUML_BIN="$(detect_native_cppuml)"
 
 if COMPILATION_DATABASE_DIR="$(detect_compilation_database_dir)"; then
+	validate_compilation_database_architecture "$COMPILATION_DATABASE_DIR" || exit 1
 	USE_COMPILATION_DATABASE=true
 	echo "Using compilation database mode: $COMPILATION_DATABASE_DIR/compile_commands.json"
 else

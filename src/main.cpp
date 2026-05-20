@@ -27,6 +27,7 @@
 
 #include "UMLConfig.h"
 #include "TreeParser.h"
+#include "ToolingInvocation.h"
 #include "PlantUMLExporter.h"
 #include "UtilityFunctions.h"
 
@@ -541,6 +542,7 @@ int main(int argc, const char **argv)
 						factory(clang::tooling::newFrontendActionFactory<TreeParserAction>());
 	TreeParserVisitor			visitor;
 	TreeParser::setGlobalVisitor(&visitor);
+	configureToolInvocationForPlatform(tool);
 
 	int					result(tool.run(factory.get()));
 

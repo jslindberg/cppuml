@@ -32,11 +32,11 @@
       "inherits": "base",
       "binaryDir": "${sourceDir}/build-macos",
       "cacheVariables": {
-        "CMAKE_PREFIX_PATH": "/usr/local/opt/llvm@21/lib/cmake",
-        "LLVM_DIR": "/usr/local/opt/llvm@21/lib/cmake/llvm",
-        "Clang_DIR": "/usr/local/opt/llvm@21/lib/cmake/clang",
-        "CMAKE_C_COMPILER": "/usr/local/opt/llvm@21/bin/clang",
-        "CMAKE_CXX_COMPILER": "/usr/local/opt/llvm@21/bin/clang++"
+        "CMAKE_PREFIX_PATH": "/opt/homebrew/opt/llvm@21/lib/cmake",
+        "LLVM_DIR": "/opt/homebrew/opt/llvm@21/lib/cmake/llvm",
+        "Clang_DIR": "/opt/homebrew/opt/llvm@21/lib/cmake/clang",
+        "CMAKE_C_COMPILER": "/opt/homebrew/opt/llvm@21/bin/clang",
+        "CMAKE_CXX_COMPILER": "/opt/homebrew/opt/llvm@21/bin/clang++"
       }
     }
   ],
