@@ -48,6 +48,21 @@ detect_llvm_prefix() {
 	return 1
 }
 
+detect_compilation_database_dir() {
+	for candidate in \
+		"$PROJECT_ROOT/build-macos/compile_commands.json" \
+		"$PROJECT_ROOT/build-linux/compile_commands.json" \
+		"$PROJECT_ROOT/build/compile_commands.json"
+	do
+		if [ -f "$candidate" ]; then
+			printf '%s\n' "$(dirname "$candidate")"
+			return 0
+		fi
+	done
+
+	return 1
+}
+
 build_fallback_clang_args() {
 	platform="$(uname -s)"
 
@@ -106,7 +121,15 @@ build_fallback_clang_args() {
 }
 
 CPPUML_BIN="$(detect_native_cppuml)"
-build_fallback_clang_args
+
+if COMPILATION_DATABASE_DIR="$(detect_compilation_database_dir)"; then
+	USE_COMPILATION_DATABASE=true
+	echo "Using compilation database mode: $COMPILATION_DATABASE_DIR/compile_commands.json"
+else
+	USE_COMPILATION_DATABASE=false
+	build_fallback_clang_args
+	echo "Using manual fallback mode: derived compiler arguments"
+fi
 
 args_array=("TreeParserVisitor" \
 	"TreeParserConsumer" \
@@ -121,8 +144,16 @@ done
 
 diagrammed_classes=$(IFS=,; echo "${args_array[*]}")
 
+run_cppuml() {
+	if [ "$USE_COMPILATION_DATABASE" = true ]; then
+		"$CPPUML_BIN" -p "$COMPILATION_DATABASE_DIR" "$@"
+	else
+		"$CPPUML_BIN" "$@" -- "${FALLBACK_CLANG_ARGS[@]}"
+	fi
+}
+
 echo First Test "===================================================================================================="
-"$CPPUML_BIN" --diagram=class \
+run_cppuml --diagram=class \
 	--draw-comments \
 	--include-location-comments \
 	--enable-autonumber \
@@ -136,11 +167,10 @@ echo First Test "===============================================================
 	--scale-diagram=0.75 \
 	--ignore-macro=LOG4CXX \
 	--public-only \
-	"$PROJECT_ROOT"/src/*.cpp \
-	-- "${FALLBACK_CLANG_ARGS[@]}"
+	"$PROJECT_ROOT"/src/*.cpp
 
 echo Second Test "===================================================================================================="
-"$CPPUML_BIN" --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
+run_cppuml --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
 	--class=TreeParserVisitor.txt=TreeParserVisitor \
 	--class=NamespaceList.txt=NamespaceList,TreeParserVisitor \
 	--sequence=ExportSequence.txt=UMLExporter::writeUML \
@@ -156,5 +186,4 @@ echo Second Test "==============================================================
 	--max-descent=2 \
 	--scale-diagram=0.75 \
 	--ignore-macro=LOG4CXX \
-	"$PROJECT_ROOT"/src/*.cpp \
-	-- "${FALLBACK_CLANG_ARGS[@]}"
+	"$PROJECT_ROOT"/src/*.cpp
