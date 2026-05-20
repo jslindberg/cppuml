@@ -1,15 +1,18 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
 detect_native_cppuml() {
 	platform="$(uname -s)"
 	case "$platform" in
 		Darwin)
 			expected_format="Mach-O"
-			preferred_dir="../build-macos"
+			preferred_dir="$PROJECT_ROOT/build-macos"
 			;;
 		Linux)
 			expected_format="ELF"
-			preferred_dir="../build-linux"
+			preferred_dir="$PROJECT_ROOT/build-linux"
 			;;
 		*)
 			echo "Unsupported platform: $platform" >&2
@@ -19,9 +22,9 @@ detect_native_cppuml() {
 
 	for candidate in \
 		"$preferred_dir/cppuml" \
-		../build/cppuml \
-		../build-macos/cppuml \
-		../build-linux/cppuml
+		"$PROJECT_ROOT/build/cppuml" \
+		"$PROJECT_ROOT/build-macos/cppuml" \
+		"$PROJECT_ROOT/build-linux/cppuml"
 	do
 		if [ -f "$candidate" ] && file "$candidate" 2>/dev/null | grep -q "$expected_format"; then
 			printf '%s\n' "$candidate"
@@ -33,7 +36,77 @@ detect_native_cppuml() {
 	return 1
 }
 
+detect_llvm_prefix() {
+	for candidate in llvm@21 llvm; do
+		if prefix="$(brew --prefix "$candidate" 2>/dev/null)"; then
+			printf '%s\n' "$prefix"
+			return 0
+		fi
+	done
+
+	echo "No supported Homebrew LLVM installation found (tried llvm@21, llvm)." >&2
+	return 1
+}
+
+build_fallback_clang_args() {
+	platform="$(uname -s)"
+
+	case "$platform" in
+		Darwin)
+			local sdk_path llvm_prefix clang_resource_dir
+
+			sdk_path="$(xcrun --show-sdk-path 2>/dev/null)" || {
+				echo "Unable to determine the active macOS SDK path via xcrun." >&2
+				return 1
+			}
+
+			llvm_prefix="$(detect_llvm_prefix)" || return 1
+
+			if [ -x "$llvm_prefix/bin/clang++" ]; then
+				clang_resource_dir="$("$llvm_prefix/bin/clang++" -print-resource-dir 2>/dev/null)"
+			else
+				echo "No clang++ executable found under $llvm_prefix/bin." >&2
+				return 1
+			fi
+
+			if [ -z "$clang_resource_dir" ]; then
+				echo "Unable to determine the Clang resource directory from $llvm_prefix/bin/clang++." >&2
+				return 1
+			fi
+
+			FALLBACK_CLANG_ARGS=(
+				-I "$PROJECT_ROOT/inc"
+				-I "$PROJECT_ROOT/support/UMLMetamodel"
+				-I "$llvm_prefix/include"
+				-isysroot "$sdk_path"
+				-isystem "$llvm_prefix/include/c++/v1"
+				-resource-dir "$clang_resource_dir"
+				-isystem "$clang_resource_dir/include"
+				-isystem "$sdk_path/usr/include"
+				-std=gnu++2b
+				-fparse-all-comments
+				-debug
+			)
+			;;
+		Linux)
+			FALLBACK_CLANG_ARGS=(
+				-I "$PROJECT_ROOT/inc"
+				-I "$PROJECT_ROOT/support/UMLMetamodel"
+				-I /usr/lib/llvm-18/include
+				-std=gnu++2b
+				-fparse-all-comments
+				-debug
+			)
+			;;
+		*)
+			echo "Unsupported platform: $platform" >&2
+			return 1
+			;;
+	esac
+}
+
 CPPUML_BIN="$(detect_native_cppuml)"
+build_fallback_clang_args
 
 args_array=("TreeParserVisitor" \
 	"TreeParserConsumer" \
@@ -63,13 +136,8 @@ echo First Test "===============================================================
 	--scale-diagram=0.75 \
 	--ignore-macro=LOG4CXX \
 	--public-only \
-	../src/*.cpp \
-	-- -I ../inc \
-	-I ../support/UMLMetamodel \
-	-I /usr/lib/llvm-18/include \
-	-std=gnu++2b \
-	-fparse-all-comments \
-	-debug
+	"$PROJECT_ROOT"/src/*.cpp \
+	-- "${FALLBACK_CLANG_ARGS[@]}"
 
 echo Second Test "===================================================================================================="
 "$CPPUML_BIN" --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
@@ -88,10 +156,5 @@ echo Second Test "==============================================================
 	--max-descent=2 \
 	--scale-diagram=0.75 \
 	--ignore-macro=LOG4CXX \
-	../src/*.cpp \
-	-- -I ../inc \
-	-I ../support/UMLMetamodel \
-	-I /usr/lib/llvm-18/include \
-	-std=gnu++2b \
-	-fparse-all-comments \
-	-debug
+	"$PROJECT_ROOT"/src/*.cpp \
+	-- "${FALLBACK_CLANG_ARGS[@]}"
