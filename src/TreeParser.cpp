@@ -697,7 +697,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	addHeaderComment(newClass, m_context->getFullLoc(declaration->getBeginLoc()));
 	initializeClassOwnership(newClass, classRecord->nameParts, this);
 
-	if (!declaration->isCompleteDefinition())
+	if (!declaration->isCompleteDefinition() || classRecord->fullyInitialized)
 		return true;
 
 	if (declaration->isUnion())
@@ -710,6 +710,8 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	addFriends(newClass, declaration, this);
 	addAttributes(newClass, declaration, this);
 	addOperations(newClass, declaration, this);
+
+	classRecord->fullyInitialized	= true;
 
 	return true;
 }

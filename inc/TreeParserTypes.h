@@ -70,6 +70,7 @@ struct ClassRecord
 	std::string			fullyQualifiedName;
 	std::vector<std::string>	nameParts;
 	std::shared_ptr<ClassImpl>	node;
+	bool				fullyInitialized	= false;
 };
 
 typedef std::vector<std::shared_ptr<ClassRecord>>						ClassList;

@@ -1,20 +1,5 @@
 @startuml
 
-class testbed_templates_Holder as "testbed::templates::Holder"
-class testbed_templates_Holder<T : typename>
-class testbed_templates_Holder {
---
-	{method} +Holder
-	{method} +get <<const>>
-	{method} +Holder
-	{method} +Holder
-	{method} +get <<const>>
-	{method} +Holder
-	{method} +Holder
-	{method} +get <<const>>
-	{method} +Holder
-	{method} +Holder
-}
 class testbed_core_PublicEngine as "testbed::core::PublicEngine"
 class testbed_core_PublicEngine {
 	nested : testbed::core::PublicEngine::Nested
@@ -38,6 +23,13 @@ interface testbed_core_PublicEngine_Nested as "testbed::core::PublicEngine::Nest
 interface testbed_core_PublicEngine_Nested
 class testbed_core_Auditor as "testbed::core::Auditor"
 class testbed_core_Auditor
+class testbed_templates_Holder as "testbed::templates::Holder"
+class testbed_templates_Holder<T : typename>
+class testbed_templates_Holder {
+--
+	{method} +Holder
+	{method} +get <<const>>
+}
 class testbed_relations_Aggregator as "testbed::relations::Aggregator"
 class testbed_relations_Aggregator {
 	base_ref : testbed::core::Base
@@ -83,10 +75,10 @@ testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
 
 ' ---- Associations ==============================
 testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
-testbed_relations_Aggregator --> testbed_templates_Holder
 testbed_relations_Aggregator --> testbed_core_Base
-testbed_relations_Aggregator --> testbed_core_PublicEngine
 testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
+testbed_relations_Aggregator --> testbed_core_PublicEngine
+testbed_relations_Aggregator --> testbed_templates_Holder
 
 ' ---- Dependencies ==============================
 
@@ -98,17 +90,17 @@ note left of testbed_templates_Holder
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:63:1 [Full]
   /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:88:1 [Full]
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:103:1 [Full]
-end note
-note left of testbed_core_PublicEngine
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:71:19
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:76:1 [Full]
 end note
 note left of testbed_core_PublicEngine
 /* Public engine combines inheritance, friends, nesting, and operators.
 end_note
  This line should remain inert inside exported note blocks.*/
+end note
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:103:1 [Full]
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:71:19
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:76:1 [Full]
+note left of testbed_core_PublicEngine
 end note
 note left of testbed_relations_Aggregator
 -- Source Locations --
