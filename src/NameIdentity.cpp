@@ -37,8 +37,10 @@
 #include <Type.h>
 
 #include <clang/AST/Decl.h>			// for NamedDecl, FunctionDecl
+#include <clang/AST/ASTContext.h>
 #include <clang/AST/DeclCXX.h>			// for CXXMethodDecl
 #include <clang/AST/Type.h>			// for QualType, Type
+#include <clang/Basic/SourceManager.h>
 
 #include <algorithm>
 #include <cctype>
@@ -78,6 +80,118 @@ std::shared_ptr<const UML::CommonStructure::NamedElement>
 bool hasNamedOwner(const std::shared_ptr<const UML::CommonStructure::NamedElement> & owner)
 {
 	return owner && !owner->getName().empty();
+}
+
+bool isFunctionLikeContext(const clang::DeclContext * context)
+{
+	return llvm::isa<clang::FunctionDecl>(context) || llvm::isa<clang::BlockDecl>(context);
+}
+
+const clang::RecordDecl * getIdentityDecl(const clang::RecordDecl * decl)
+{
+	if (!decl)
+		return nullptr;
+
+	if (const clang::RecordDecl * definition = decl->getDefinition())
+		return llvm::dyn_cast<clang::RecordDecl>(definition->getCanonicalDecl());
+
+	return llvm::dyn_cast<clang::RecordDecl>(decl->getCanonicalDecl());
+}
+
+std::string buildContextPath(const clang::DeclContext * context, bool includeFunctions)
+{
+	std::vector<std::string> parts;
+
+	while (context)
+	{
+		if (const auto * named = llvm::dyn_cast<clang::NamedDecl>(context))
+		{
+			std::string name = named->getNameAsString();
+
+			if (!name.empty())
+			{
+				if (const auto * function = llvm::dyn_cast<clang::FunctionDecl>(context))
+				{
+					(void)function;
+
+					if (includeFunctions)
+						parts.push_back(name + "()");
+				}
+				else
+					parts.push_back(name);
+			}
+			else if (includeFunctions && llvm::isa<clang::FunctionDecl>(named))
+				parts.push_back("<anonymous func>");
+		}
+
+		context = context->getParent();
+	}
+
+	std::reverse(parts.begin(), parts.end());
+
+	std::string	fullName;
+
+	for (const auto & part : parts)
+		fullName += part + "::";
+
+	return fullName;
+}
+
+bool isFunctionLocalRecord(const clang::RecordDecl * decl)
+{
+	for (const clang::DeclContext * context = decl ? decl->getDeclContext() : nullptr;
+	  context;
+	  context = context->getParent())
+		if (isFunctionLikeContext(context))
+			return true;
+
+	return false;
+}
+
+std::string buildLocationSuffix(const clang::RecordDecl * decl)
+{
+	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
+
+	if (!identityDecl)
+		return "@unknown";
+
+	const clang::SourceManager &	sourceManager(identityDecl->getASTContext().getSourceManager());
+	clang::SourceLocation		location(identityDecl->getLocation());
+
+	if (const clang::RecordDecl * definition = identityDecl->getDefinition())
+		location = definition->getLocation();
+
+	location = sourceManager.getSpellingLoc(location);
+
+	if (!location.isValid())
+		return "@unknown";
+
+	return std::string("@") + std::to_string(sourceManager.getSpellingLineNumber(location)) + ":" +
+	  std::to_string(sourceManager.getSpellingColumnNumber(location));
+}
+
+std::string buildRecordLeafName(const clang::RecordDecl * decl)
+{
+	if (!decl)
+		return std::string();
+
+	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
+	const clang::RecordDecl *	resolvedDecl(identityDecl ? identityDecl : decl);
+	std::string			name(resolvedDecl->getNameAsString());
+	const bool			localRecord(isFunctionLocalRecord(resolvedDecl));
+	const std::string		locationSuffix(buildLocationSuffix(resolvedDecl));
+
+	if (const auto * cxxDecl = llvm::dyn_cast<clang::CXXRecordDecl>(resolvedDecl);
+	  cxxDecl && cxxDecl->isLambda())
+		return "<lambda" + locationSuffix + ">";
+
+	if (!name.empty())
+		return localRecord ? name + locationSuffix : name;
+
+	if (resolvedDecl->isAnonymousStructOrUnion() && resolvedDecl->getTypedefNameForAnonDecl())
+		return resolvedDecl->getTypedefNameForAnonDecl()->getNameAsString();
+
+	return "<anonymous_record" + locationSuffix + ">";
 }
 
 QualifiedNameCacheEntry buildCacheEntry(const std::shared_ptr<const UML::CommonStructure::NamedElement> & element,
@@ -275,39 +389,24 @@ std::vector<std::string> buildNameStringVector(const std::string & qualifiedName
 
 std::string getPseudoQualifiedName(const clang::NamedDecl * decl)
 {
-	std::vector<std::string> parts;
-
-	const clang::DeclContext *	ctx = decl ? decl->getDeclContext() : nullptr;
-
-	while (ctx)
-	{
-		if (const auto * named = dyn_cast<clang::NamedDecl>(ctx))
-		{
-			std::string name = named->getNameAsString();
-
-			if (!name.empty())
-			{
-				if (const auto * function = dyn_cast<clang::FunctionDecl>(ctx))
-					parts.push_back(name + "()");
-				else
-					parts.push_back(name);
-			}
-			else if (isa<clang::FunctionDecl>(named))
-				parts.push_back("<anonymous func>");
-		}
-
-		ctx = ctx->getParent();
-	}
-
-	std::reverse(parts.begin(), parts.end());
-
-	std::string	fullName;
-
-	for (const auto & p : parts)
-		fullName += p + "::";
+	std::string	fullName(buildContextPath(decl ? decl->getDeclContext() : nullptr, true));
 
 	if (decl)
 		fullName += decl->getNameAsString();
+
+	return fullName;
+}
+
+std::string getRecordIdentity(const clang::RecordDecl * decl)
+{
+	if (!decl)
+		return std::string();
+
+	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
+	const clang::RecordDecl *	resolvedDecl(identityDecl ? identityDecl : decl);
+	std::string			fullName(buildContextPath(resolvedDecl->getDeclContext(), false));
+
+	fullName += buildRecordLeafName(resolvedDecl);
 
 	return fullName;
 }

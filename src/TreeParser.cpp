@@ -634,7 +634,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	extractConfigurationFromComments(declaration);
 
 	std::string	name(declaration->getNameAsString());
-	std::string			fullyQualifiedName(getPseudoQualifiedName(declaration));
+	std::string			fullyQualifiedName(getRecordIdentity(declaration));
 
 	if (name.empty())
 	{
@@ -643,20 +643,12 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 			name	= declaration->getTypedefNameForAnonDecl()->getNameAsString();
 		}
 		else
-		{
-			name	= declaration->getQualifiedNameAsString();
-		}
+			name	= fullyQualifiedName;
 
 		std::size_t qLoc(name.rfind("::"));
 
 		if (qLoc != std::string::npos)
 			name	= name.substr(qLoc + 2);
-
-		if (name.starts_with("(anonymous ") || name.starts_with("(unnamed "))
-			name	= "<anonymous_" + std::to_string(anonymousClassCount++) + ">";
-
-		if (fullyQualifiedName.empty() || fullyQualifiedName.back() == ':')
-			fullyQualifiedName.append(name);
 	}
 
 	std::shared_ptr<ClassRecord>	classRecord(findClass(fullyQualifiedName));
@@ -699,16 +691,14 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	else
 		newClass	= classRecord->node;
 
-	if (!appendLocationCommentOnce(newClass, m_context->getFullLoc(declaration->getBeginLoc()),
-	  declaration->isCompleteDefinition() ? " [Full]" : ""))
-		return true;
+	(void )appendLocationCommentOnce(newClass, m_context->getFullLoc(declaration->getBeginLoc()),
+	  declaration->isCompleteDefinition() ? " [Full]" : "");
 
 	addHeaderComment(newClass, m_context->getFullLoc(declaration->getBeginLoc()));
+	initializeClassOwnership(newClass, classRecord->nameParts, this);
 
 	if (!declaration->isCompleteDefinition())
 		return true;
-
-	initializeClassOwnership(newClass, classRecord->nameParts, this);
 
 	if (declaration->isUnion())
 		newClass->addStereotype(std::make_shared<StereotypeUnion>());
@@ -874,7 +864,7 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 	{
 		std::string		signatureKey(buildFunctionDeclSignatureKey(*functionDecl, this));
 		clang::CXXRecordDecl *	parentClassDecl(methodDecl->getParent());
-		std::string		fullyQualifiedName(getPseudoQualifiedName(parentClassDecl));
+		std::string		fullyQualifiedName(getRecordIdentity(parentClassDecl));
 		ClassList::iterator	parentClass(std::find_if(m_classList.begin(), m_classList.end(),
 					  [ & fullyQualifiedName ] (auto & c) { return c->fullyQualifiedName == fullyQualifiedName; }));
 

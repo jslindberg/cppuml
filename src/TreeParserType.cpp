@@ -683,13 +683,13 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		assert(baseClass && "Record/class/struct type has no CXXRecordDecl.");
 
-		fullyQualifiedName	= getPseudoQualifiedName(baseClass);
+		fullyQualifiedName	= getRecordIdentity(baseClass);
 
 		LLVM_DEBUG({llvm::dbgs() << "Descending class/record/union/struct " << fullyQualifiedName;});
 
 		const clang::TemplateSpecializationType *	tsType(baseType->getAs<clang::TemplateSpecializationType>());
 
-		if (fullyQualifiedName.contains("(anonymous)"))
+		if (fullyQualifiedName.contains("<anonymous_record"))
 		{
 			LLVM_DEBUG({llvm::dbgs() << "Found anonymous buildType Class " << fullyQualifiedName;});
 
@@ -849,7 +849,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		const clang::CXXRecordDecl *	baseClass(icnType->getDecl());
 
-		fullyQualifiedName	= getPseudoQualifiedName(baseClass);
+		fullyQualifiedName	= getRecordIdentity(baseClass);
 
 		std::shared_ptr<ClassRecord> existingRecord(treeParser->findClass(fullyQualifiedName));
 
@@ -963,7 +963,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 		const clang::ClassTemplateDecl *templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 		const clang::CXXRecordDecl *	templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 		const std::string
-		  fullyQualifiedName(templateClass ? getPseudoQualifiedName(templateClass) : "UNNAMED");
+		  fullyQualifiedName(templateClass ? getRecordIdentity(templateClass) : "UNNAMED");
 		std::shared_ptr<ClassRecord>	rootRecord(treeParser->findClass(fullyQualifiedName));
 
 		//
@@ -1021,7 +1021,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 			const clang::CXXRecordDecl *
 			 templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 			const std::string
-			  fullyQualifiedName(templateClass ? getPseudoQualifiedName(templateClass) : "UNNAMED");
+			  fullyQualifiedName(templateClass ? getRecordIdentity(templateClass) : "UNNAMED");
 			std::shared_ptr<ClassRecord>	rootRecord(treeParser->findClass(fullyQualifiedName));
 
 			LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tTemplate from name " << fullyQualifiedName;});

@@ -77,7 +77,7 @@ static std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl
 	if (!declaration)
 		return std::shared_ptr<ClassImpl>();
 
-	std::string			fullyQualifiedName(getPseudoQualifiedName(declaration));
+	std::string			fullyQualifiedName(getRecordIdentity(declaration));
 	std::shared_ptr<ClassRecord>	classRecord(treeParser->findClass(fullyQualifiedName));
 
 	if (!classRecord->node)
@@ -107,6 +107,13 @@ void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
 
 	if (containingNS)
 	{
+		if (newClass->getOwner())
+		{
+			assert(newClass->getOwner() == containingNS &&
+			  "Class already has an owner that does not match the expected containing namespace.");
+			return;
+		}
+
 		newClass->setOwner(containingNS);
 		newClass->setNamespaceKW(containingNS);
 		containingNS->addOwnedType(newClass);
@@ -128,6 +135,13 @@ void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
 
 		if (containingClass)
 		{
+			if (newClass->getOwner())
+			{
+				assert(newClass->getOwner() == containingClass &&
+				  "Class already has an owner that does not match the expected containing class.");
+				return;
+			}
+
 			newClass->setOwner(containingClass);
 			newClass->setNamespaceKW(containingClass);
 			containingClass->addNestedClassifier(newClass);
@@ -587,7 +601,7 @@ static const std::string getTypeQualifiedName(const clang::TemplateSpecializatio
 		//
 		// This string needs to be copied for some reason.  It doesn't persist, even though the object returning it does(?).
 		//
-		return treeParser->getPseudoQualifiedName(templateClass);
+		return getRecordIdentity(templateClass);
 	}
 }
 
@@ -624,7 +638,7 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 			  canonicalType->isStructureType())
 			{
 				clang::CXXRecordDecl *	decl(canonicalType->getAsCXXRecordDecl());
-				return std::make_tuple(getPseudoQualifiedName(decl), decl);
+				return std::make_tuple(getRecordIdentity(decl), decl);
 			}
 			else if (canonicalType->getTypeClass() == clang::Type::TemplateSpecialization)
 			{
@@ -636,7 +650,7 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 				clang::CXXRecordDecl *	templateClass(templateClassDecl ?
 				  templateClassDecl->getTemplatedDecl() : nullptr);
 
-				return std::make_tuple(getPseudoQualifiedName(templateClass), templateClass);
+				return std::make_tuple(getRecordIdentity(templateClass), templateClass);
 			}
 			else
 				return std::make_tuple(std::string("Undeclared typedef ") + nnSpec->getAsType()->getTypeClassName(),

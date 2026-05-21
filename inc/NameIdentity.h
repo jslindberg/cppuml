@@ -48,6 +48,7 @@ namespace clang
 	class NamedDecl;
 	class FunctionDecl;
 	class QualType;
+	class RecordDecl;
 }
 
 using TypeIdentityResolver = std::function<std::string(const clang::QualType &)>;
@@ -68,6 +69,11 @@ extern std::vector<std::string> buildNameStringVector(const std::string & qualif
 // Build a pseudo-qualified name for a clang declaration, including local scopes that lack true qualifiers.
 //
 extern std::string getPseudoQualifiedName(const clang::NamedDecl * decl);
+//
+// Build a stable identity key for a clang record declaration, including synthetic names for unnamed
+// and function-local records.
+//
+extern std::string getRecordIdentity(const clang::RecordDecl * decl);
 //
 // Build a pseudo-qualified name for a clang function declaration including signature owner context.
 //
