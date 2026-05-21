@@ -79,6 +79,15 @@ extern std::string getRecordIdentity(const clang::RecordDecl * decl);
 //
 extern std::string getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionDecl);
 //
+// Build the operation name used for signature identity, preserving conversion targets and avoiding
+// template-argument stripping on real operators.
+//
+extern std::string buildFunctionIdentityName(const clang::FunctionDecl & functionDecl);
+//
+// Build a normalized trailing-constraint identity for functions that use requires clauses.
+//
+extern std::string buildFunctionConstraintIdentity(const clang::FunctionDecl & functionDecl);
+//
 // Build a normalized signature key for a UML operation from its name and parameter types.
 //
 extern std::string buildOperationSignatureKey(const UML::Classification::Operation & operation);

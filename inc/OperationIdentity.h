@@ -53,6 +53,11 @@ class TreeParserVisitor;
 std::string	buildSignatureTypeIdentity(const clang::QualType & qType, TreeParserVisitor * treeParser);
 
 //
+// Build a canonicalized parameter identity for declaration/definition matching across spelling differences.
+//
+std::string	buildMatchingTypeIdentity(const clang::QualType & qType, TreeParserVisitor * treeParser);
+
+//
 // Build a normalized signature key for a function declaration using parser-driven type naming.
 //
 std::string	buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDecl, TreeParserVisitor * treeParser);

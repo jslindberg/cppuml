@@ -24,6 +24,7 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
 #include "CPPStereotypes.h"
+#include "NameIdentity.h"
 #include "OperationIdentity.h"
 #include "TreeParser.h"
 #include "TreeParserOperation.h"
@@ -211,6 +212,8 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 	if (functionDecl->isVariadic())
 		op->addStereotype(std::make_shared<StereotypeVariadic>());
 
+	op->setConstraintIdentity(buildFunctionConstraintIdentity(*functionDecl));
+
 	if (resultType)
 	{
 		std::shared_ptr<ParameterImpl>	returnParameter(std::make_shared<ParameterImpl>());
@@ -243,6 +246,7 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 			p->setName(parmName.empty() ? "_" : parmName);
 			p->setType(parmType);
 			p->setSignatureIdentity(buildSignatureTypeIdentity(parmDecl->getType(), treeParser));
+			p->setMatchingIdentity(buildMatchingTypeIdentity(parmDecl->getType(), treeParser));
 
 			clang::Expr *	defaultValue(parmDecl->getDefaultArg());
 

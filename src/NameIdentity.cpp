@@ -44,6 +44,7 @@
 #include <clang/AST/PrettyPrinter.h>
 #include <clang/AST/TemplateBase.h>
 #include <clang/AST/Type.h>			// for QualType, Type
+#include <clang/Lex/Lexer.h>
 #include <clang/Basic/SourceManager.h>
 
 #include <algorithm>
@@ -73,6 +74,32 @@ std::string normalizeNameComponent(const std::string & rawName)
 		cleanName.push_back(std::isspace(static_cast<unsigned char>(c)) ? '_' : c);
 
 	return cleanName;
+}
+
+std::string normalizeSpaceSeparatedText(const std::string & rawText)
+{
+	std::string normalized;
+	bool inWhitespace(false);
+
+	normalized.reserve(rawText.size());
+
+	for (const char c : rawText)
+	{
+		if (std::isspace(static_cast<unsigned char>(c)))
+		{
+			inWhitespace = true;
+			continue;
+		}
+
+		if (inWhitespace && !normalized.empty() && normalized.back() != '<' && normalized.back() != '(' &&
+		  normalized.back() != ':' && c != '>' && c != ')' && c != ',' && c != '*' && c != '&' && c != ':')
+			normalized.push_back(' ');
+
+		normalized.push_back(c);
+		inWhitespace = false;
+	}
+
+	return normalized;
 }
 
 std::string sanitizeIdentityComponent(const std::string & rawValue)
@@ -212,6 +239,8 @@ const clang::RecordDecl * getIdentityDecl(const clang::RecordDecl * decl)
 	return llvm::dyn_cast<clang::RecordDecl>(decl->getCanonicalDecl());
 }
 
+std::string buildRecordLeafName(const clang::RecordDecl * decl);
+
 std::string buildContextPath(const clang::DeclContext * context, bool includeFunctions)
 {
 	std::vector<std::string> parts;
@@ -251,6 +280,46 @@ std::string buildContextPath(const clang::DeclContext * context, bool includeFun
 	return fullName;
 }
 
+std::string buildIdentityContextPath(const clang::DeclContext * context)
+{
+	std::vector<std::string> parts;
+
+	while (context)
+	{
+		if (const auto * recordDecl = llvm::dyn_cast<clang::RecordDecl>(context))
+		{
+			const clang::RecordDecl * identityDecl(getIdentityDecl(recordDecl));
+			const clang::RecordDecl * resolvedDecl(identityDecl ? identityDecl : recordDecl);
+			std::string name(buildRecordLeafName(resolvedDecl));
+
+			if (const auto * specialization =
+			  llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(resolvedDecl))
+				name += buildTemplateSpecializationSuffix(specialization);
+
+			if (!name.empty())
+				parts.push_back(name);
+		}
+		else if (const auto * named = llvm::dyn_cast<clang::NamedDecl>(context))
+		{
+			std::string name(named->getNameAsString());
+
+			if (!name.empty())
+				parts.push_back(name);
+		}
+
+		context = context->getParent();
+	}
+
+	std::reverse(parts.begin(), parts.end());
+
+	std::string fullName;
+
+	for (const auto & part : parts)
+		fullName += part + "::";
+
+	return fullName;
+}
+
 bool isFunctionLocalRecord(const clang::RecordDecl * decl)
 {
 	for (const clang::DeclContext * context = decl ? decl->getDeclContext() : nullptr;
@@ -270,6 +339,20 @@ std::string normalizeFunctionNameForSignature(const std::string & rawFunctionNam
 	std::string::size_type templateStart(rawFunctionName.find('<'));
 
 	return templateStart == std::string::npos ? rawFunctionName : rawFunctionName.substr(0, templateStart);
+}
+
+std::string getSourceTextForRange(const clang::SourceRange & range, const clang::ASTContext & context)
+{
+	if (range.isInvalid())
+		return std::string();
+
+	const clang::SourceManager & sourceManager(context.getSourceManager());
+	clang::CharSourceRange charRange(clang::Lexer::getAsCharRange(range, sourceManager, context.getLangOpts()));
+
+	if (charRange.isInvalid())
+		return std::string();
+
+	return clang::Lexer::getSourceText(charRange, sourceManager, context.getLangOpts()).str();
 }
 
 std::string buildLocationSuffix(const clang::RecordDecl * decl)
@@ -528,7 +611,7 @@ std::string getRecordIdentity(const clang::RecordDecl * decl)
 
 	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
 	const clang::RecordDecl *	resolvedDecl(identityDecl ? identityDecl : decl);
-	std::string			fullName(buildContextPath(resolvedDecl->getDeclContext(), false));
+	std::string			fullName(buildIdentityContextPath(resolvedDecl->getDeclContext()));
 
 	fullName += buildRecordLeafName(resolvedDecl);
 
@@ -545,6 +628,40 @@ std::string getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionD
 		return std::string();
 
 	return normalizeFunctionNameForSignature(getPseudoQualifiedName(functionDecl));
+}
+
+std::string buildFunctionIdentityName(const clang::FunctionDecl & functionDecl)
+{
+	if (const clang::CXXConversionDecl * conversionDecl = clang::dyn_cast<clang::CXXConversionDecl>(&functionDecl))
+	{
+		if (const clang::TypeSourceInfo * typeSourceInfo = conversionDecl->getTypeSourceInfo())
+		{
+			std::string typeText(getSourceTextForRange(typeSourceInfo->getTypeLoc().getSourceRange(),
+			  functionDecl.getASTContext()));
+
+			if (!typeText.empty())
+				return std::string("operator ") + normalizeSpaceSeparatedText(typeText);
+		}
+	}
+
+	return normalizeFunctionNameForSignature(functionDecl.isCXXClassMember() ?
+	  functionDecl.getDeclName().getAsString() :
+	  getPseudoQualifiedFunctionName(&functionDecl));
+}
+
+std::string buildFunctionConstraintIdentity(const clang::FunctionDecl & functionDecl)
+{
+	const clang::AssociatedConstraint & associatedConstraint(functionDecl.getTrailingRequiresClause());
+
+	if (const clang::Expr * requiresClause = associatedConstraint.ConstraintExpr)
+	{
+		std::string constraintText(getSourceTextForRange(requiresClause->getSourceRange(), functionDecl.getASTContext()));
+
+		if (!constraintText.empty())
+			return std::string(" requires ") + normalizeSpaceSeparatedText(constraintText);
+	}
+
+	return std::string();
 }
 
 std::string buildOperationSignatureKey(const UML::Classification::Operation & operation)
@@ -580,6 +697,9 @@ std::string buildOperationSignatureKey(const UML::Classification::Operation & op
 
 	signature << ")" << buildOperationQualifierIdentity(operation);
 
+	if (const OperationImpl * operationImpl = dynamic_cast<const OperationImpl *>(&operation))
+		signature << operationImpl->getConstraintIdentity();
+
 	return signature.str();
 }
 
@@ -588,9 +708,7 @@ std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDe
 {
 	std::stringstream	signature;
 	const clang::FunctionDecl * canonicalDecl(functionDecl.getCanonicalDecl());
-	std::string functionName(normalizeFunctionNameForSignature(canonicalDecl->isCXXClassMember() ?
-	  canonicalDecl->getDeclName().getAsString() :
-	  getPseudoQualifiedFunctionName(canonicalDecl)));
+	std::string functionName(buildFunctionIdentityName(*canonicalDecl));
 
 	signature << functionName << "(";
 
@@ -606,7 +724,8 @@ std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDe
 		signature << (resolver ? resolver(parmDecl->getType()) : parmDecl->getType().getAsString());
 	}
 
-	signature << ")" << buildMethodQualifierIdentity(functionDecl);
+	signature << ")" << buildMethodQualifierIdentity(functionDecl) <<
+	  buildFunctionConstraintIdentity(*canonicalDecl);
 
 	return signature.str();
 }

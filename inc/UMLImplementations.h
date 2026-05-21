@@ -123,6 +123,7 @@ private:
 	bool			m_isVolatileMethod = false;
 	bool			m_isVariadic = false;
 	OperationRefQualifier	m_refQualifier = OperationRefQualifier::None;
+	std::string		m_constraintIdentity;
 public:
 	using UML::CommonStructure::Element::setOwner;
 	using UML::Classification::Operation::setType;
@@ -140,17 +141,24 @@ public:
 	bool				isVariadic(void) const				{ return m_isVariadic; }
 	void				setRefQualifier(OperationRefQualifier refQualifier)	{ m_refQualifier = refQualifier; }
 	OperationRefQualifier		getRefQualifier(void) const			{ return m_refQualifier; }
+	void				setConstraintIdentity(const std::string & constraintIdentity)
+						{ m_constraintIdentity = constraintIdentity; }
+	const std::string &		getConstraintIdentity(void) const		{ return m_constraintIdentity; }
 };
 class ParameterImpl : public virtual UML::Classification::Parameter
 {
 private:
 	std::string	m_signatureIdentity;
+	std::string	m_matchingIdentity;
 public:
 	using UML::Classification::Parameter::setDefaultKW;
 
 	void				setSignatureIdentity(const std::string & signatureIdentity)
 						{ m_signatureIdentity = signatureIdentity; }
 	const std::string &		getSignatureIdentity(void) const	{ return m_signatureIdentity; }
+	void				setMatchingIdentity(const std::string & matchingIdentity)
+						{ m_matchingIdentity = matchingIdentity; }
+	const std::string &		getMatchingIdentity(void) const		{ return m_matchingIdentity; }
 };
 class TemplateBindingImpl : public virtual UML::CommonStructure::TemplateBinding
 {

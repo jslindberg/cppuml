@@ -490,7 +490,9 @@ void addOperations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 	// Go back to CXXRecordDecl to find constructors and destructor if not found in methods().
 	// Also test defaultedDestructorIsDeleted(), etc., to add/remove defaulted constructors.
 	//
-	for (clang::CXXMethodDecl * methodDecl : declaration->methods())
+	auto addOperationForMethod =
+	  [newClass, declaration, treeParser]
+	  (clang::CXXMethodDecl * methodDecl)
 	{
 		bool	isStatic(methodDecl->isStatic());
 		bool	isInstance(methodDecl->isInstance());
@@ -502,19 +504,11 @@ void addOperations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 		methodDecl	= methodDecl->getCanonicalDecl();
 
 		if (treeParser->findOperationByDecl(methodDecl))
-			continue;
+			return;
 
 		treeParser->extractConfigurationFromComments(methodDecl);
 
-		std::string	functionName(methodDecl->getNameAsString());
-
-		//
-		// [Some?] templated methods ALWAYS have their template parameters appended to the name string.  Remove that.
-		//
-		size_t		templateStart(functionName.find('<'));
-
-		if (!functionName.starts_with("operator") && templateStart != std::string::npos)
-			functionName	= functionName.substr(0, templateStart);
+		std::string	functionName(buildFunctionIdentityName(*methodDecl));
 
 		auto [resultType, resultTypeName, resultCardinality]	= buildType(methodDecl->getReturnType(), newClass, treeParser);
 
@@ -547,7 +541,16 @@ void addOperations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 
 //		buildFunctionBody(newClass, op, methodDecl);
 //		addExpressions(methodDecl (??), std::string());
-	}
+	};
+
+	for (clang::CXXConstructorDecl * constructorDecl : declaration->ctors())
+		addOperationForMethod(constructorDecl);
+
+	if (clang::CXXDestructorDecl * destructorDecl = declaration->getDestructor())
+		addOperationForMethod(destructorDecl);
+
+	for (clang::CXXMethodDecl * methodDecl : declaration->methods())
+		addOperationForMethod(methodDecl);
 }
 
 } // namespace TreeParserClass

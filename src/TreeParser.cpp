@@ -245,24 +245,31 @@ std::shared_ptr<UML::StructuredClassifiers::Class>
 		}
 
 		std::shared_ptr<ClassRecord>	intermediateRecord(findClass(intermediateFQN.str()));
-
-		assert(!intermediateRecord->node &&
-		  "Class was not found in its namespace, but was found in the total class list.");
-
-		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
-		intermediateRecord->node	= newClass;
-		parentClass			= newClass;
-		newClass->setName(intermediateRecord->nameParts.back());
-
 		std::shared_ptr<PackageImpl>
 		  containingNS(std::dynamic_pointer_cast<PackageImpl>(findContainingNamespace(intermediateRecord->nameParts)));
 
-		
 		assert(containingNS && "Unable to find namespace for despite having just done that.");
 
-		newClass->setOwner(containingNS);
-		newClass->setNamespaceKW(containingNS);
-		containingNS->addOwnedType(newClass);
+		if (intermediateRecord->node)
+			parentClass = intermediateRecord->node;
+		else
+		{
+			std::shared_ptr<ClassImpl> newClass(std::make_shared<ClassImpl>());
+			intermediateRecord->node = newClass;
+			parentClass = newClass;
+			newClass->setName(intermediateRecord->nameParts.back());
+		}
+
+		if (!parentClass->getOwner())
+		{
+			std::shared_ptr<ClassImpl> parentClassImpl(std::dynamic_pointer_cast<ClassImpl>(parentClass));
+
+			assert(parentClassImpl && "Expected ClassImpl when materializing containing class.");
+
+			parentClassImpl->setOwner(containingNS);
+			parentClassImpl->setNamespaceKW(containingNS);
+			containingNS->addOwnedType(parentClassImpl);
+		}
 	}
 
 	for (++namePartIndex; namePartIndex < (fullyQualifiedName.size()-1); namePartIndex++)
@@ -809,6 +816,36 @@ std::shared_ptr<OperationImpl> TreeParserVisitor::findOperationBySignature(std::
 	return findOperationBySignature(owningClass, buildFunctionDeclSignatureKey(*functionDecl, this));
 }
 
+static std::shared_ptr<OperationImpl> findMatchingOperation(std::shared_ptr<ClassImpl> owningClass,
+  const clang::FunctionDecl * functionDecl,
+  TreeParserVisitor * treeParser)
+{
+	if (!owningClass || !functionDecl)
+		return std::shared_ptr<OperationImpl>();
+
+	for (const std::shared_ptr<UML::Classification::Operation> & operation : owningClass->getOwnedOperation())
+		if (const std::shared_ptr<OperationImpl> operationImpl = std::dynamic_pointer_cast<OperationImpl>(operation))
+			if (operationMatchesFunctionDecl(*operationImpl, *functionDecl, treeParser))
+				return operationImpl;
+
+	return std::shared_ptr<OperationImpl>();
+}
+
+static UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(clang::AccessSpecifier accessSpecifier)
+{
+	switch(accessSpecifier)
+	{
+	case clang::AS_public:
+		return UML::CommonStructure::PUBLIC;
+	case clang::AS_protected:
+		return UML::CommonStructure::PROTECTED;
+	case clang::AS_private:
+		return UML::CommonStructure::PRIVATE;
+	case clang::AS_none:
+		return UML::CommonStructure::PACKAGE;
+	}
+}
+
 void TreeParserVisitor::indexOperationDecl(const clang::FunctionDecl * functionDecl,
   std::shared_ptr<OperationImpl> operation)
 {
@@ -909,9 +946,35 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 			op	= findOperationBySignature(methodClass, signatureKey);
 
 		if (!op)
+			op	= findMatchingOperation(methodClass, functionDecl, this);
+
+		if (!op)
 		{
-			if (functionDecl->getPrimaryTemplate() ||
-			  functionDecl->getTemplatedKind() != clang::FunctionDecl::TK_NonTemplate)
+			const bool isTemplatedMethod(functionDecl->getPrimaryTemplate() ||
+			  functionDecl->getTemplatedKind() != clang::FunctionDecl::TK_NonTemplate);
+
+			if ((!parentClass->fullyInitialized || !methodDecl->isOutOfLine()) && !isTemplatedMethod)
+			{
+				extractConfigurationFromComments(functionDecl);
+
+				std::string functionName(buildFunctionIdentityName(*functionDecl));
+				auto [resultType, resultTypeName, resultCardinality] =
+				  buildType(functionDecl->getReturnType(), methodClass, this);
+
+				op = buildOperation(functionName, resultType, methodClass, functionDecl, this);
+				indexOperationDecl(functionDecl, op);
+
+				op->setVisibility(getVisibilityFromAccessSpecifier(methodDecl->getAccess()));
+				op->setLower(resultCardinality == "*" ? 0 : 1);
+				op->setIsAbstract(methodDecl->isPureVirtual());
+				op->setUpper
+				  (resultCardinality == "*" ? std::numeric_limits<unsigned>::max() :
+				  std::atoi(resultCardinality.c_str()));
+
+				return true;
+			}
+
+			if (isTemplatedMethod)
 				return true;
 
 			clang::FullSourceLoc		fullLocation(m_context->getFullLoc(functionDecl->getBeginLoc()));
@@ -939,6 +1002,9 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 
 		if (!op)
 			op	= findOperationBySignature(methodClass, signatureKey);
+
+		if (!op)
+			op	= findMatchingOperation(methodClass, functionDecl, this);
 
 		if (!op)
 		{
