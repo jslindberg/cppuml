@@ -281,9 +281,31 @@ static std::shared_ptr<UML::CommonStructure::Type>
 	  baseTemplateClassifier->getOwnedTemplateSignature() &&
 	  "Attempted to instantiate template with no TemplateSignature.");
 
-	std::shared_ptr<ClassImpl>		instantiation(new ClassImpl);
+	std::shared_ptr<ClassImpl>		instantiation;
 	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);
+	std::shared_ptr<ClassRecord>		instantiationRecord;
 
+	if (treeParser && tsType && tsType->getAsCXXRecordDecl())
+	{
+		instantiationRecord = treeParser->findClass(getRecordIdentity(tsType->getAsCXXRecordDecl()));
+		instantiationRecord->suppressExport = true;
+
+		if (instantiationRecord->node)
+			instantiation = instantiationRecord->node;
+	}
+
+	if (!instantiation)
+	{
+		instantiation = std::make_shared<ClassImpl>();
+
+		if (instantiationRecord)
+			instantiationRecord->node = instantiation;
+	}
+
+	if (!instantiation->getTemplateBinding().empty())
+		return instantiation;
+
+	instantiation->setIsTemplatePlaceholder(true);
 	instantiation->setName(baseTemplateClassifier->getName());
 	instantiation->setOwner(baseTemplateClassifier->getOwner());	// Add the instantiation to the template's class/package.
 	instantiation->setNamespaceKW(baseTemplateClassifier->getNamespaceKW());

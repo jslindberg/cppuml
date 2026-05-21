@@ -27,6 +27,7 @@
 #include "CPPStereotypes.h"
 #include "NameIdentity.h"
 #include "OperationIdentity.h"
+#include "UMLImplementations.h"
 #include "UMLConfig.h"
 #include "UtilityFunctions.h"
 
@@ -661,8 +662,12 @@ void PlantUMLHelpers::addAssociation(const UMLConfig & config,
 		  std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(toClass))
 		{
 			std::string typeString;
+			const std::shared_ptr<const ClassImpl> actualClassImpl =
+			  std::dynamic_pointer_cast<const ClassImpl>(actualClass);
 
-			if (isPureVirtual(actualClass))
+			if (actualClassImpl && actualClassImpl->isTemplatePlaceholder())
+				typeString = interfaceString;
+			else if (isPureVirtual(actualClass))
 				typeString = interfaceString;
 			else if (isAbstract(actualClass))
 				typeString = abstractString;

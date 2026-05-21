@@ -40,6 +40,9 @@
 #include <clang/AST/Decl.h>			// for NamedDecl, FunctionDecl
 #include <clang/AST/ASTContext.h>
 #include <clang/AST/DeclCXX.h>			// for CXXMethodDecl
+#include <clang/AST/DeclTemplate.h>
+#include <clang/AST/PrettyPrinter.h>
+#include <clang/AST/TemplateBase.h>
 #include <clang/AST/Type.h>			// for QualType, Type
 #include <clang/Basic/SourceManager.h>
 
@@ -47,6 +50,8 @@
 #include <cctype>
 #include <map>
 #include <sstream>
+#include <llvm/ADT/SmallVector.h>
+#include <llvm/Support/raw_ostream.h>
 
 namespace
 {
@@ -68,6 +73,114 @@ std::string normalizeNameComponent(const std::string & rawName)
 		cleanName.push_back(std::isspace(static_cast<unsigned char>(c)) ? '_' : c);
 
 	return cleanName;
+}
+
+std::string sanitizeIdentityComponent(const std::string & rawValue)
+{
+	std::string	cleanValue;
+
+	cleanValue.reserve(rawValue.size());
+
+	for (const std::string::value_type c : rawValue)
+		cleanValue.push_back(std::isalnum(static_cast<unsigned char>(c)) ? c : '_');
+
+	if (cleanValue.empty())
+		return "value";
+
+	return cleanValue;
+}
+
+std::string stringifyTemplateArgument(const clang::TemplateArgument & arg, const clang::ASTContext & context);
+
+std::string stringifyTemplateArgumentList(const llvm::ArrayRef<clang::TemplateArgument> & args,
+  const clang::ASTContext & context)
+{
+	std::stringstream	out;
+	bool			firstArgument(true);
+
+	for (const clang::TemplateArgument & arg : args)
+	{
+		if (firstArgument)
+			firstArgument = false;
+		else
+			out << "__";
+
+		out << stringifyTemplateArgument(arg, context);
+	}
+
+	return out.str();
+}
+
+std::string stringifyTemplateArgument(const clang::TemplateArgument & arg, const clang::ASTContext & context)
+{
+	switch(arg.getKind())
+	{
+	case clang::TemplateArgument::Null:
+		return "n_null";
+	case clang::TemplateArgument::Type:
+		return std::string("t_") + sanitizeIdentityComponent(arg.getAsType().getAsString());
+	case clang::TemplateArgument::Declaration:
+	{
+		const clang::ValueDecl * declaration(arg.getAsDecl());
+		std::string declarationName(declaration ? declaration->getQualifiedNameAsString() : "");
+
+		if (declarationName.empty() && declaration)
+			declarationName = declaration->getNameAsString();
+
+		return std::string("d_") + sanitizeIdentityComponent(declarationName.empty() ? "declaration" : declarationName);
+	}
+	case clang::TemplateArgument::NullPtr:
+		return "p_nullptr";
+	case clang::TemplateArgument::Integral:
+	{
+		llvm::SmallVector<char> llvmString(1 + arg.getAsIntegral().getBitWidth() * 3 / 10);
+		arg.getAsIntegral().toString(llvmString);
+
+		return std::string("i_") + sanitizeIdentityComponent(std::string(llvmString.begin(), llvmString.end()));
+	}
+	case clang::TemplateArgument::StructuralValue:
+	{
+		std::string structuralValue;
+		llvm::raw_string_ostream stream(structuralValue);
+
+		arg.getAsStructuralValue().printPretty(stream, context, arg.getStructuralValueType());
+		stream.flush();
+
+		return std::string("s_") + sanitizeIdentityComponent(structuralValue.empty() ? "structural" : structuralValue);
+	}
+	case clang::TemplateArgument::Template:
+	{
+		const clang::TemplateDecl * templateDecl(arg.getAsTemplate().getAsTemplateDecl());
+		std::string templateName(templateDecl ? templateDecl->getQualifiedNameAsString() : "template");
+
+		return std::string("m_") + sanitizeIdentityComponent(templateName);
+	}
+	case clang::TemplateArgument::TemplateExpansion:
+		return std::string("x_") + stringifyTemplateArgument(arg.getPackExpansionPattern(), context);
+	case clang::TemplateArgument::Expression:
+		return "e_expr";
+	case clang::TemplateArgument::Pack:
+		return std::string("k_") + stringifyTemplateArgumentList(arg.pack_elements(), context);
+	}
+}
+
+std::string buildTemplateSpecializationSuffix(const clang::ClassTemplateSpecializationDecl * specialization)
+{
+	if (!specialization)
+		return std::string();
+
+	const clang::ASTContext & context(specialization->getASTContext());
+	std::string argumentIdentity;
+
+	if (specialization->getTemplateArgs().size() > 0)
+		argumentIdentity = stringifyTemplateArgumentList(specialization->getTemplateArgs().asArray(), context);
+	else
+		argumentIdentity = stringifyTemplateArgumentList(specialization->getTemplateInstantiationArgs().asArray(), context);
+
+	if (argumentIdentity.empty())
+		argumentIdentity = "specialization";
+
+	return std::string("<") + argumentIdentity + ">";
 }
 
 std::shared_ptr<const UML::CommonStructure::NamedElement>
@@ -409,6 +522,10 @@ std::string getRecordIdentity(const clang::RecordDecl * decl)
 
 	fullName += buildRecordLeafName(resolvedDecl);
 
+	if (const clang::ClassTemplateSpecializationDecl * specialization =
+	  llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(resolvedDecl))
+		fullName += buildTemplateSpecializationSuffix(specialization);
+
 	return fullName;
 }
 
@@ -467,10 +584,15 @@ std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDe
 {
 	std::stringstream	signature;
 	const clang::FunctionDecl * canonicalDecl(functionDecl.getCanonicalDecl());
-
-	signature << (canonicalDecl->isCXXClassMember() ?
+	std::string functionName(canonicalDecl->isCXXClassMember() ?
 	  canonicalDecl->getDeclName().getAsString() :
-	  getPseudoQualifiedFunctionName(canonicalDecl)) << "(";
+	  getPseudoQualifiedFunctionName(canonicalDecl));
+	std::size_t templateStart(functionName.find('<'));
+
+	if (templateStart != std::string::npos)
+		functionName = functionName.substr(0, templateStart);
+
+	signature << functionName << "(";
 
 	bool	firstParameter(true);
 

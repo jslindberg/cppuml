@@ -71,6 +71,7 @@ struct ClassRecord
 	std::vector<std::string>	nameParts;
 	std::shared_ptr<ClassImpl>	node;
 	bool				fullyInitialized	= false;
+	bool				suppressExport		= false;
 };
 
 typedef std::vector<std::shared_ptr<ClassRecord>>						ClassList;

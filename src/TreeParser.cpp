@@ -615,6 +615,10 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 			LLVM_DEBUG({llvm::dbgs() << "NULL CLASS FOUND:  " << c->fullyQualifiedName;});
 			continue;
 		}
+
+		if (c->suppressExport)
+			continue;
+
 		classes.emplace_back(c->node);
 	}
 
@@ -652,6 +656,9 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	}
 
 	std::shared_ptr<ClassRecord>	classRecord(findClass(fullyQualifiedName));
+
+	if (clang::isa<clang::ClassTemplateSpecializationDecl>(declaration))
+		classRecord->suppressExport = true;
 
 	LLVM_DEBUG({llvm::dbgs() << "Class " << name << " is " << fullyQualifiedName;});
 
@@ -693,6 +700,18 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 
 	(void )appendLocationCommentOnce(newClass, m_context->getFullLoc(declaration->getBeginLoc()),
 	  declaration->isCompleteDefinition() ? " [Full]" : "");
+
+	if (const clang::ClassTemplateSpecializationDecl * specializationDecl =
+	  clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(declaration))
+		if (const clang::ClassTemplateDecl * specializedTemplate = specializationDecl->getSpecializedTemplate())
+		{
+			std::shared_ptr<ClassRecord> rootTemplateRecord(findClass(getRecordIdentity(specializedTemplate->getTemplatedDecl())));
+
+			if (rootTemplateRecord->node && rootTemplateRecord->node != newClass)
+				(void )appendLocationCommentOnce(rootTemplateRecord->node,
+				  m_context->getFullLoc(declaration->getBeginLoc()),
+				  declaration->isCompleteDefinition() ? " [Full]" : "");
+		}
 
 	addHeaderComment(newClass, m_context->getFullLoc(declaration->getBeginLoc()));
 	initializeClassOwnership(newClass, classRecord->nameParts, this);
@@ -880,6 +899,10 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 
 		if (!op)
 		{
+			if (functionDecl->getPrimaryTemplate() ||
+			  functionDecl->getTemplatedKind() != clang::FunctionDecl::TK_NonTemplate)
+				return true;
+
 			clang::FullSourceLoc		fullLocation(m_context->getFullLoc(functionDecl->getBeginLoc()));
 
 			reportWarning(fullLocation, __FUNCTION__, ":  ",

@@ -57,6 +57,8 @@ public:
 };
 class ClassImpl : public virtual UML::StructuredClassifiers::Class
 {
+private:
+	bool	m_isTemplatePlaceholder = false;
 public:
 	using UML::CommonStructure::Element::setOwner;
 	using UML::CommonStructure::NamedElement::setNamespaceKW;
@@ -67,6 +69,9 @@ public:
 	{
 		return _ownedOperation;
 	}
+
+	void	setIsTemplatePlaceholder(bool isTemplatePlaceholder)	{ m_isTemplatePlaceholder = isTemplatePlaceholder; }
+	bool	isTemplatePlaceholder(void) const			{ return m_isTemplatePlaceholder; }
 };
 class GeneralizationImpl : public virtual UML::Classification::Generalization
 {
