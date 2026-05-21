@@ -38,9 +38,19 @@ namespace UML
 namespace clang
 {
 	class FunctionDecl;
+	class QualType;
 }
 
 class TreeParserVisitor;
+
+//
+// Build a normalized signature key for a function declaration using parser-driven type naming.
+//
+//
+// Build a stable parameter type identity for operation signature matching while preserving
+// cv/ref/pointer qualifiers that are significant for overload resolution.
+//
+std::string	buildSignatureTypeIdentity(const clang::QualType & qType, TreeParserVisitor * treeParser);
 
 //
 // Build a normalized signature key for a function declaration using parser-driven type naming.

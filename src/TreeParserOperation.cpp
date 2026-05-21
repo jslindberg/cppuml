@@ -24,6 +24,7 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
 #include "CPPStereotypes.h"
+#include "OperationIdentity.h"
 #include "TreeParser.h"
 #include "TreeParserOperation.h"
 #include "TreeParserStatement.h"
@@ -241,6 +242,7 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 
 			p->setName(parmName.empty() ? "_" : parmName);
 			p->setType(parmType);
+			p->setSignatureIdentity(buildSignatureTypeIdentity(parmDecl->getType(), treeParser));
 
 			clang::Expr *	defaultValue(parmDecl->getDefaultArg());
 

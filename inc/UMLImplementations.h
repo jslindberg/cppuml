@@ -138,8 +138,14 @@ public:
 };
 class ParameterImpl : public virtual UML::Classification::Parameter
 {
+private:
+	std::string	m_signatureIdentity;
 public:
 	using UML::Classification::Parameter::setDefaultKW;
+
+	void				setSignatureIdentity(const std::string & signatureIdentity)
+						{ m_signatureIdentity = signatureIdentity; }
+	const std::string &		getSignatureIdentity(void) const	{ return m_signatureIdentity; }
 };
 class TemplateBindingImpl : public virtual UML::CommonStructure::TemplateBinding
 {

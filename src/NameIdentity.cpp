@@ -26,6 +26,7 @@
 #include "NameIdentity.h"
 
 #include "CPPStereotypes.h"
+#include "UMLImplementations.h"
 
 #include <NamedElement.h>
 #include <Operation.h>
@@ -442,6 +443,16 @@ std::string buildOperationSignatureKey(const UML::Classification::Operation & op
 			firstParameter = false;
 		else
 			signature << ",";
+
+		if (const std::shared_ptr<const ParameterImpl> parameterImpl =
+		  std::dynamic_pointer_cast<const ParameterImpl>(parameter))
+		{
+			if (!parameterImpl->getSignatureIdentity().empty())
+			{
+				signature << parameterImpl->getSignatureIdentity();
+				continue;
+			}
+		}
 
 		signature << buildTypeIdentity(parameter->getType());
 	}

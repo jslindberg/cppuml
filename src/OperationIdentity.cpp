@@ -30,12 +30,41 @@
 #include <NamedElement.h>
 #include <Type.h>
 
+#include <llvm/Support/Casting.h>
+
+#include <clang/AST/Type.h>
+
 using namespace TreeParserType;
 
 namespace
 {
-std::string buildParserTypeIdentity(const clang::QualType & qType, TreeParserVisitor * treeParser)
+std::string buildSignatureTypeIdentityImpl(const clang::QualType & qType, TreeParserVisitor * treeParser)
 {
+	const clang::Type *	typePtr(qType.getTypePtrOrNull());
+
+	if (!typePtr)
+		return "<null>";
+
+	if (const clang::ReferenceType * referenceType = llvm::dyn_cast<clang::ReferenceType>(typePtr))
+	{
+		const std::string pointeeIdentity(buildSignatureTypeIdentityImpl(referenceType->getPointeeType(), treeParser));
+
+		return pointeeIdentity + (referenceType->isLValueReferenceType() ? " &" : " &&");
+	}
+
+	if (const clang::PointerType * pointerType = llvm::dyn_cast<clang::PointerType>(typePtr))
+		return buildSignatureTypeIdentityImpl(pointerType->getPointeeType(), treeParser) + " *";
+
+	if (const clang::MemberPointerType * memberPointerType = llvm::dyn_cast<clang::MemberPointerType>(typePtr))
+		return buildSignatureTypeIdentityImpl(memberPointerType->getPointeeType(), treeParser) + " *";
+
+	std::string qualifiers;
+
+	if (qType.isConstQualified())
+		qualifiers += "const ";
+	if (qType.isVolatileQualified())
+		qualifiers += "volatile ";
+
 	auto [type, typeName, cardinality] =
 	  buildType(qType, std::shared_ptr<UML::CommonStructure::Type>(), treeParser);
 
@@ -43,21 +72,26 @@ std::string buildParserTypeIdentity(const clang::QualType & qType, TreeParserVis
 	(void )cardinality;
 
 	if (!type)
-		return "<null>";
+		return qualifiers + "<null>";
 
 	if (const std::shared_ptr<const UML::CommonStructure::NamedElement> namedType =
 	  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(type))
-		return buildQualifiedName(namedType);
+		return qualifiers + buildQualifiedName(namedType);
 
-	return type->getName();
+	return qualifiers + type->getName();
 }
+}
+
+std::string buildSignatureTypeIdentity(const clang::QualType & qType, TreeParserVisitor * treeParser)
+{
+	return buildSignatureTypeIdentityImpl(qType, treeParser);
 }
 
 std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDecl, TreeParserVisitor * treeParser)
 {
 	return ::buildFunctionDeclSignatureKey(functionDecl,
 	  [treeParser]
-	  (const clang::QualType & qType) { return buildParserTypeIdentity(qType, treeParser); });
+	  (const clang::QualType & qType) { return buildSignatureTypeIdentity(qType, treeParser); });
 }
 
 bool operationMatchesFunctionDecl(const UML::Classification::Operation & operation,
@@ -66,5 +100,5 @@ bool operationMatchesFunctionDecl(const UML::Classification::Operation & operati
 {
 	return ::operationMatchesFunctionDecl(operation, functionDecl,
 	  [treeParser]
-	  (const clang::QualType & qType) { return buildParserTypeIdentity(qType, treeParser); });
+	  (const clang::QualType & qType) { return buildSignatureTypeIdentity(qType, treeParser); });
 }
