@@ -88,15 +88,15 @@ testbed_core_PublicEngine +-- testbed_core_PublicEngine_Nested
 ' ---- Comments ==================================
 note left of testbed_templates_Holder
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:63:1 [Full]
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:88:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:92:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:117:1 [Full]
 end note
 note left of testbed_core_PublicEngine
 /* Public engine combines inheritance, friends, nesting, and operators.
 end_note
  This line should remain inert inside exported note blocks.*/
 end note
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:103:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:132:1 [Full]
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:71:19
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:76:1 [Full]

@@ -168,7 +168,7 @@ end_note
 end note
 note left of testbed_templates_Buffer
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:43:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:72:1 [Full]
 end note
 note left of "testbed_templates"
 -- Source Locations --

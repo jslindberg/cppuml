@@ -262,6 +262,16 @@ bool isFunctionLocalRecord(const clang::RecordDecl * decl)
 	return false;
 }
 
+std::string normalizeFunctionNameForSignature(const std::string & rawFunctionName)
+{
+	if (rawFunctionName.starts_with("operator"))
+		return rawFunctionName;
+
+	std::string::size_type templateStart(rawFunctionName.find('<'));
+
+	return templateStart == std::string::npos ? rawFunctionName : rawFunctionName.substr(0, templateStart);
+}
+
 std::string buildLocationSuffix(const clang::RecordDecl * decl)
 {
 	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
@@ -534,13 +544,7 @@ std::string getPseudoQualifiedFunctionName(const clang::FunctionDecl * functionD
 	if (!functionDecl)
 		return std::string();
 
-	std::string	functionName(getPseudoQualifiedName(functionDecl));
-	std::size_t	templateStart(functionName.find('<'));
-
-	if (templateStart != std::string::npos)
-		functionName = functionName.substr(0, templateStart);
-
-	return functionName;
+	return normalizeFunctionNameForSignature(getPseudoQualifiedName(functionDecl));
 }
 
 std::string buildOperationSignatureKey(const UML::Classification::Operation & operation)
@@ -584,13 +588,9 @@ std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDe
 {
 	std::stringstream	signature;
 	const clang::FunctionDecl * canonicalDecl(functionDecl.getCanonicalDecl());
-	std::string functionName(canonicalDecl->isCXXClassMember() ?
+	std::string functionName(normalizeFunctionNameForSignature(canonicalDecl->isCXXClassMember() ?
 	  canonicalDecl->getDeclName().getAsString() :
-	  getPseudoQualifiedFunctionName(canonicalDecl));
-	std::size_t templateStart(functionName.find('<'));
-
-	if (templateStart != std::string::npos)
-		functionName = functionName.substr(0, templateStart);
+	  getPseudoQualifiedFunctionName(canonicalDecl)));
 
 	signature << functionName << "(";
 

@@ -25,66 +25,68 @@
 #include "OperationIdentity.h"
 
 #include "NameIdentity.h"
-#include "TreeParserType.h"
+#include "TreeParser.h"
 
-#include <NamedElement.h>
-#include <Type.h>
-
-#include <llvm/Support/Casting.h>
-
+#include <clang/AST/ASTContext.h>
+#include <clang/AST/PrettyPrinter.h>
 #include <clang/AST/Type.h>
 
-using namespace TreeParserType;
+#include <cctype>
 
 namespace
 {
-std::string buildSignatureTypeIdentityImpl(const clang::QualType & qType, TreeParserVisitor * treeParser)
+clang::PrintingPolicy buildSignaturePrintingPolicy(TreeParserVisitor * treeParser)
 {
-	const clang::Type *	typePtr(qType.getTypePtrOrNull());
+	clang::PrintingPolicy printingPolicy(treeParser && treeParser->getContext() ?
+	  treeParser->getContext()->getPrintingPolicy() :
+	  clang::PrintingPolicy(clang::LangOptions()));
 
-	if (!typePtr)
-		return "<null>";
+	printingPolicy.SuppressTagKeyword	= true;
+	printingPolicy.SuppressScope		= false;
+	printingPolicy.FullyQualifiedName	= false;
+	printingPolicy.AnonymousTagLocations	= false;
+	printingPolicy.UsePreferredNames	= false;
+	printingPolicy.SplitTemplateClosers	= false;
 
-	if (const clang::ReferenceType * referenceType = llvm::dyn_cast<clang::ReferenceType>(typePtr))
+	return printingPolicy;
+}
+
+std::string normalizeSignatureTypeIdentity(std::string typeIdentity)
+{
+	std::string normalized;
+	bool inWhitespace(false);
+
+	normalized.reserve(typeIdentity.size());
+
+	for (const char c : typeIdentity)
 	{
-		const std::string pointeeIdentity(buildSignatureTypeIdentityImpl(referenceType->getPointeeType(), treeParser));
+		if (std::isspace(static_cast<unsigned char>(c)))
+		{
+			inWhitespace = true;
+			continue;
+		}
 
-		return pointeeIdentity + (referenceType->isLValueReferenceType() ? " &" : " &&");
+		if (inWhitespace && !normalized.empty() && normalized.back() != '<' && normalized.back() != '(' &&
+		  c != '>' && c != ')' && c != ',' && c != '*' && c != '&')
+			normalized.push_back(' ');
+
+		normalized.push_back(c);
+		inWhitespace = false;
 	}
 
-	if (const clang::PointerType * pointerType = llvm::dyn_cast<clang::PointerType>(typePtr))
-		return buildSignatureTypeIdentityImpl(pointerType->getPointeeType(), treeParser) + " *";
+	if (normalized.empty())
+		return "<unspecified type>";
 
-	if (const clang::MemberPointerType * memberPointerType = llvm::dyn_cast<clang::MemberPointerType>(typePtr))
-		return buildSignatureTypeIdentityImpl(memberPointerType->getPointeeType(), treeParser) + " *";
-
-	std::string qualifiers;
-
-	if (qType.isConstQualified())
-		qualifiers += "const ";
-	if (qType.isVolatileQualified())
-		qualifiers += "volatile ";
-
-	auto [type, typeName, cardinality] =
-	  buildType(qType, std::shared_ptr<UML::CommonStructure::Type>(), treeParser);
-
-	(void )typeName;
-	(void )cardinality;
-
-	if (!type)
-		return qualifiers + "<null>";
-
-	if (const std::shared_ptr<const UML::CommonStructure::NamedElement> namedType =
-	  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(type))
-		return qualifiers + buildQualifiedName(namedType);
-
-	return qualifiers + type->getName();
+	return normalized;
 }
 }
 
 std::string buildSignatureTypeIdentity(const clang::QualType & qType, TreeParserVisitor * treeParser)
 {
-	return buildSignatureTypeIdentityImpl(qType, treeParser);
+	if (qType.isNull())
+		return "<null>";
+
+	return normalizeSignatureTypeIdentity(qType.getAsString(buildSignaturePrintingPolicy(treeParser)));
 }
 
 std::string buildFunctionDeclSignatureKey(const clang::FunctionDecl & functionDecl, TreeParserVisitor * treeParser)

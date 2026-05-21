@@ -501,15 +501,19 @@ void addOperations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 
 		methodDecl	= methodDecl->getCanonicalDecl();
 
+		if (treeParser->findOperationByDecl(methodDecl))
+			continue;
+
 		treeParser->extractConfigurationFromComments(methodDecl);
 
 		std::string	functionName(methodDecl->getNameAsString());
-		size_t		templateStart(functionName.find('<'));
 
 		//
 		// [Some?] templated methods ALWAYS have their template parameters appended to the name string.  Remove that.
 		//
-		if (templateStart != std::string::npos)
+		size_t		templateStart(functionName.find('<'));
+
+		if (!functionName.starts_with("operator") && templateStart != std::string::npos)
 			functionName	= functionName.substr(0, templateStart);
 
 		auto [resultType, resultTypeName, resultCardinality]	= buildType(methodDecl->getReturnType(), newClass, treeParser);

@@ -883,15 +883,26 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 
 	if (clang::CXXMethodDecl * methodDecl = clang::dyn_cast<clang::CXXMethodDecl>(functionDecl))
 	{
-		std::string		signatureKey(buildFunctionDeclSignatureKey(*functionDecl, this));
-		clang::CXXRecordDecl *	parentClassDecl(methodDecl->getParent());
-		std::string		fullyQualifiedName(getRecordIdentity(parentClassDecl));
-		ClassList::iterator	parentClass(std::find_if(m_classList.begin(), m_classList.end(),
-					  [ & fullyQualifiedName ] (auto & c) { return c->fullyQualifiedName == fullyQualifiedName; }));
+		std::string			signatureKey(buildFunctionDeclSignatureKey(*functionDecl, this));
+		clang::CXXRecordDecl *		parentClassDecl(methodDecl->getParent());
+		std::string			fullyQualifiedName(getRecordIdentity(parentClassDecl));
+		std::shared_ptr<ClassRecord>	parentClass(findClass(fullyQualifiedName));
 
-		assert(parentClass != m_classList.end() && "Class not found when visiting function decl.");
+		if (!parentClass->node)
+		{
+			methodClass = std::make_shared<ClassImpl>();
+			parentClass->node = methodClass;
 
-		methodClass	= (*parentClass)->node;
+			std::string className(parentClassDecl ? parentClassDecl->getNameAsString() : "");
+
+			if (className.empty())
+				className = parentClass->nameParts.empty() ? fullyQualifiedName : parentClass->nameParts.back();
+
+			methodClass->setName(className);
+		}
+		else
+			methodClass = parentClass->node;
+
 		op		= findOperationByDecl(functionDecl);
 
 		if (!op)

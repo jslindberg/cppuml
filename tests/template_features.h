@@ -38,6 +38,35 @@ constexpr TokenCount operator""_tokens(unsigned long long value)
     return TokenCount(value);
 }
 
+enum class ParseMode {
+    Fast,
+    Slow
+};
+
+template <typename T>
+struct OverloadToken {
+    using value_type = T;
+};
+
+struct SignatureProbe {
+    using mode_type = ParseMode;
+
+    void assign(ParseMode mode);
+    void assign(int raw_mode);
+
+    void load(mode_type mode);
+    void load(unsigned int raw_count);
+
+    void route(OverloadToken<TokenCount> token);
+    void route(OverloadToken<int> token);
+};
+
+template <typename Left, typename Right>
+struct TemplateComparator {
+    void compare(const Left &left, const Right &right) const {}
+    void compare(const Right &left, const Left &right) const {}
+};
+
 /// Fixed buffer to exercise array and template parsing.
 template <typename T, int Extent>
 class Buffer {
@@ -158,5 +187,6 @@ using IntBuffer = Buffer<int, 4>;
 using TokenBuffer = Buffer<TokenCount, 2>;
 typedef Holder<testbed::core::PublicEngine *> EngineHolder;
 using TokenHolder = Holder<TokenCount>;
+using ProbeComparator = TemplateComparator<TokenCount, ParseMode>;
 
 } // namespace testbed::templates
