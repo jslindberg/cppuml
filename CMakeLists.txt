@@ -65,16 +65,10 @@ if(LLVM_LIBRARY_DIRS)
 	)
 endif()
 
-set(LLVM_LINK_COMPONENTS Support)
-
 # Link with the library
 target_link_libraries(${PROJECT_NAME} PRIVATE
 	UMLMetamodel
 	clangTooling
-	clangFrontend
-	clangAST
-	clangBasic
-	LLVM
 	)
 
 if(BUILD_TESTING)
