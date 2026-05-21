@@ -187,6 +187,16 @@ PlantUMLSequenceLetter::PlantUMLSequenceLetter(const UMLExportContext & context,
 	m_context(context),
 	m_spec(spec)
 {
+	for (const std::shared_ptr<UML::StructuredClassifiers::Class> & c : m_context.classes)
+	{
+		if (!c)
+			continue;
+
+		std::string qualifiedName(buildQualifiedName(c));
+		m_qualifiedNamesByClass[c.get()] = qualifiedName;
+		m_aliasesByClass[c.get()] = buildAlias(c);
+		m_classesByQualifiedName[qualifiedName] = c;
+	}
 }
 
 void PlantUMLSequenceLetter::writeUML(void) const
@@ -232,8 +242,8 @@ void PlantUMLSequenceLetter::writeUML(void) const
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classesToDraw)
 	{
-		std::string className(buildQualifiedName(c));
-		std::string classAlias(buildAlias(c));
+		std::string className(m_qualifiedNamesByClass.at(c.get()));
+		std::string classAlias(m_aliasesByClass.at(c.get()));
 		bool anyFunctionsDrawn(false);
 
 		diagram.initialClass = c;
@@ -248,7 +258,7 @@ void PlantUMLSequenceLetter::writeUML(void) const
 				if (!op->getMethod().empty())
 				{
 					anyFunctionsDrawn = true;
-					diagram.drawnClasses.insert(c);
+					diagram.trackClass(c, className, classAlias);
 					drawFunction(diagram, m_context.classes, className, classAlias, "", op->getName(), op, true);
 				}
 			}
@@ -256,7 +266,7 @@ void PlantUMLSequenceLetter::writeUML(void) const
 
 		if (anyFunctionsDrawn)
 		{
-			diagram.drawnClasses.insert(c);
+			diagram.trackClass(c, className, classAlias);
 
 			std::stringstream nameStream;
 			nameStream << (UMLConfig().isSimpleSequenceObjects() ? c->getName() : className);
@@ -324,26 +334,21 @@ void PlantUMLSequenceLetter::drawSequenceClass(std::stringstream & outClasses, c
 }
 
 bool PlantUMLSequenceLetter::isSequenceClassDrawn(const std::string & name,
-  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const
+  const SequenceDiagram & diagram) const
 {
-	for (std::shared_ptr<const UML::StructuredClassifiers::Class> receiver : drawnClasses)
-		if (buildAlias(receiver) == name)
-			return true;
-
-	return false;
+	return diagram.drawnClassAliases.contains(name);
 }
 
 std::tuple<std::shared_ptr<const UML::StructuredClassifiers::Class>, bool>
   PlantUMLSequenceLetter::findActualReceiver(const std::string & receiverName,
-  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const
+  const SequenceDiagram & diagram) const
 {
-	for (std::shared_ptr<const UML::StructuredClassifiers::Class> receiver : drawnClasses)
-		if (buildQualifiedName(receiver) == receiverName)
-			return std::make_tuple(receiver, false);
+	if (auto drawn = diagram.drawnClassesByQualifiedName.find(receiverName);
+	  drawn != diagram.drawnClassesByQualifiedName.end())
+		return std::make_tuple(drawn->second, false);
 
-	for (std::shared_ptr<UML::StructuredClassifiers::Class> receiver : m_context.classes)
-		if (buildQualifiedName(receiver) == receiverName)
-			return std::make_tuple(receiver, true);
+	if (auto found = m_classesByQualifiedName.find(receiverName); found != m_classesByQualifiedName.end())
+		return std::make_tuple(found->second, true);
 
 	return std::make_tuple(std::shared_ptr<const UML::StructuredClassifiers::Class>(), false);
 }
@@ -564,13 +569,15 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 	std::shared_ptr<const UML::StructuredClassifiers::Class> actualReceiver;
 	bool isNew(false);
 
-	std::tie(actualReceiver, isNew) = findActualReceiver(dummyReceiverClass->getName(), diagram.drawnClasses);
+	std::tie(actualReceiver, isNew) = findActualReceiver(dummyReceiverClass->getName(), diagram);
 	fixReceiverName(actualReceiverName);
 
 	if (diagram.config.isSkipSTDObjects() && actualReceiverName.starts_with("std::"))
 		return;
 
-	std::string actualReceiverAlias(actualReceiver ? buildAlias(actualReceiver) : buildAliasFromName(actualReceiverName));
+	std::string actualReceiverAlias(actualReceiver ?
+	  m_aliasesByClass.at(actualReceiver.get()) :
+	  buildAliasFromName(actualReceiverName));
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> allTypeNames;
 	std::shared_ptr<const UML::Classification::Operation> op
 	  (std::dynamic_pointer_cast<UML::Classification::Operation>(message->getSignature()));
@@ -657,9 +664,9 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 		std::string fixedReceiverAlias(resolvedReceiverAlias);
 		fixReceiverName(fixedReceiverAlias);
 
-		if (!isSequenceClassDrawn(fixedReceiverAlias, diagram.drawnClasses))
+		if (!isSequenceClassDrawn(fixedReceiverAlias, diagram))
 		{
-			diagram.drawnClasses.insert(resolvedReceiver);
+			diagram.trackClass(resolvedReceiver, resolvedReceiverName, fixedReceiverAlias);
 
 			std::stringstream nameStream;
 			nameStream << (UMLConfig().isSimpleSequenceObjects() ? resolvedReceiver->getName() : resolvedReceiverName);
@@ -700,8 +707,9 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		for (const auto & [resolvedReceiver, resolvedOp] : dispatchTargets)
 		{
-			diagram.outMessages << groupType << " virtual call in " << buildQualifiedName(resolvedReceiver) << "\n";
-			drawResolvedCall(resolvedReceiver, buildQualifiedName(resolvedReceiver), buildAlias(resolvedReceiver),
+			diagram.outMessages << groupType << " virtual call in " << m_qualifiedNamesByClass.at(resolvedReceiver.get()) << "\n";
+			drawResolvedCall(resolvedReceiver, m_qualifiedNamesByClass.at(resolvedReceiver.get()),
+			  m_aliasesByClass.at(resolvedReceiver.get()),
 			  resolvedOp, std::exchange(firstTarget, false));
 			groupType = "else";
 		}
@@ -768,7 +776,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 		{
 			fixReceiverName(actualReceiverAlias);
 
-			if (isNew && !isSequenceClassDrawn(actualReceiverAlias, diagram.drawnClasses))
+			if (isNew && !isSequenceClassDrawn(actualReceiverAlias, diagram))
 			{
 				std::stringstream nameStream;
 				nameStream << (UMLConfig().isSimpleSequenceObjects() ? actualReceiver->getName() : actualReceiverName);
@@ -783,7 +791,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 					nameStream << templateString;
 				}
 
-				diagram.drawnClasses.insert(actualReceiver);
+				diagram.trackClass(actualReceiver, actualReceiverName, actualReceiverAlias);
 
 				std::stringstream typedefs;
 				std::string separator;
@@ -806,12 +814,12 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 		{
 			fixReceiverName(actualReceiverAlias);
 
-			if (!isSequenceClassDrawn(actualReceiverAlias, diagram.drawnClasses))
+			if (!isSequenceClassDrawn(actualReceiverAlias, diagram))
 			{
 				drawSequenceClass(diagram.outClasses, actualReceiverName, actualReceiverAlias, "");
 				std::shared_ptr<UML::StructuredClassifiers::Class> dummyClass(new UML::StructuredClassifiers::Class);
 				dummyClass->setName(actualReceiverName);
-				diagram.drawnClasses.insert(dummyClass);
+				diagram.trackClass(dummyClass, actualReceiverName, actualReceiverAlias);
 			}
 		}
 	}

@@ -33,6 +33,8 @@
 
 #include <Class.h>
 
+#include <unordered_set>
+
 PlantUMLExporter::PlantUMLExporter(const UMLConfig & config,
   const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) :
@@ -53,6 +55,13 @@ std::vector<LetterSpec> PlantUMLExporter::buildLetterSpecs(void) const
 	std::vector<LetterSpec> specs;
 	const UMLConfig & config(m_context.config);
 	bool outputGenerated(false);
+	std::unordered_set<std::string> knownClassNames;
+
+	knownClassNames.reserve(m_context.classes.size());
+
+	for (const std::shared_ptr<UML::StructuredClassifiers::Class> & candidate : m_context.classes)
+		if (candidate)
+			knownClassNames.insert(buildQualifiedName(candidate));
 
 	if (config.hasDiagram(DiagramTypes::CLASS) && !m_context.classes.empty())
 	{
@@ -102,14 +111,7 @@ std::vector<LetterSpec> PlantUMLExporter::buildLetterSpecs(void) const
 			else
 			{
 				std::string	className(function.substr(0, functionIndex));
-				bool		isKnownClass(false);
-
-				for (const std::shared_ptr<UML::StructuredClassifiers::Class> & candidate : m_context.classes)
-					if (candidate && buildQualifiedName(candidate) == className)
-					{
-						isKnownClass = true;
-						break;
-					}
+				bool		isKnownClass(knownClassNames.contains(className));
 
 				if (isKnownClass)
 				{

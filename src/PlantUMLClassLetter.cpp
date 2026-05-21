@@ -50,6 +50,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <unordered_map>
 
 #define DEBUG_TYPE "UMLExporter"
 
@@ -184,25 +185,26 @@ void PlantUMLClassLetter::writeUML(void) const
 		  drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 		generateBindingRealizations(attrTypes, drawnClasses, outClasses, outGeneralizations, writtenGeneralizations);
 
+		std::unordered_map<std::string, std::string> supplierAssociationStereotypes;
+
+		for (const std::shared_ptr<const UML::CommonStructure::Dependency> & dep : c->getClientDependency())
+			for (const std::shared_ptr<const UML::CommonStructure::NamedElement> & supplier : dep->getSupplier())
+				supplierAssociationStereotypes[buildQualifiedName(supplier)] +=
+				  PlantUMLHelpers::makeAssociationStereotypeString(dep);
+
 		for (const std::shared_ptr<const UML::Classification::Classifier> nc : c->getNestedClassifier())
 			PlantUMLHelpers::addAssociation(m_context.config, c, nc, drawnClasses, outClasses, outNestedClassifiers,
 			  nestedString, writtenNested);
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> attrType : attrTypes)
 		{
-			std::stringstream stereotypes;
 			std::string attrName(buildQualifiedName(attrType));
-
-			for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
-				for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
-					if (attrName == buildQualifiedName(supplier))
-					{
-						stereotypes << PlantUMLHelpers::makeAssociationStereotypeString(dep);
-						break;
-					}
+			const std::string stereotypes(supplierAssociationStereotypes.contains(attrName) ?
+			  supplierAssociationStereotypes.at(attrName) :
+			  "");
 
 			PlantUMLHelpers::addAssociation(m_context.config, c, attrType, drawnClasses, outClasses, outAssociations,
-			  associationString, writtenAssociations, stereotypes.str());
+			  associationString, writtenAssociations, stereotypes);
 		}
 
 		std::for_each(attrTypes.begin(), attrTypes.end(),
@@ -215,19 +217,13 @@ void PlantUMLClassLetter::writeUML(void) const
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> opType : opTypes)
 		{
-			std::stringstream stereotypes;
 			std::string attrName(buildQualifiedName(opType));
-
-			for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
-				for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
-					if (attrName == buildQualifiedName(supplier))
-					{
-						stereotypes << PlantUMLHelpers::makeAssociationStereotypeString(dep);
-						break;
-					}
+			const std::string stereotypes(supplierAssociationStereotypes.contains(attrName) ?
+			  supplierAssociationStereotypes.at(attrName) :
+			  "");
 
 			PlantUMLHelpers::addAssociation(m_context.config, c, opType, drawnClasses, outClasses, outDependencies,
-			  dependencyString, writtenAssociations, stereotypes.str());
+			  dependencyString, writtenAssociations, stereotypes);
 		}
 
 		for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())

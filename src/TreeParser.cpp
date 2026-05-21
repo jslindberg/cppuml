@@ -92,7 +92,7 @@ TreeParserVisitor::TreeParserVisitor(void)
 	  nameParts,
 	  newPackage
 	}));
-	m_namespaces.push_back(namespaceRecord);
+	indexNamespaceRecord(namespaceRecord);
 	newPackage->setName("");
 
 	std::shared_ptr<UML::CommonStructure::Comment>	locationComment(std::make_shared<UML::CommonStructure::Comment>());
@@ -104,6 +104,24 @@ TreeParserVisitor::TreeParserVisitor(void)
 	locationComment->setBody(ss.str());
 	newPackage->addOwnedComment(locationComment);
 	locationComment->addAnnotatedElement(newPackage);
+}
+
+void TreeParserVisitor::indexNamespaceRecord(std::shared_ptr<NamespaceRecord> namespaceRecord)
+{
+	if (!namespaceRecord)
+		return;
+
+	m_namespaces.push_back(namespaceRecord);
+	m_namespacesByQualifiedName[namespaceRecord->fullyQualifiedName] = namespaceRecord;
+}
+
+void TreeParserVisitor::indexClassRecord(std::shared_ptr<ClassRecord> classRecord)
+{
+	if (!classRecord)
+		return;
+
+	m_classList.push_back(classRecord);
+	m_classesByQualifiedName[classRecord->fullyQualifiedName] = classRecord;
 }
 
 void TreeParserVisitor::setContext(clang::ASTContext * context)
@@ -171,7 +189,7 @@ std::shared_ptr<UML::CommonStructure::Namespace>
 			  newPackage
 			}));
 
-			m_namespaces.push_back(namespaceRecord);
+			indexNamespaceRecord(namespaceRecord);
 			newPackage->setName(namePart);
 			newPackage->setNestingPackage(parentNamespace);
 			newPackage->setOwner(parentNamespace);
@@ -297,9 +315,10 @@ std::shared_ptr<UML::StructuredClassifiers::Class>
 
 std::shared_ptr<UML::CommonStructure::Namespace> TreeParserVisitor::findNamespace(const std::string & fullyQualifiedName) const
 {
-	for (const std::shared_ptr<NamespaceRecord> nst : m_namespaces)
-		if (fullyQualifiedName == nst->fullyQualifiedName)
-			return nst->node;
+	auto found(m_namespacesByQualifiedName.find(fullyQualifiedName));
+
+	if (found != m_namespacesByQualifiedName.end())
+		return found->second->node;
 
 	return std::shared_ptr<UML::CommonStructure::Namespace>();
 }
@@ -348,7 +367,7 @@ std::shared_ptr<UML::Packages::Package>
 		  newPackage
 		}));
 
-		m_namespaces.push_back(namespaceRecord);
+		indexNamespaceRecord(namespaceRecord);
 		newPackage->setName(nameParts[namePartIndex]);
 		newPackage->setNestingPackage(parentNamespace);
 		newPackage->setOwner(parentNamespace);
@@ -364,15 +383,16 @@ std::shared_ptr<UML::Packages::Package>
 std::shared_ptr<DummyEndpointRecord> TreeParserVisitor::findDummyClass(const clang::CXXRecordDecl * dummyClass,
   const std::string & fullyQualifiedName)
 {
-	for (std::shared_ptr<DummyEndpointRecord> & endpointRecord : m_dummyEndpoints)
-		if (fullyQualifiedName == endpointRecord->fullyQualifiedName)
-			return endpointRecord;
+	if (auto found = m_dummyEndpointsByQualifiedName.find(fullyQualifiedName);
+	  found != m_dummyEndpointsByQualifiedName.end())
+		return found->second;
 
 	m_dummyEndpoints.emplace_back
 	  (std::make_shared<DummyEndpointRecord>(DummyEndpointRecord{
 	    fullyQualifiedName,
 	    std::make_shared<UML::Interactions::Interaction>()
 	  }));
+	m_dummyEndpointsByQualifiedName[fullyQualifiedName] = m_dummyEndpoints.back();
 
 	std::shared_ptr<UML::Interactions::Interaction> &	endpointInteraction(m_dummyEndpoints.back()->interaction);
 	std::shared_ptr<UML::Interactions::Lifeline>		lifeline(new UML::Interactions::Lifeline);
@@ -766,18 +786,17 @@ void TreeParserVisitor::resolveGeneralizations(void)
 
 std::shared_ptr<ClassRecord> TreeParserVisitor::findClass(const std::string & fullyQualifiedName)
 {
-	for (std::shared_ptr<ClassRecord> c : m_classList)
-		if (c->fullyQualifiedName == fullyQualifiedName)
-			return c;
+	if (auto found = m_classesByQualifiedName.find(fullyQualifiedName); found != m_classesByQualifiedName.end())
+		return found->second;
 
 	std::shared_ptr<ClassRecord>	classRecord(std::make_shared<ClassRecord>(ClassRecord{
 	  fullyQualifiedName,
 	  buildNameStringVector(fullyQualifiedName),
 	  std::shared_ptr<ClassImpl>()
 	}));
-	m_classList.push_back(classRecord);
+	indexClassRecord(classRecord);
 
-	return m_classList.back();
+	return classRecord;
 }
 
 std::shared_ptr<OperationImpl> TreeParserVisitor::findOperationByDecl(const clang::FunctionDecl * functionDecl) const

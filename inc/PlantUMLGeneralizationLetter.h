@@ -30,6 +30,8 @@
 
 #include <memory>
 #include <set>
+#include <unordered_map>
+#include <vector>
 
 namespace UML
 {
@@ -75,6 +77,8 @@ private:
 
 	const UMLExportContext &		m_context;
 	LetterSpec				m_spec;
+	std::unordered_map<const UML::StructuredClassifiers::Class *,
+	  std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>>> m_childrenByBaseClass;
 };
 
 #endif // PLANTUMLGENERALIZATIONLETTER_H

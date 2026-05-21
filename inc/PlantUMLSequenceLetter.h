@@ -33,6 +33,8 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class UMLConfig;
@@ -83,6 +85,8 @@ private:
 		std::stringstream							outClasses;
 		std::stringstream							outMessages;
 		std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>>	drawnClasses;
+		std::unordered_set<std::string>					drawnClassAliases;
+		std::unordered_map<std::string, std::shared_ptr<const UML::StructuredClassifiers::Class>> drawnClassesByQualifiedName;
 		std::vector<std::string>						recursionStack;
 		std::shared_ptr<const UML::CommonStructure::NamedElement>		initialClass;
 		const UMLConfig &							config;
@@ -92,6 +96,18 @@ private:
 		// Initialize the per-diagram state bundle with the active configuration.
 		//
 		SequenceDiagram(const UMLConfig & _config) : config(_config) {}
+
+		void			trackClass(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
+					  const std::string & qualifiedName,
+					  const std::string & alias)
+					{
+						if (!c)
+							return;
+
+						drawnClasses.insert(c);
+						drawnClassAliases.insert(alias);
+						drawnClassesByQualifiedName[qualifiedName] = c;
+					}
 	};
 
 	//
@@ -109,13 +125,13 @@ private:
 	// Test whether a receiver name already corresponds to a class drawn in the sequence diagram.
 	//
 	bool			isSequenceClassDrawn(const std::string & name,
-				  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+				  const SequenceDiagram & diagram) const;
 	//
 	// Resolve a receiver name to the concrete UML class to use for sequence rendering.
 	//
 	std::tuple<std::shared_ptr<const UML::StructuredClassifiers::Class>, bool>
 				findActualReceiver(const std::string & receiverName,
-				  const std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> & drawnClasses) const;
+				  const SequenceDiagram & diagram) const;
 	//
 	// Build a stable PlantUML alias from a qualified participant name.
 	//
@@ -182,6 +198,9 @@ private:
 
 	const UMLExportContext &	m_context;
 	LetterSpec			m_spec;
+	std::unordered_map<const UML::StructuredClassifiers::Class *, std::string>	m_qualifiedNamesByClass;
+	std::unordered_map<const UML::StructuredClassifiers::Class *, std::string>	m_aliasesByClass;
+	std::unordered_map<std::string, std::shared_ptr<const UML::StructuredClassifiers::Class>> m_classesByQualifiedName;
 };
 
 #endif // PLANTUMLSEQUENCELETTER_H

@@ -83,6 +83,16 @@ PlantUMLGeneralizationLetter::PlantUMLGeneralizationLetter(const UMLExportContex
 	m_context(context),
 	m_spec(spec)
 {
+	for (const std::shared_ptr<UML::StructuredClassifiers::Class> & candidate : m_context.classes)
+	{
+		if (!candidate)
+			continue;
+
+		for (const std::shared_ptr<UML::Classification::Generalization> & generalization : candidate->getGeneralization())
+			if (std::shared_ptr<UML::StructuredClassifiers::Class> parentClass =
+			  std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(generalization->getGeneral()))
+				m_childrenByBaseClass[parentClass.get()].push_back(candidate);
+	}
 }
 
 void PlantUMLGeneralizationLetter::writeUML(void) const
@@ -283,15 +293,9 @@ void PlantUMLGeneralizationLetter::gatherDescendants
 		pendingClasses.pop();
 		descendants.insert(c);
 
-		for (const std::shared_ptr<UML::StructuredClassifiers::Class> d : m_context.classes)
-			for (const std::shared_ptr<UML::Classification::Generalization> generalization : d->getGeneralization())
-				if (std::shared_ptr<UML::StructuredClassifiers::Class> generalClass =
-				  std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(generalization->getGeneral());
-				  generalClass == c)
-				{
-					pendingClasses.push(d);
-					break;
-				}
+		if (auto found = m_childrenByBaseClass.find(c.get()); found != m_childrenByBaseClass.end())
+			for (const std::shared_ptr<UML::StructuredClassifiers::Class> & childClass : found->second)
+				pendingClasses.push(childClass);
 	}
 }
 

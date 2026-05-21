@@ -94,6 +94,8 @@ private:
 	NamespaceList											m_namespaces;
 	ClassList											m_classList;
 	unsigned											anonymousClassCount = 0;
+	std::unordered_map<std::string, std::shared_ptr<NamespaceRecord>>				m_namespacesByQualifiedName;
+	std::unordered_map<std::string, std::shared_ptr<ClassRecord>>					m_classesByQualifiedName;
 
 	//
 	// Rather than doing a two-step processing of the classes where we create all of the operations then
@@ -104,6 +106,7 @@ private:
 	// classes like one for containing predefined functions.
 	//
 	std::vector<std::shared_ptr<DummyEndpointRecord>>						m_dummyEndpoints;
+	std::unordered_map<std::string, std::shared_ptr<DummyEndpointRecord>>				m_dummyEndpointsByQualifiedName;
 
 	std::multimap<std::string,
 	  std::pair<std::shared_ptr<ClassImpl>, std::shared_ptr<UML::Packages::Stereotype>>>		m_pendingFriends;
@@ -123,8 +126,10 @@ private:
 	std::unordered_map<const ClassImpl *, std::unordered_map<std::string, std::shared_ptr<OperationImpl>>>
 													m_operationsBySignature;
 
-	std::shared_ptr<UML::Packages::Package>					ensureNamespaceChain(const std::vector<std::string> & nameParts,
+	std::shared_ptr<UML::Packages::Package>			ensureNamespaceChain(const std::vector<std::string> & nameParts,
 								  const clang::FullSourceLoc & location);
+	void							indexNamespaceRecord(std::shared_ptr<NamespaceRecord> namespaceRecord);
+	void							indexClassRecord(std::shared_ptr<ClassRecord> classRecord);
 public:
 	explicit TreeParserVisitor(void);
 
@@ -257,7 +262,7 @@ public:
 	//
 	virtual void						addClassTuple(std::shared_ptr<ClassRecord> newClass)
 								{
-									m_classList.push_back(newClass);
+									indexClassRecord(newClass);
 								}
 	//
 	// Report errors and warnings via clang, only usable during visitation.
