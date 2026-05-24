@@ -13,17 +13,17 @@
 - [`src/main.cpp`](/Users/jsl/Projects/cppuml/cppuml/src/main.cpp) defines the CLI surface.
 - It configures Clang tooling, applies option policy, and kicks off parsing and export.
 
-### Parser layer
+### Parser stage
 
 - `TreeParser*` files traverse the Clang AST and translate declarations, types, operations, expressions, comments, and control flow into UML structures based on a complete definition of the UML metamodel.
-- This layer is responsible for handling real-world C++ complexity such as templates, nested types, inheritance, and function-body-driven sequence semantics.
+- This stage is responsible for handling real-world C++ complexity such as templates, nested types, inheritance, and function-body-driven sequence semantics.
 
 ### Intermediate model
 
 - `support/UMLMetamodel/` provides the model objects used as the semantic bridge between parsing and exporting.
 - This separation keeps the exporter from depending directly on AST details and facilitates future output generation.
 
-### Export layer
+### Export stage
 
 - `PlantUMLExporter` and related helpers project the intermediate model into PlantUML text.
 - Different command-line modes select different slices of the model to render.
