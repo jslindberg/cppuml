@@ -255,12 +255,12 @@ static llvm::cl::opt<bool>		hideDependencies("hide-dependencies",
 					  llvm::cl::Optional,
 					  llvm::cl::cat(cppumlCategory));
 static llvm::cl::opt<bool>		operationTemplates("operation-templates",
-					  llvm::cl::desc("Draw method template parameters on sequence diagram messages."),
+					  llvm::cl::desc("Draw method template parameters."),
 					  llvm::cl::init(false),
 					  llvm::cl::Optional,
 					  llvm::cl::cat(cppumlCategory));
 static llvm::cl::opt<bool>		operationParameters("operation-parameters",
-					  llvm::cl::desc("Draw method function parameters on sequence diagram messages."),
+					  llvm::cl::desc("Draw method function parameters."),
 					  llvm::cl::init(false),
 					  llvm::cl::Optional,
 					  llvm::cl::cat(cppumlCategory));
