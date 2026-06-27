@@ -19,8 +19,6 @@ class testbed_sequences_Coordinator {
 	{method} +orchestrate
 	{method} +run_template_flow
 	{method} +engine
-	{method} +operator=
-	{method} +operator=
 }
 class testbed_core_Base as "testbed::core::Base"
 class testbed_core_Base {

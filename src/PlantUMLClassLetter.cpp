@@ -409,18 +409,21 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 		typeString = separator + typeString;
 	}
 
-	if (a->getLower() == 0 && a->getUpper() == 0)
+	const std::string lowerMultiplicity(a->getLowerValue() ? a->getLowerValue()->stringValue() : "");
+	const std::string upperMultiplicity(a->getUpperValue() ? a->getUpperValue()->stringValue() : "");
+
+	if (lowerMultiplicity.empty() && upperMultiplicity.empty())
 	{
 	}
-	else if (a->getLower() == 0)
-		multiplicity << "[0.." << a->getUpper() << "]";
-	else if (a->getLower() == a->getUpper())
+	else if (lowerMultiplicity == "0" && upperMultiplicity == "*")
+		multiplicity << "[0..*]";
+	else if (lowerMultiplicity == upperMultiplicity)
 	{
-		if (a->getUpper() > 1)
-			multiplicity << "[" << a->getUpper() << "]";
+		if (upperMultiplicity != "1")
+			multiplicity << "[" << upperMultiplicity << "]";
 	}
 	else
-		multiplicity << "[" << a->getLower() << ".." << a->getUpper() << "]";
+		multiplicity << "[" << lowerMultiplicity << ".." << upperMultiplicity << "]";
 
 	if (a->getDefaultValue())
 		defaultValue << " = " << a->getDefaultValue()->stringValue();

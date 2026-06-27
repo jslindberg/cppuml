@@ -478,9 +478,35 @@ void addAttributes(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 		attribute->setVisibility(visibility);
 		attribute->setClassKW(newClass);
 		newClass->addOwnedAttributeRedefined(attribute);
-		attribute->setLower(cardinality == "*" ? 0 : 1);
-		attribute->setUpper
-		  (cardinality == "*" ? std::numeric_limits<unsigned>::max() : std::atoi(cardinality.c_str()));
+
+		const bool isArrayType(fieldQualType->isArrayType());
+		const bool isNumericCardinality(
+		  !cardinality.empty() && cardinality.find_first_not_of("0123456789") == std::string::npos);
+
+		if (isArrayType)
+		{
+			if (cardinality == "*")
+			{
+				attribute->setLowerValue(std::make_shared<IntegerValueSpecification>(0));
+				attribute->setUpperValue(std::make_shared<StringValueSpecification>("*"));
+			}
+			else if (isNumericCardinality)
+			{
+				const unsigned long exactExtent(std::strtoul(cardinality.c_str(), nullptr, 10));
+				attribute->setLowerValue(std::make_shared<IntegerValueSpecification>(exactExtent));
+				attribute->setUpperValue(std::make_shared<IntegerValueSpecification>(exactExtent));
+			}
+			else
+			{
+				attribute->setLowerValue(std::make_shared<StringValueSpecification>(cardinality));
+				attribute->setUpperValue(std::make_shared<StringValueSpecification>(cardinality));
+			}
+		}
+		else
+		{
+			attribute->setLowerValue(std::make_shared<IntegerValueSpecification>(1));
+			attribute->setUpperValue(std::make_shared<IntegerValueSpecification>(1));
+		}
 	}
 }
 

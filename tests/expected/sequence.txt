@@ -1,1413 +1,23 @@
 @startuml
 
+participant "testbed::sequences::Coordinator" as testbed_sequences_Coordinator
 participant "FixtureUtilities" as _utility_function_
-participant "testbed::sequences::Coordinator" as testbed_sequences_Coordinator
 
-participant "testbed::templates::Buffer" as testbed_templates_Buffer
-participant "testbed::sequences::Coordinator" as testbed_sequences_Coordinator
+participant "testbed::sequences::PackageOnlyHelper" as testbed_sequences_PackageOnlyHelper
+participant "testbed::core::Base" as testbed_core_Base
+participant "testbed::core::PublicEngine" as testbed_core_PublicEngine
+participant "FixtureUtilities" as _utility_function_
+participant "testbed::sequences::Worker" as testbed_sequences_Worker
 participant "testbed::relations::Aggregator" as testbed_relations_Aggregator
+participant "testbed::core::Interface" as testbed_core_Interface
+participant "testbed::sequences::LocalOnly" as testbed_sequences_LocalOnly
+participant "testbed::templates::Buffer" as testbed_templates_Buffer
 participant "testbed::core::Auditor" as testbed_core_Auditor
 participant "testbed::templates::TokenCount" as testbed_templates_TokenCount
 participant "testbed::templates::Holder" as testbed_templates_Holder
 participant "testbed::relations::Edge" as testbed_relations_Edge
-participant "testbed::sequences::PackageOnlyHelper" as testbed_sequences_PackageOnlyHelper
-participant "testbed::core::Base" as testbed_core_Base
-participant "testbed::core::PublicEngine" as testbed_core_PublicEngine
-participant "testbed::sequences::Worker" as testbed_sequences_Worker
-participant "testbed::core::Interface" as testbed_core_Interface
-participant "testbed::sequences::LocalOnly" as testbed_sequences_LocalOnly
 
 ' ---- Messages ==================================
-== testbed::entry::run_all ==
-[-> _utility_function_ : testbed::entry::run_all
-_utility_function_ -> testbed_sequences_Coordinator : Coordinator
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:29:37
-end note
-testbed_sequences_Coordinator -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:140:5
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : Coordinator
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:47
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:70
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_relations_Aggregator : Aggregator
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:36
-end note
-_utility_function_ <-- testbed_relations_Aggregator : Aggregator
-_utility_function_ -> testbed_core_Auditor : Auditor
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:34:28
-end note
-_utility_function_ <-- testbed_core_Auditor : Auditor
-_utility_function_ -> testbed_templates_Buffer : Buffer
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:35:37
-end note
-_utility_function_ <-- testbed_templates_Buffer : Buffer
-_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:36:51
-end note
-_utility_function_ -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
-end note
-_utility_function_ <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
-end note
-_utility_function_ -> testbed_templates_Holder : Holder
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:36:37
-end note
-_utility_function_ <-- testbed_templates_Holder : Holder
-_utility_function_ -> testbed_relations_Edge : connect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:38:5
-end note
-_utility_function_ <-- testbed_relations_Edge : connect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:64:5
-end note
-_utility_function_ -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:5
-end note
-_utility_function_ <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:27
-end note
-_utility_function_ -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
-end note
-_utility_function_ <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
-end note
-_utility_function_ -> testbed_templates_TokenCount : operator=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:24
-end note
-_utility_function_ <-- testbed_templates_TokenCount : operator=
-_utility_function_ -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:5
-end note
-_utility_function_ <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-_utility_function_ -> testbed_templates_Holder : get <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:26
-end note
-_utility_function_ <-- testbed_templates_Holder : get
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:109:9
-end note
-_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:48
-end note
-_utility_function_ -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
-end note
-_utility_function_ <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
-end note
-_utility_function_ -> testbed_templates_TokenCount : operator+ <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:45
-end note
-testbed_templates_TokenCount -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:16
-end note
-testbed_templates_TokenCount <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- testbed_templates_TokenCount : operator+
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:9
-end note
-_utility_function_ -> testbed_templates_TokenCount : operator=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:24
-end note
-_utility_function_ <-- testbed_templates_TokenCount : operator=
-_utility_function_ -> testbed_sequences_Coordinator : orchestrate
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:17
-end note
-testbed_sequences_Coordinator -> testbed_sequences_PackageOnlyHelper : combine <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:145:17
-end note
-testbed_sequences_Coordinator <-- testbed_sequences_PackageOnlyHelper : combine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:44:9
-end note
-testbed_sequences_Coordinator -> testbed_sequences_Worker : prepare
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:146:14
-end note
-loop i < count
-testbed_sequences_Worker -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:99:19
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_sequences_Worker <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-alt result > 5
-testbed_sequences_Worker -> _utility_function_ : testbed::sequences::leaf
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:102:18
-end note
-testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::leaf
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:50:5
-end note
-else else
-testbed_sequences_Worker -> _utility_function_ : testbed::sequences::variadic_passthrough <<variadic>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:104:18
-end note
-testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::variadic_passthrough
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:55:5
-end note
-end
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : prepare
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:106:5
-end note
-testbed_sequences_Coordinator -> testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:147:14
-end note
-testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:78:34
-end note
-testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
-alt virtual call in testbed::core::PublicEngine
-testbed_relations_Aggregator -> testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:34
-end note
-alt virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
-end note
-end
-testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:60
-end note
-testbed_relations_Aggregator <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:5
-end note
-testbed_sequences_Coordinator -> testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:148:14
-end note
-alt default
-testbed_sequences_Worker -> testbed_core_Interface : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:16
-end note
-testbed_sequences_Worker <-- testbed_core_Interface : step
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:9
-end note
-else 1
-testbed_sequences_Worker -> testbed_core_Interface : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:16
-end note
-testbed_sequences_Worker <-- testbed_core_Interface : step
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:9
-end note
-else 0
-testbed_sequences_Worker -> testbed_core_Interface : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:16
-end note
-testbed_sequences_Worker <-- testbed_core_Interface : step
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:9
-end note
-end
-testbed_sequences_Coordinator -> testbed_sequences_Worker : branch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:149:14
-end note
-loop seed < 3
-end
-alt path == int::fast && seed > 1
-testbed_sequences_Worker -> testbed_sequences_LocalOnly : echo <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:16
-end note
-testbed_sequences_Worker <-- testbed_sequences_LocalOnly : echo
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:35:9
-end note
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:9
-end note
-else else
-testbed_sequences_Worker -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:16
-end note
-_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
-end note
-_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
-testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
-end note
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:9
-end note
-end
-_utility_function_ <-- testbed_sequences_Coordinator : orchestrate
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:150:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : run_template_flow
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:14
-end note
-testbed_sequences_Coordinator -> testbed_templates_Holder : Holder
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:155:37
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Holder : Holder
-testbed_sequences_Coordinator -> testbed_templates_Holder : scale <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:12
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Holder : scale
-testbed_sequences_Coordinator -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:64
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-testbed_sequences_Coordinator -> _utility_function_ : testbed::templates::select
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:31
-end note
-testbed_sequences_Coordinator <-- _utility_function_ : testbed::templates::select
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:155:5
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : run_template_flow
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:5
-end note
-_utility_function_ -> testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:44:14
-end note
-testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:78:34
-end note
-testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
-alt virtual call in testbed::core::PublicEngine
-testbed_relations_Aggregator -> testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:34
-end note
-alt virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
-end note
-end
-testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:60
-end note
-testbed_relations_Aggregator <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-_utility_function_ <-- testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:45:28
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_core_Auditor : audit <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:45:14
-end note
-testbed_core_Auditor -> testbed_core_PublicEngine : operator+=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:247:12
-end note
-testbed_core_Auditor <-- testbed_core_PublicEngine : operator+=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:230:5
-end note
-testbed_core_Auditor -> _utility_function_ : testbed::core::inspect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:12
-end note
-testbed_core_Auditor <-- _utility_function_ : testbed::core::inspect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:253:5
-end note
-_utility_function_ <-- testbed_core_Auditor : audit
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:48
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:70
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> _utility_function_ : testbed::relations::free_combine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:14
-end note
-alt virtual call in testbed::core::Base
-_utility_function_ -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:84:20
-end note
-_utility_function_ <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-_utility_function_ -> testbed_core_PublicEngine : compute <<const>> <<&>>
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-_utility_function_ <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-_utility_function_ -> testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:84:48
-end note
-alt virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-_utility_function_ <-- testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
-end note
-_utility_function_ <-- _utility_function_ : testbed::relations::free_combine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:84:5
-end note
-_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:47:14
-end note
-_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
-end note
-_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
-_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
-end note
-_utility_function_ -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:48:31
-end note
-_utility_function_ <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
- [<-- _utility_function_ : testbed::entry::run_all
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:5
-end note
-== testbed::othernamespace::run_all ==
-[-> _utility_function_ : testbed::othernamespace::run_all
-_utility_function_ -> _utility_function_ : testbed::entry::run_all
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:57:12
-end note
-_utility_function_ -> testbed_sequences_Coordinator : Coordinator
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:29:37
-end note
-testbed_sequences_Coordinator -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:140:5
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : Coordinator
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:47
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:70
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_relations_Aggregator : Aggregator
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:36
-end note
-_utility_function_ <-- testbed_relations_Aggregator : Aggregator
-_utility_function_ -> testbed_core_Auditor : Auditor
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:34:28
-end note
-_utility_function_ <-- testbed_core_Auditor : Auditor
-_utility_function_ -> testbed_templates_Buffer : Buffer
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:35:37
-end note
-_utility_function_ <-- testbed_templates_Buffer : Buffer
-_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:36:51
-end note
-_utility_function_ -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
-end note
-_utility_function_ <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
-end note
-_utility_function_ -> testbed_templates_Holder : Holder
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:36:37
-end note
-_utility_function_ <-- testbed_templates_Holder : Holder
-_utility_function_ -> testbed_relations_Edge : connect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:38:5
-end note
-_utility_function_ <-- testbed_relations_Edge : connect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:64:5
-end note
-_utility_function_ -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:5
-end note
-_utility_function_ <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:27
-end note
-_utility_function_ -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
-end note
-_utility_function_ <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
-end note
-_utility_function_ -> testbed_templates_TokenCount : operator=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:24
-end note
-_utility_function_ <-- testbed_templates_TokenCount : operator=
-_utility_function_ -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:5
-end note
-_utility_function_ <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-_utility_function_ -> testbed_templates_Holder : get <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:26
-end note
-_utility_function_ <-- testbed_templates_Holder : get
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:109:9
-end note
-_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:48
-end note
-_utility_function_ -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
-end note
-_utility_function_ <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
-end note
-_utility_function_ -> testbed_templates_TokenCount : operator+ <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:45
-end note
-testbed_templates_TokenCount -> testbed_templates_TokenCount : TokenCount
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:16
-end note
-testbed_templates_TokenCount <-- testbed_templates_TokenCount : TokenCount
-_utility_function_ <-- testbed_templates_TokenCount : operator+
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:9
-end note
-_utility_function_ -> testbed_templates_TokenCount : operator=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:40:24
-end note
-_utility_function_ <-- testbed_templates_TokenCount : operator=
-_utility_function_ -> testbed_sequences_Coordinator : orchestrate
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:17
-end note
-testbed_sequences_Coordinator -> testbed_sequences_PackageOnlyHelper : combine <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:145:17
-end note
-testbed_sequences_Coordinator <-- testbed_sequences_PackageOnlyHelper : combine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:44:9
-end note
-testbed_sequences_Coordinator -> testbed_sequences_Worker : prepare
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:146:14
-end note
-loop i < count
-testbed_sequences_Worker -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:99:19
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_sequences_Worker <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-alt result > 5
-testbed_sequences_Worker -> _utility_function_ : testbed::sequences::leaf
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:102:18
-end note
-testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::leaf
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:50:5
-end note
-else else
-testbed_sequences_Worker -> _utility_function_ : testbed::sequences::variadic_passthrough <<variadic>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:104:18
-end note
-testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::variadic_passthrough
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:55:5
-end note
-end
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : prepare
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:106:5
-end note
-testbed_sequences_Coordinator -> testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:147:14
-end note
-testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:78:34
-end note
-testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
-alt virtual call in testbed::core::PublicEngine
-testbed_relations_Aggregator -> testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:34
-end note
-alt virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
-end note
-end
-testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:60
-end note
-testbed_relations_Aggregator <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:5
-end note
-testbed_sequences_Coordinator -> testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:148:14
-end note
-alt default
-testbed_sequences_Worker -> testbed_core_Interface : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:16
-end note
-testbed_sequences_Worker <-- testbed_core_Interface : step
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:9
-end note
-else 1
-testbed_sequences_Worker -> testbed_core_Interface : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:16
-end note
-testbed_sequences_Worker <-- testbed_core_Interface : step
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:9
-end note
-else 0
-testbed_sequences_Worker -> testbed_core_Interface : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:16
-end note
-testbed_sequences_Worker <-- testbed_core_Interface : step
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:9
-end note
-end
-testbed_sequences_Coordinator -> testbed_sequences_Worker : branch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:149:14
-end note
-loop seed < 3
-end
-alt path == int::fast && seed > 1
-testbed_sequences_Worker -> testbed_sequences_LocalOnly : echo <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:16
-end note
-testbed_sequences_Worker <-- testbed_sequences_LocalOnly : echo
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:35:9
-end note
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:9
-end note
-else else
-testbed_sequences_Worker -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:16
-end note
-_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
-end note
-_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
-testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
-end note
-testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:9
-end note
-end
-_utility_function_ <-- testbed_sequences_Coordinator : orchestrate
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:150:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : run_template_flow
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:14
-end note
-testbed_sequences_Coordinator -> testbed_templates_Holder : Holder
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:155:37
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Holder : Holder
-testbed_sequences_Coordinator -> testbed_templates_Holder : scale <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:12
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Holder : scale
-testbed_sequences_Coordinator -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:64
-end note
-testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-testbed_sequences_Coordinator -> _utility_function_ : testbed::templates::select
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:31
-end note
-testbed_sequences_Coordinator <-- _utility_function_ : testbed::templates::select
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:155:5
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : run_template_flow
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:5
-end note
-_utility_function_ -> testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:44:14
-end note
-testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:78:34
-end note
-testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
-alt virtual call in testbed::core::PublicEngine
-testbed_relations_Aggregator -> testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:34
-end note
-alt virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
-end note
-end
-testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:60
-end note
-testbed_relations_Aggregator <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-_utility_function_ <-- testbed_relations_Aggregator : invoke
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:45:28
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_core_Auditor : audit <<const>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:45:14
-end note
-testbed_core_Auditor -> testbed_core_PublicEngine : operator+=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:247:12
-end note
-testbed_core_Auditor <-- testbed_core_PublicEngine : operator+=
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:230:5
-end note
-testbed_core_Auditor -> _utility_function_ : testbed::core::inspect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:12
-end note
-testbed_core_Auditor <-- _utility_function_ : testbed::core::inspect
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:253:5
-end note
-_utility_function_ <-- testbed_core_Auditor : audit
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:48
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:70
-end note
-_utility_function_ <-- testbed_sequences_Coordinator : engine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
-end note
-_utility_function_ -> _utility_function_ : testbed::relations::free_combine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:14
-end note
-alt virtual call in testbed::core::Base
-_utility_function_ -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:84:20
-end note
-_utility_function_ <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-_utility_function_ -> testbed_core_PublicEngine : compute <<const>> <<&>>
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-_utility_function_ <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-_utility_function_ -> testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:84:48
-end note
-alt virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
-end note
-alt virtual call in testbed::core::Base
-testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
-end note
-testbed_core_PublicEngine <-- testbed_core_Base : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
-end note
-else virtual call in testbed::core::PublicEngine
-testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-end
-testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
-end note
-end
-_utility_function_ <-- testbed_core_PublicEngine : step
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
-end note
-_utility_function_ <-- _utility_function_ : testbed::relations::free_combine
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:84:5
-end note
-_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:47:14
-end note
-_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
-end note
-_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
-_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
-end note
-_utility_function_ -> testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:48:31
-end note
-_utility_function_ <-- testbed_templates_Buffer : at
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
-end note
-_utility_function_ <-- _utility_function_ : testbed::entry::run_all
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:5
-end note
- [<-- _utility_function_ : testbed::othernamespace::run_all
-note right
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:57:5
-end note
 == testbed::sequences::Coordinator::orchestrate ==
 [-> testbed_sequences_Coordinator : orchestrate
 testbed_sequences_Coordinator -> testbed_sequences_PackageOnlyHelper : combine <<const>>
@@ -1488,14 +98,14 @@ end note
 testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:78:34
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:95:34
 end note
 testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
 alt virtual call in testbed::core::PublicEngine
 testbed_relations_Aggregator -> testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:34
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:34
 end note
 alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1530,20 +140,44 @@ note right
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
 end note
 end
+alt virtual call in testbed::core::Base
 testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:60
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:60
 end note
 testbed_relations_Aggregator <-- testbed_core_Base : compute
 note right
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
 end note
+else virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
 testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:79:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:5
 end note
 testbed_sequences_Coordinator -> testbed_sequences_Worker : dispatch
 note right
@@ -1637,6 +271,1512 @@ end
 note right
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:150:5
+end note
+== testbed::entry::run_all ==
+[-> _utility_function_ : testbed::entry::run_all
+_utility_function_ -> testbed_sequences_Coordinator : Coordinator
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:29:37
+end note
+testbed_sequences_Coordinator -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:140:5
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : Coordinator
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:34:7
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:35:7
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:36:8
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_relations_Aggregator : Aggregator
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:36
+end note
+_utility_function_ <-- testbed_relations_Aggregator : Aggregator
+_utility_function_ -> testbed_core_Auditor : Auditor
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:37:28
+end note
+_utility_function_ <-- testbed_core_Auditor : Auditor
+_utility_function_ -> testbed_templates_Buffer : Buffer
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:38:37
+end note
+_utility_function_ <-- testbed_templates_Buffer : Buffer
+_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:51
+end note
+_utility_function_ -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
+end note
+_utility_function_ <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
+end note
+_utility_function_ -> testbed_templates_Holder : Holder
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:37
+end note
+_utility_function_ <-- testbed_templates_Holder : Holder
+_utility_function_ -> testbed_relations_Edge : connect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:41:5
+end note
+_utility_function_ <-- testbed_relations_Edge : connect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:77:5
+end note
+_utility_function_ -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:5
+end note
+_utility_function_ <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:27
+end note
+_utility_function_ -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
+end note
+_utility_function_ <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
+end note
+_utility_function_ -> testbed_templates_TokenCount : operator=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:24
+end note
+_utility_function_ <-- testbed_templates_TokenCount : operator=
+_utility_function_ -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:5
+end note
+_utility_function_ <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+_utility_function_ -> testbed_templates_Holder : get <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:26
+end note
+_utility_function_ <-- testbed_templates_Holder : get
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:109:9
+end note
+_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:48
+end note
+_utility_function_ -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
+end note
+_utility_function_ <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
+end note
+_utility_function_ -> testbed_templates_TokenCount : operator+ <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:45
+end note
+testbed_templates_TokenCount -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:16
+end note
+testbed_templates_TokenCount <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- testbed_templates_TokenCount : operator+
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:9
+end note
+_utility_function_ -> testbed_templates_TokenCount : operator=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:24
+end note
+_utility_function_ <-- testbed_templates_TokenCount : operator=
+_utility_function_ -> testbed_sequences_Coordinator : orchestrate
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:45:17
+end note
+testbed_sequences_Coordinator -> testbed_sequences_PackageOnlyHelper : combine <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:145:17
+end note
+testbed_sequences_Coordinator <-- testbed_sequences_PackageOnlyHelper : combine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:44:9
+end note
+testbed_sequences_Coordinator -> testbed_sequences_Worker : prepare
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:146:14
+end note
+loop i < count
+testbed_sequences_Worker -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:99:19
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_sequences_Worker <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+alt result > 5
+testbed_sequences_Worker -> _utility_function_ : testbed::sequences::leaf
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:102:18
+end note
+testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::leaf
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:50:5
+end note
+else else
+testbed_sequences_Worker -> _utility_function_ : testbed::sequences::variadic_passthrough <<variadic>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:104:18
+end note
+testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::variadic_passthrough
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:55:5
+end note
+end
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : prepare
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:106:5
+end note
+testbed_sequences_Coordinator -> testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:147:14
+end note
+testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:95:34
+end note
+testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
+alt virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:34
+end note
+alt virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+end note
+end
+alt virtual call in testbed::core::Base
+testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:60
+end note
+testbed_relations_Aggregator <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:5
+end note
+testbed_sequences_Coordinator -> testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:148:14
+end note
+alt default
+testbed_sequences_Worker -> testbed_core_Interface : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:16
+end note
+testbed_sequences_Worker <-- testbed_core_Interface : step
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:9
+end note
+else 1
+testbed_sequences_Worker -> testbed_core_Interface : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:16
+end note
+testbed_sequences_Worker <-- testbed_core_Interface : step
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:9
+end note
+else 0
+testbed_sequences_Worker -> testbed_core_Interface : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:16
+end note
+testbed_sequences_Worker <-- testbed_core_Interface : step
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:9
+end note
+end
+testbed_sequences_Coordinator -> testbed_sequences_Worker : branch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:149:14
+end note
+loop seed < 3
+end
+alt path == int::fast && seed > 1
+testbed_sequences_Worker -> testbed_sequences_LocalOnly : echo <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:16
+end note
+testbed_sequences_Worker <-- testbed_sequences_LocalOnly : echo
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:35:9
+end note
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:9
+end note
+else else
+testbed_sequences_Worker -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:16
+end note
+_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
+end note
+_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
+testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
+end note
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:9
+end note
+end
+_utility_function_ <-- testbed_sequences_Coordinator : orchestrate
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:150:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : run_template_flow
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:14
+end note
+testbed_sequences_Coordinator -> testbed_templates_Holder : Holder
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:155:37
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Holder : Holder
+testbed_sequences_Coordinator -> testbed_templates_Holder : scale <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:12
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Holder : scale
+testbed_sequences_Coordinator -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:64
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+testbed_sequences_Coordinator -> _utility_function_ : testbed::templates::select
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:31
+end note
+testbed_sequences_Coordinator <-- _utility_function_ : testbed::templates::select
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:155:5
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : run_template_flow
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:5
+end note
+_utility_function_ -> testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:47:14
+end note
+testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:95:34
+end note
+testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
+alt virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:34
+end note
+alt virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+end note
+end
+alt virtual call in testbed::core::Base
+testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:60
+end note
+testbed_relations_Aggregator <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+_utility_function_ <-- testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:48:28
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_core_Auditor : audit <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:48:14
+end note
+testbed_core_Auditor -> testbed_core_PublicEngine : operator+=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:247:12
+end note
+testbed_core_Auditor <-- testbed_core_PublicEngine : operator+=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:230:5
+end note
+testbed_core_Auditor -> _utility_function_ : testbed::core::inspect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:12
+end note
+testbed_core_Auditor <-- _utility_function_ : testbed::core::inspect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:253:5
+end note
+_utility_function_ <-- testbed_core_Auditor : audit
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:48
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:70
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> _utility_function_ : testbed::relations::free_combine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:14
+end note
+alt virtual call in testbed::core::Base
+_utility_function_ -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:101:20
+end note
+_utility_function_ <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+_utility_function_ -> testbed_core_PublicEngine : compute <<const>> <<&>>
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+_utility_function_ <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+_utility_function_ -> testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:101:48
+end note
+alt virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+_utility_function_ <-- testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+end note
+_utility_function_ <-- _utility_function_ : testbed::relations::free_combine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:101:5
+end note
+_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:50:14
+end note
+_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
+end note
+_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
+_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
+end note
+_utility_function_ -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:51:31
+end note
+_utility_function_ <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+ [<-- _utility_function_ : testbed::entry::run_all
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:52:5
+end note
+== testbed::othernamespace::run_all ==
+[-> _utility_function_ : testbed::othernamespace::run_all
+_utility_function_ -> _utility_function_ : testbed::entry::run_all
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:60:12
+end note
+_utility_function_ -> testbed_sequences_Coordinator : Coordinator
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:29:37
+end note
+testbed_sequences_Coordinator -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:140:5
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : Coordinator
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:34:7
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:35:7
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:36:8
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_relations_Aggregator : Aggregator
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:33:36
+end note
+_utility_function_ <-- testbed_relations_Aggregator : Aggregator
+_utility_function_ -> testbed_core_Auditor : Auditor
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:37:28
+end note
+_utility_function_ <-- testbed_core_Auditor : Auditor
+_utility_function_ -> testbed_templates_Buffer : Buffer
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:38:37
+end note
+_utility_function_ <-- testbed_templates_Buffer : Buffer
+_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:51
+end note
+_utility_function_ -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
+end note
+_utility_function_ <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
+end note
+_utility_function_ -> testbed_templates_Holder : Holder
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:39:37
+end note
+_utility_function_ <-- testbed_templates_Holder : Holder
+_utility_function_ -> testbed_relations_Edge : connect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:41:5
+end note
+_utility_function_ <-- testbed_relations_Edge : connect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:77:5
+end note
+_utility_function_ -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:5
+end note
+_utility_function_ <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:27
+end note
+_utility_function_ -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
+end note
+_utility_function_ <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
+end note
+_utility_function_ -> testbed_templates_TokenCount : operator=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:42:24
+end note
+_utility_function_ <-- testbed_templates_TokenCount : operator=
+_utility_function_ -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:5
+end note
+_utility_function_ <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+_utility_function_ -> testbed_templates_Holder : get <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:26
+end note
+_utility_function_ <-- testbed_templates_Holder : get
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:109:9
+end note
+_utility_function_ -> _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:48
+end note
+_utility_function_ -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:12
+end note
+_utility_function_ <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- _utility_function_ : testbed::templates::operator""_tokens
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:38:5
+end note
+_utility_function_ -> testbed_templates_TokenCount : operator+ <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:45
+end note
+testbed_templates_TokenCount -> testbed_templates_TokenCount : TokenCount
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:16
+end note
+testbed_templates_TokenCount <-- testbed_templates_TokenCount : TokenCount
+_utility_function_ <-- testbed_templates_TokenCount : operator+
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:32:9
+end note
+_utility_function_ -> testbed_templates_TokenCount : operator=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:43:24
+end note
+_utility_function_ <-- testbed_templates_TokenCount : operator=
+_utility_function_ -> testbed_sequences_Coordinator : orchestrate
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:45:17
+end note
+testbed_sequences_Coordinator -> testbed_sequences_PackageOnlyHelper : combine <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:145:17
+end note
+testbed_sequences_Coordinator <-- testbed_sequences_PackageOnlyHelper : combine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:44:9
+end note
+testbed_sequences_Coordinator -> testbed_sequences_Worker : prepare
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:146:14
+end note
+loop i < count
+testbed_sequences_Worker -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:99:19
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_sequences_Worker <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+alt result > 5
+testbed_sequences_Worker -> _utility_function_ : testbed::sequences::leaf
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:102:18
+end note
+testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::leaf
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:50:5
+end note
+else else
+testbed_sequences_Worker -> _utility_function_ : testbed::sequences::variadic_passthrough <<variadic>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:104:18
+end note
+testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::variadic_passthrough
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:55:5
+end note
+end
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : prepare
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:106:5
+end note
+testbed_sequences_Coordinator -> testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:147:14
+end note
+testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:95:34
+end note
+testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
+alt virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:34
+end note
+alt virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+end note
+end
+alt virtual call in testbed::core::Base
+testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:60
+end note
+testbed_relations_Aggregator <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:5
+end note
+testbed_sequences_Coordinator -> testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:148:14
+end note
+alt default
+testbed_sequences_Worker -> testbed_core_Interface : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:16
+end note
+testbed_sequences_Worker <-- testbed_core_Interface : step
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:117:9
+end note
+else 1
+testbed_sequences_Worker -> testbed_core_Interface : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:16
+end note
+testbed_sequences_Worker <-- testbed_core_Interface : step
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:115:9
+end note
+else 0
+testbed_sequences_Worker -> testbed_core_Interface : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:16
+end note
+testbed_sequences_Worker <-- testbed_core_Interface : step
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : dispatch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:113:9
+end note
+end
+testbed_sequences_Coordinator -> testbed_sequences_Worker : branch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:149:14
+end note
+loop seed < 3
+end
+alt path == int::fast && seed > 1
+testbed_sequences_Worker -> testbed_sequences_LocalOnly : echo <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:16
+end note
+testbed_sequences_Worker <-- testbed_sequences_LocalOnly : echo
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:35:9
+end note
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:128:9
+end note
+else else
+testbed_sequences_Worker -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:16
+end note
+_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
+end note
+_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
+testbed_sequences_Worker <-- _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
+end note
+testbed_sequences_Coordinator <-- testbed_sequences_Worker : branch
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:130:9
+end note
+end
+_utility_function_ <-- testbed_sequences_Coordinator : orchestrate
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:150:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : run_template_flow
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:46:14
+end note
+testbed_sequences_Coordinator -> testbed_templates_Holder : Holder
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:155:37
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Holder : Holder
+testbed_sequences_Coordinator -> testbed_templates_Holder : scale <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:12
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Holder : scale
+testbed_sequences_Coordinator -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:64
+end note
+testbed_sequences_Coordinator <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+testbed_sequences_Coordinator -> _utility_function_ : testbed::templates::select
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:31
+end note
+testbed_sequences_Coordinator <-- _utility_function_ : testbed::templates::select
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:155:5
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : run_template_flow
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:156:5
+end note
+_utility_function_ -> testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:47:14
+end note
+testbed_relations_Aggregator -> _utility_function_ : <unnamed function>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:95:34
+end note
+testbed_relations_Aggregator <-- _utility_function_ : <unnamed function>
+alt virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:34
+end note
+alt virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+end note
+end
+alt virtual call in testbed::core::Base
+testbed_relations_Aggregator -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:60
+end note
+testbed_relations_Aggregator <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+_utility_function_ <-- testbed_relations_Aggregator : invoke
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:96:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:48:28
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_core_Auditor : audit <<const>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:48:14
+end note
+testbed_core_Auditor -> testbed_core_PublicEngine : operator+=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:247:12
+end note
+testbed_core_Auditor <-- testbed_core_PublicEngine : operator+=
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:230:5
+end note
+testbed_core_Auditor -> _utility_function_ : testbed::core::inspect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:12
+end note
+testbed_core_Auditor <-- _utility_function_ : testbed::core::inspect
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:253:5
+end note
+_utility_function_ <-- testbed_core_Auditor : audit
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:48
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:70
+end note
+_utility_function_ <-- testbed_sequences_Coordinator : engine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:161:5
+end note
+_utility_function_ -> _utility_function_ : testbed::relations::free_combine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:49:14
+end note
+alt virtual call in testbed::core::Base
+_utility_function_ -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:101:20
+end note
+_utility_function_ <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+_utility_function_ -> testbed_core_PublicEngine : compute <<const>> <<&>>
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+_utility_function_ <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+_utility_function_ -> testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:101:48
+end note
+alt virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+end note
+alt virtual call in testbed::core::Base
+testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+end note
+testbed_core_PublicEngine <-- testbed_core_Base : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+end note
+else virtual call in testbed::core::PublicEngine
+testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+end
+testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+end note
+end
+_utility_function_ <-- testbed_core_PublicEngine : step
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+end note
+_utility_function_ <-- _utility_function_ : testbed::relations::free_combine
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:101:5
+end note
+_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:50:14
+end note
+_utility_function_ -> _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:37
+end note
+_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
+_utility_function_ <-- _utility_function_ : testbed::sequences::recursive_probe
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:60:5
+end note
+_utility_function_ -> testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:51:31
+end note
+_utility_function_ <-- testbed_templates_Buffer : at
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:166:5
+end note
+_utility_function_ <-- _utility_function_ : testbed::entry::run_all
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:52:5
+end note
+ [<-- _utility_function_ : testbed::othernamespace::run_all
+note right
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:60:5
 end note
 
 @enduml

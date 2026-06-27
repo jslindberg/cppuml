@@ -30,7 +30,10 @@ int run_all(int seed)
     testbed::relations::Node first{seed, nullptr, nullptr};
     testbed::relations::Node second{seed + 1, nullptr, nullptr};
     testbed::relations::Edge edge{&first, &second, seed};
-    testbed::relations::Aggregator aggregator(coordinator.engine(), &coordinator.engine());
+    testbed::relations::Aggregator aggregator(
+      coordinator.engine(),
+      coordinator.engine(),
+      &coordinator.engine());
     testbed::core::Auditor auditor;
     testbed::templates::TokenBuffer token_buffer;
     testbed::templates::TokenHolder token_holder(3_tokens);
