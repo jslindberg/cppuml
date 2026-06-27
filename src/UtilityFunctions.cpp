@@ -29,14 +29,126 @@
 #include <NamedElement.h>
 #include <Package.h>
 #include <Class.h>
+#include <Generalization.h>
 #include <Operation.h>
 
-#include <sstream>
 #include <regex>
+#include <sstream>
+#include <unordered_map>
+#include <unordered_set>
 
 const std::string	COMMENT_START("-- Source Locations --");
 const std::string	TYPEDEF_COMMENT_START("-- Typedefs --");
 const std::string	VIRTUAL_POINTER_CALL_COMMENT_START("-- Virtual Pointer Call --");
+
+namespace
+{
+struct ClassKindCacheKey
+{
+	const UML::StructuredClassifiers::Class *	type;
+	bool						publicMethodsOnlyForAbstractness;
+
+	bool operator==(const ClassKindCacheKey & other) const = default;
+};
+
+struct ClassKindCacheKeyHash
+{
+	std::size_t operator()(const ClassKindCacheKey & key) const
+	{
+		return std::hash<const void *>()(key.type) ^ (static_cast<std::size_t>(key.publicMethodsOnlyForAbstractness) << 1U);
+	}
+};
+
+struct ClassClassificationData
+{
+	ClassKind		kind = ClassKind::Concrete;
+	std::set<std::string>	requiredAbstracts;
+	std::set<std::string>	implementedOperations;
+	bool			hasAnyImplementation = false;
+	bool			isComplete = false;
+};
+
+using ClassificationCache = std::unordered_map<ClassKindCacheKey, ClassClassificationData, ClassKindCacheKeyHash>;
+using ActiveSet = std::unordered_set<ClassKindCacheKey, ClassKindCacheKeyHash>;
+
+bool isSpecialMemberOperation(const UML::Classification::Operation & operation,
+  const UML::StructuredClassifiers::Class & owningClass)
+{
+	const std::string constructorName(owningClass.getName());
+	const std::string destructorName("~" + constructorName);
+
+	return operation.getName() == constructorName || operation.getName() == destructorName || operation.getName() == "operator=";
+}
+
+ClassClassificationData classifyClassKindRecursive(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c,
+  bool publicMethodsOnlyForAbstractness,
+  ClassificationCache & cache,
+  ActiveSet & active)
+{
+	if (!c)
+		return {};
+
+	const ClassKindCacheKey cacheKey{c.get(), publicMethodsOnlyForAbstractness};
+
+	if (auto found = cache.find(cacheKey); found != cache.end() && found->second.isComplete)
+		return found->second;
+
+	if (!active.insert(cacheKey).second)
+		return {};
+
+	ClassClassificationData result;
+
+	for (const std::shared_ptr<const UML::Classification::Generalization> & generalization : c->getGeneralization())
+	{
+		const std::shared_ptr<const UML::StructuredClassifiers::Class> generalClass(
+		  std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(generalization->getGeneral()));
+
+		if (!generalClass)
+			continue;
+
+		const ClassClassificationData parentData(
+		  classifyClassKindRecursive(generalClass, publicMethodsOnlyForAbstractness, cache, active));
+
+		result.requiredAbstracts.insert(parentData.requiredAbstracts.begin(), parentData.requiredAbstracts.end());
+		result.implementedOperations.insert(parentData.implementedOperations.begin(), parentData.implementedOperations.end());
+		result.hasAnyImplementation = result.hasAnyImplementation || parentData.hasAnyImplementation;
+	}
+
+	for (const std::shared_ptr<UML::Classification::Operation> & operation : c->getOwnedOperation())
+	{
+		if (!operation || isSpecialMemberOperation(*operation, *c))
+			continue;
+
+		const std::string signature(buildOperationSignatureKey(*operation));
+
+		if (operation->getIsAbstract())
+			result.requiredAbstracts.insert(signature);
+		else
+		{
+			result.implementedOperations.insert(signature);
+
+			if (!publicMethodsOnlyForAbstractness || operation->getVisibility() == UML::CommonStructure::PUBLIC)
+				result.hasAnyImplementation = true;
+		}
+	}
+
+	for (const std::string & signature : result.implementedOperations)
+		result.requiredAbstracts.erase(signature);
+
+	if (result.requiredAbstracts.empty())
+		result.kind = ClassKind::Concrete;
+	else if (result.hasAnyImplementation)
+		result.kind = ClassKind::Abstract;
+	else
+		result.kind = ClassKind::Interface;
+
+	result.isComplete = true;
+	cache[cacheKey] = result;
+	active.erase(cacheKey);
+
+	return result;
+}
+}
 
 std::string sanitizePlantUMLNoteBody(const std::string & body)
 {
@@ -139,32 +251,23 @@ std::string buildPackageClose(const std::shared_ptr<const UML::CommonStructure::
 	return stream.str();
 }
 
-bool isPureVirtual(const std::shared_ptr<const UML::StructuredClassifiers::Class> c)
+ClassKind classifyClassKind(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool publicMethodsOnlyForAbstractness)
 {
-	std::string	constructorName(c->getName());
-	std::string	destructorName("~" + constructorName);
+	static ClassificationCache	cache;
+	ActiveSet			active;
 
-	for (const std::shared_ptr<UML::Classification::Operation> op : c->getOwnedOperation())
-		if (op->getName() == constructorName || op->getName() == destructorName || op->getName() == "operator=")
-		{
-		}
-		else if (!op->getIsAbstract())
-			return false;
-
-	return true;
+	return classifyClassKindRecursive(c, publicMethodsOnlyForAbstractness, cache, active).kind;
 }
 
-bool isAbstract(const std::shared_ptr<const UML::StructuredClassifiers::Class> c)
+bool isPureVirtual(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool publicMethodsOnlyForAbstractness)
 {
-	std::string	constructorName(c->getName());
-	std::string	destructorName("~" + constructorName);
+	return classifyClassKind(c, publicMethodsOnlyForAbstractness) == ClassKind::Interface;
+}
 
-	for (const std::shared_ptr<UML::Classification::Operation> op : c->getOwnedOperation())
-		if (op->getName() == constructorName || op->getName() == destructorName || op->getName() == "operator=")
-		{
-		}
-		else if (op->getIsAbstract())
-			return true;
-
-	return false;
+bool isAbstract(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool publicMethodsOnlyForAbstractness)
+{
+	return classifyClassKind(c, publicMethodsOnlyForAbstractness) == ClassKind::Abstract;
 }

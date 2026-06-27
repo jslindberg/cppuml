@@ -311,6 +311,12 @@ static llvm::cl::opt<bool>		publicOnly("public-only",
 					  llvm::cl::init(false),
 					  llvm::cl::Optional,
 					  llvm::cl::cat(cppumlCategory));
+static llvm::cl::opt<bool>		publicOnlyAbstractness("public-only-abstractness",
+					  llvm::cl::desc("Only count public concrete methods when distinguishing "
+					    "abstract classes from interfaces."),
+					  llvm::cl::init(false),
+					  llvm::cl::Optional,
+					  llvm::cl::cat(cppumlCategory));
 static llvm::cl::list<std::string>	noOperationBlock("no-operation-block",
 					  llvm::cl::desc("Do not draw operation blocks in the named classes."),
 					  llvm::cl::value_desc("class name"),
@@ -487,6 +493,7 @@ static bool processCPPUMLArguments(void)
 	configuration.setSkipSTDObjects(skipSTDObjects);
 	configuration.setNoDrawCreate(noDrawCreate);
 	configuration.setPublicOnly(publicOnly);
+	configuration.setPublicOnlyAbstractness(publicOnlyAbstractness);
 
 	if (!commentFlag.empty())
 		configuration.setCommentFlag(commentFlag);

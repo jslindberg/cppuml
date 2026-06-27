@@ -55,6 +55,15 @@
 
 namespace
 {
+struct ClassDeclarationContext
+{
+	std::string	displayName;
+	std::string	alias;
+	std::string	packageOpen;
+	std::string	indent;
+	std::string	packageClose;
+};
+
 static bool hasFriendStereotype(const UML::CommonStructure::Element & element)
 {
 	for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : element.getStereotype())
@@ -94,6 +103,42 @@ static bool isSimpleDrawableType(const std::shared_ptr<const UML::CommonStructur
 		return true;
 
 	return type->getName().contains(")(");
+}
+
+static ClassDeclarationContext buildClassDeclarationContext(const UMLConfig & config,
+  const std::set<ConfigFlags> & localFlags,
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> & c)
+{
+	ClassDeclarationContext	context;
+
+	context.alias = buildAlias(c);
+
+	if (config.isDrawPackages(c, localFlags))
+	{
+		context.displayName = c->getName();
+		std::tie(context.packageOpen, context.indent) = buildEnclosingPackages(c);
+		context.packageClose = buildPackageClose(c);
+	}
+	else
+		context.displayName = buildQualifiedName(c);
+
+	return context;
+}
+
+static std::shared_ptr<const UML::StructuredClassifiers::Class>
+  resolveKnownClass(const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & knownClasses)
+{
+	if (!candidate)
+		return candidate;
+
+	const std::string candidateName(buildQualifiedName(candidate));
+
+	for (const std::shared_ptr<UML::StructuredClassifiers::Class> & knownClass : knownClasses)
+		if (knownClass == candidate || buildQualifiedName(knownClass) == candidateName)
+			return knownClass;
+
+	return candidate;
 }
 
 static void getTemplateParameterStrings(const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
@@ -600,39 +645,26 @@ std::tuple<std::string, std::string> PlantUMLHelpers::generateClass(const UMLCon
   const std::string & typeString,
   std::stringstream & outClasses)
 {
-	std::string	name;
-	std::string	indent;
-	std::string	packageOpen;
-	std::string	packageClose;
-
-	if (config.isDrawPackages(c, localFlags))
-	{
-		name = c->getName();
-		std::tie(packageOpen, indent) = buildEnclosingPackages(c);
-		packageClose = buildPackageClose(c);
-	}
-	else
-		name = buildQualifiedName(c);
-
+	ClassDeclarationContext	declaration(buildClassDeclarationContext(config, localFlags, c));
 	std::string templateString(getTemplateBindingString(c));
 
 	if (templateString.empty())
 		templateString = getTemplateString(c);
 
-	std::string alias(buildAlias(c));
-
-	outClasses << packageOpen << indent << typeString << " " << alias << " as \"" << name << "\"\n";
+	outClasses << declaration.packageOpen << declaration.indent << typeString << " " << declaration.alias <<
+	  " as \"" << declaration.displayName << "\"\n";
 
 	if (!templateString.empty())
-		outClasses << indent << typeString << " " << alias << templateString << "\n";
+		outClasses << declaration.indent << typeString << " " << declaration.alias << templateString << "\n";
 
-	outClasses << indent << typeString << " " << alias << " {\n";
-	return std::make_tuple(indent, packageClose);
+	outClasses << declaration.indent << typeString << " " << declaration.alias << " {\n";
+	return std::make_tuple(declaration.indent, declaration.packageClose);
 }
 
 void PlantUMLHelpers::addAssociation(const UMLConfig & config,
   std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
   std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
+  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & knownClasses,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
   std::stringstream & outClasses,
   std::stringstream & outAssociations,
@@ -661,29 +693,37 @@ void PlantUMLHelpers::addAssociation(const UMLConfig & config,
 		if (const std::shared_ptr<const UML::StructuredClassifiers::Class> actualClass =
 		  std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(toClass))
 		{
+			const std::shared_ptr<const UML::StructuredClassifiers::Class> resolvedClass(
+			  resolveKnownClass(actualClass, knownClasses));
 			std::string typeString;
 			const std::shared_ptr<const ClassImpl> actualClassImpl =
-			  std::dynamic_pointer_cast<const ClassImpl>(actualClass);
+			  std::dynamic_pointer_cast<const ClassImpl>(resolvedClass);
+			const std::set<ConfigFlags> & localFlags(config.getLocalFlags(resolvedClass));
+			const bool publicOnlyAbstractness(
+			  config.isPublicOnlyAbstractness(resolvedClass, localFlags));
 
 			if (actualClassImpl && actualClassImpl->isTemplatePlaceholder())
 				typeString = interfaceString;
-			else if (isPureVirtual(actualClass))
+			else if (isPureVirtual(resolvedClass, publicOnlyAbstractness))
 				typeString = interfaceString;
-			else if (isAbstract(actualClass))
+			else if (isAbstract(resolvedClass, publicOnlyAbstractness))
 				typeString = abstractString;
 			else
 				typeString = classString;
 
-			std::string qualifiedName(buildQualifiedName(toClass));
-			std::string templateString(getTemplateBindingString(actualClass));
+			std::string templateString(getTemplateBindingString(resolvedClass));
 
 			if (templateString.empty())
-				templateString = getTemplateString(actualClass);
+				templateString = getTemplateString(resolvedClass);
 
 			if (outClasses.str().find(typeString + " " + alias + " as ") == std::string::npos)
 			{
-				outClasses << typeString << " " << alias << " as \"" << qualifiedName << "\"\n";
-				outClasses << typeString << " " << alias << templateString << "\n";
+				ClassDeclarationContext declaration(buildClassDeclarationContext(config, localFlags, resolvedClass));
+
+				outClasses << declaration.packageOpen <<
+				  declaration.indent << typeString << " " << alias << " as \"" << declaration.displayName << "\"\n" <<
+				  declaration.indent << typeString << " " << alias << templateString << "\n" <<
+				  declaration.packageClose;
 			}
 		}
 

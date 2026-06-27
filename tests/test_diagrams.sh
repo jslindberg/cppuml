@@ -204,7 +204,7 @@ echo "Fixture Test 1 ===========================================================
     --include-typedef-comments \
     --draw-packages \
     --generalization-visibility=all \
-    --classes=testbed::core::Base,testbed::core::PublicEngine,testbed::relations::Aggregator,testbed::templates::Buffer,testbed::sequences::Coordinator \
+    --classes=testbed::core::Base,testbed::core::PublicEngine,testbed::core::EmptyMarker,testbed::core::RootInterface,testbed::core::InheritedInterface,testbed::core::MixedAbstract,testbed::core::MixedAbstractLocalFlag,testbed::core::FullConcrete,testbed::core::LeafConcrete,testbed::core::MultiBranchPartial,testbed::relations::Aggregator,testbed::templates::Buffer,testbed::sequences::Coordinator \
     --output="$output_dir/class_fixture.txt" \
     "${common_args[@]}"
 
@@ -251,11 +251,26 @@ echo "Fixture Test 3 ===========================================================
     --classes=testbed::sequences::Coordinator \
     "${common_args[@]}"
 
+echo "Fixture Test 4 ================================================================================================"
+"$cppuml_bin" --diagram=class \
+    --classes=testbed::sequences::Coordinator \
+    --output="$output_dir/local_package_flags_fixture.txt" \
+    "${common_args[@]}"
+
+echo "Fixture Test 5 ================================================================================================"
+"$cppuml_bin" --diagram=class \
+    --classes=testbed::core::MixedAbstract,testbed::core::RootInterface \
+    --public-only-abstractness \
+    --output="$output_dir/abstractness_visibility_fixture.txt" \
+    "${common_args[@]}"
+
 expected_files=(
+    abstractness_visibility_fixture.txt
     ancestors.txt
     class_fixture.txt
     descendants.txt
     focused_class.txt
+    local_package_flags_fixture.txt
     mixed_fixture.txt
     parentchild.txt
     sequence.txt

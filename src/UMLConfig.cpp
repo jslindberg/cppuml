@@ -109,9 +109,11 @@ std::set<std::string>						UMLConfig::m_noDescendFunctions;
 unsigned							UMLConfig::m_maxDescent(std::numeric_limits<unsigned>::max());
 std::set<std::string>						UMLConfig::m_ignoredMacros;
 bool								UMLConfig::m_publicOnly(false);
+bool								UMLConfig::m_publicOnlyAbstractness(false);
 
 const std::string	DRAW_CLASS("draw class");
 const std::string	PUBLIC_ONLY("public only");
+const std::string	PUBLIC_ONLY_ABSTRACTNESS("public only abstractness");
 const std::string	SIMPLE_TYPES("simple types");
 const std::string	COMPLEX_TYPES("complex types");
 const std::string	DRAW_PACKAGES("draw packages");
@@ -142,10 +144,11 @@ namespace
 		ConfigFlags		flag;
 	};
 
-	const std::array<LocalFlagSpec, 23>	localFlagSpecs =
+	const std::array<LocalFlagSpec, 24>	localFlagSpecs =
 	{{
 		{&DRAW_CLASS, ConfigFlags::DRAW_CLASS},
 		{&PUBLIC_ONLY, ConfigFlags::PUBLIC_ONLY},
+		{&PUBLIC_ONLY_ABSTRACTNESS, ConfigFlags::PUBLIC_ONLY_ABSTRACTNESS},
 		{&SIMPLE_TYPES, ConfigFlags::SIMPLE_TYPES},
 		{&COMPLEX_TYPES, ConfigFlags::COMPLEX_TYPES},
 		{&DRAW_PACKAGES, ConfigFlags::DRAW_PACKAGES},
@@ -172,7 +175,7 @@ namespace
 	const LocalFlagSpec * findLocalFlagSpec(const std::string & flagString)
 	{
 		for (const LocalFlagSpec & spec : localFlagSpecs)
-			if (flagString.starts_with(*spec.text))
+			if (flagString == *spec.text)
 				return &spec;
 
 		return nullptr;
@@ -511,6 +514,15 @@ bool UMLConfig::isPublicOnly(const std::shared_ptr<const UML::CommonStructure::N
 		return true;
 	else
 		return m_publicOnly;
+}
+
+bool UMLConfig::isPublicOnlyAbstractness(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+  const std::set<ConfigFlags> & localFlags) const
+{
+	if (localFlags.contains(ConfigFlags::PUBLIC_ONLY_ABSTRACTNESS))
+		return true;
+	else
+		return m_publicOnlyAbstractness;
 }
 
 bool UMLConfig::isNoOperationBlock(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,

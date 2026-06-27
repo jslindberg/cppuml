@@ -50,6 +50,57 @@ public:
     virtual int step(int value) = 0;
 };
 
+class EmptyMarker {
+};
+
+class RootInterface {
+public:
+    virtual ~RootInterface() = default;
+    virtual int ping(int value) = 0;
+};
+
+class InheritedInterface : public RootInterface {
+};
+
+class MixedAbstract : public RootInterface {
+public:
+    virtual int pong(int value) = 0;
+    int helper(int value) const;
+};
+
+// <>->public only abstractness
+class MixedAbstractLocalFlag : public RootInterface {
+public:
+    virtual int pong(int value) = 0;
+
+private:
+    int helper(int value) const;
+};
+
+class FullConcrete : public RootInterface {
+public:
+    int ping(int value) override;
+};
+
+class IntermediateConcrete : public RootInterface {
+public:
+    int ping(int value) override;
+};
+
+class LeafConcrete : public IntermediateConcrete {
+};
+
+class SecondaryInterface {
+public:
+    virtual ~SecondaryInterface() = default;
+    virtual int pong(int value) = 0;
+};
+
+class MultiBranchPartial : public RootInterface, public SecondaryInterface {
+public:
+    int ping(int value) override;
+};
+
 class Base {
 public:
     using ValueType = int;
@@ -131,6 +182,31 @@ inline int Base::mutate(int &target) volatile &&
 inline int Base::helper(int lhs, int rhs)
 {
     return lhs + rhs;
+}
+
+inline int MixedAbstract::helper(int value) const
+{
+    return value + 1;
+}
+
+inline int MixedAbstractLocalFlag::helper(int value) const
+{
+    return value + 2;
+}
+
+inline int FullConcrete::ping(int value)
+{
+    return value + 3;
+}
+
+inline int IntermediateConcrete::ping(int value)
+{
+    return value + 4;
+}
+
+inline int MultiBranchPartial::ping(int value)
+{
+    return value + 5;
 }
 
 inline PublicEngine::PublicEngine() : Base(), nested(4), secret(7)

@@ -66,6 +66,7 @@ enum class ConfigFlags
 {
 	DRAW_CLASS,
 	PUBLIC_ONLY,
+	PUBLIC_ONLY_ABSTRACTNESS,
 	SIMPLE_TYPES,
 	COMPLEX_TYPES,
 	DRAW_PACKAGES,
@@ -154,6 +155,7 @@ private:
 	static unsigned											m_maxDescent;
 	static std::set<std::string>									m_ignoredMacros;
 	static bool											m_publicOnly;
+	static bool											m_publicOnlyAbstractness;
 
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
@@ -366,6 +368,8 @@ public:
 
 	void				setPublicOnly(bool newFlag)			{ m_publicOnly = newFlag; }
 	void				clearPublicOnly(void)				{ m_publicOnly = false; }
+	void				setPublicOnlyAbstractness(bool newFlag)		{ m_publicOnlyAbstractness = newFlag; }
+	void				clearPublicOnlyAbstractness(void)		{ m_publicOnlyAbstractness = false; }
 
 	//
 	// The functions below take a localFlags argument so that the calling function can control when the
@@ -426,6 +430,8 @@ public:
 	bool		isNoDescendFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isPublicOnly(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
+			  const std::set<ConfigFlags> & localFlags) const;
+	bool		isPublicOnlyAbstractness(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isNoOperationBlock(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;

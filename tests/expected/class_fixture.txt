@@ -2,71 +2,97 @@
 
 package "testbed" as testbed {
 	package "core" as testbed_core {
-		class testbed_core_Base as "Base"
-		class testbed_core_Base {
-		--
-			{method} +Base
-			{method} +~Base
-			{method} +compute <<const>> <<&>>
-			{method} +mutate <<volatile>> <<&&>>
-			{method} +helper
-			{method} +operator=
-			{method} +Base
+		class testbed_core_EmptyMarker as "EmptyMarker"
+		class testbed_core_EmptyMarker {
 		}
 	}
 }
-interface testbed_core_Flags as "testbed::core::Flags"
-interface testbed_core_Flags
-interface testbed_core_Payload as "testbed::core::Payload"
-interface testbed_core_Payload
-package "testbed" as testbed {
-	package "sequences" as testbed_sequences {
-		class testbed_sequences_Coordinator as "Coordinator"
-		class testbed_sequences_Coordinator {
-		--
-			{method} +Coordinator
-			{method} +orchestrate
-			{method} +run_template_flow
-			{method} +engine
-			{method} +operator=
-			{method} +operator=
-			{method} +Coordinator
-			{method} +Coordinator
-			{method} +~Coordinator
-		}
-	}
-}
-class testbed_sequences_Worker as "testbed::sequences::Worker"
-class testbed_sequences_Worker
-interface testbed_templates_Buffer_int_4 as "testbed::templates::Buffer"
-interface testbed_templates_Buffer_int_4<int, 4>
-interface testbed_templates_Holder_int as "testbed::templates::Holder"
-interface testbed_templates_Holder_int<int>
 package "testbed" as testbed {
 	package "core" as testbed_core {
-		class testbed_core_PublicEngine as "PublicEngine"
-		class testbed_core_PublicEngine {
-			{field} +nested : testbed::core::PublicEngine::Nested
+		interface testbed_core_RootInterface as "RootInterface"
+		interface testbed_core_RootInterface {
 		--
-			{method} +PublicEngine
-			{method} +step
-			{method} +compute <<const>> <<&>>
-			{method} +operator+=
-			{method} +operator== <<const>>
-			{method} +PublicEngine
-			{method} +PublicEngine
+			{method} +RootInterface
+			{method} +~RootInterface
+			{method} +ping
 			{method} +operator=
-			{method} +operator=
-			{method} +~PublicEngine
 		}
 	}
 }
-interface testbed_core_Interface as "testbed::core::Interface"
-interface testbed_core_Interface
-interface testbed_core_PublicEngine_Nested as "testbed::core::PublicEngine::Nested"
-interface testbed_core_PublicEngine_Nested
-class testbed_core_Auditor as "testbed::core::Auditor"
-class testbed_core_Auditor
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		interface testbed_core_InheritedInterface as "InheritedInterface"
+		interface testbed_core_InheritedInterface {
+		--
+			{method} +InheritedInterface
+			{method} +InheritedInterface
+			{method} +~InheritedInterface
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		abstract testbed_core_MixedAbstract as "MixedAbstract"
+		abstract testbed_core_MixedAbstract {
+		--
+			{method} +MixedAbstract
+			{method} +MixedAbstract
+			{method} +~MixedAbstract
+			{method} +pong
+			{method} +helper <<const>>
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		interface testbed_core_MixedAbstractLocalFlag as "MixedAbstractLocalFlag"
+		interface testbed_core_MixedAbstractLocalFlag {
+		--
+			{method} +MixedAbstractLocalFlag
+			{method} +MixedAbstractLocalFlag
+			{method} +~MixedAbstractLocalFlag
+			{method} +pong
+			{method} -helper <<const>>
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_FullConcrete as "FullConcrete"
+		class testbed_core_FullConcrete {
+		--
+			{method} +FullConcrete
+			{method} +FullConcrete
+			{method} +~FullConcrete
+			{method} +ping
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_LeafConcrete as "LeafConcrete"
+		class testbed_core_LeafConcrete {
+		--
+			{method} +~LeafConcrete
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_IntermediateConcrete as "IntermediateConcrete"
+		class testbed_core_IntermediateConcrete
+	}
+}
 package "testbed" as testbed {
 	package "templates" as testbed_templates {
 		class testbed_templates_Buffer as "Buffer"
@@ -91,47 +117,185 @@ package "testbed" as testbed {
 			{field} +callback : int()(int,_int)
 		--
 			{method} +Aggregator
-			{method} +invoke
 			{method} +Aggregator
 			{method} +Aggregator
-			{method} +operator=
-			{method} +operator=
 			{method} +~Aggregator
+			{method} +invoke
+			{method} +operator=
+			{method} +operator=
 		}
 	}
 }
-class testbed_templates_Holder as "testbed::templates::Holder"
-class testbed_templates_Holder<T : typename>
-interface testbed_templates_Holder_testbed_core_Base as "testbed::templates::Holder"
-interface testbed_templates_Holder_testbed_core_Base<testbed::core::Base>
+package "testbed" as testbed {
+	package "templates" as testbed_templates {
+		class testbed_templates_Holder as "Holder"
+		class testbed_templates_Holder<T : typename>
+	}
+}
+package "testbed" as testbed {
+	package "templates" as testbed_templates {
+		class testbed_templates_Holder_testbed_core_Base as "Holder"
+		class testbed_templates_Holder_testbed_core_Base<T : typename>
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		abstract testbed_core_MultiBranchPartial as "MultiBranchPartial"
+		abstract testbed_core_MultiBranchPartial {
+		--
+			{method} +MultiBranchPartial
+			{method} +MultiBranchPartial
+			{method} +~MultiBranchPartial
+			{method} +ping
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		interface testbed_core_SecondaryInterface as "SecondaryInterface"
+		interface testbed_core_SecondaryInterface
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_Base as "Base"
+		class testbed_core_Base {
+		--
+			{method} +Base
+			{method} +Base
+			{method} +~Base
+			{method} +compute <<const>> <<&>>
+			{method} +mutate <<volatile>> <<&&>>
+			{method} +helper
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_Flags as "Flags"
+		class testbed_core_Flags
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_Payload as "Payload"
+		class testbed_core_Payload
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_PublicEngine as "PublicEngine"
+		class testbed_core_PublicEngine {
+			{field} +nested : testbed::core::PublicEngine::Nested
+		--
+			{method} +PublicEngine
+			{method} +PublicEngine
+			{method} +PublicEngine
+			{method} +~PublicEngine
+			{method} +step
+			{method} +compute <<const>> <<&>>
+			{method} +operator+=
+			{method} +operator== <<const>>
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		interface testbed_core_Interface as "Interface"
+		interface testbed_core_Interface
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_PublicEngine_Nested as "Nested"
+		class testbed_core_PublicEngine_Nested
+	}
+}
+package "testbed" as testbed {
+	package "core" as testbed_core {
+		class testbed_core_Auditor as "Auditor"
+		class testbed_core_Auditor
+	}
+}
+package "testbed" as testbed {
+	package "sequences" as testbed_sequences {
+		class testbed_sequences_Coordinator as "Coordinator"
+		class testbed_sequences_Coordinator {
+		--
+			{method} +Coordinator
+			{method} +Coordinator
+			{method} +Coordinator
+			{method} +~Coordinator
+			{method} +orchestrate
+			{method} +run_template_flow
+			{method} +engine
+			{method} +operator=
+			{method} +operator=
+		}
+	}
+}
+class testbed_sequences_Worker as "testbed::sequences::Worker"
+class testbed_sequences_Worker
+package "testbed" as testbed {
+	package "sequences" as testbed_sequences {
+		class testbed_sequences_PackageOnlyHelper as "PackageOnlyHelper"
+		class testbed_sequences_PackageOnlyHelper
+	}
+}
+package "testbed" as testbed {
+	package "templates" as testbed_templates {
+		class testbed_templates_Buffer_int_4 as "Buffer"
+		class testbed_templates_Buffer_int_4<T : typename, Extent : int>
+	}
+}
+package "testbed" as testbed {
+	package "templates" as testbed_templates {
+		class testbed_templates_Holder_int as "Holder"
+		class testbed_templates_Holder_int<T : typename>
+	}
+}
 
 ' ---- Generalizations ===========================
-testbed_core_PublicEngine -up-|> testbed_core_Base : <<public>>
-testbed_core_PublicEngine .up.|> testbed_core_Interface : <<virtual>>\n<<public>>
+testbed_core_InheritedInterface -up-|> testbed_core_RootInterface : <<public>>
+testbed_core_MixedAbstract -up-|> testbed_core_RootInterface : <<public>>
+testbed_core_MixedAbstractLocalFlag -up-|> testbed_core_RootInterface : <<public>>
+testbed_core_FullConcrete -up-|> testbed_core_RootInterface : <<public>>
+testbed_core_LeafConcrete .up.|> testbed_core_IntermediateConcrete : <<public>>
+testbed_core_IntermediateConcrete -up-|> testbed_core_RootInterface : <<public>>
 testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
+testbed_core_MultiBranchPartial -up-|> testbed_core_RootInterface : <<public>>
+testbed_core_MultiBranchPartial -up-|> testbed_core_SecondaryInterface : <<public>>
+testbed_core_PublicEngine .up.|> testbed_core_Base : <<public>>
+testbed_core_PublicEngine -up-|> testbed_core_Interface : <<virtual>>\n<<public>>
 
 ' ---- Associations ==============================
-testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
-testbed_relations_Aggregator --> testbed_core_Base
-testbed_relations_Aggregator --> testbed_core_PublicEngine
 testbed_relations_Aggregator --> testbed_templates_Holder
 testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
+testbed_relations_Aggregator --> testbed_core_Base
+testbed_relations_Aggregator --> testbed_core_PublicEngine
+testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
 
 ' ---- Dependencies ==============================
 testbed_core_Base ..> testbed_core_Flags
 testbed_core_Base ..> testbed_core_Payload
+testbed_core_PublicEngine ..> testbed_core_Auditor : <<friend>>
 testbed_sequences_Coordinator ..> testbed_sequences_Worker
+testbed_sequences_Coordinator ..> testbed_sequences_PackageOnlyHelper
 testbed_sequences_Coordinator ..> testbed_core_PublicEngine
 testbed_sequences_Coordinator ..> testbed_relations_Aggregator
 testbed_sequences_Coordinator ..> testbed_templates_Buffer_int_4
 testbed_sequences_Coordinator ..> testbed_templates_Holder_int
-testbed_core_PublicEngine ..> testbed_core_Auditor : <<friend>>
 
 ' ---- Nested Classifiers ========================
 testbed_core_PublicEngine +-- testbed_core_PublicEngine_Nested
 
 ' ---- Comments ==================================
-note left of testbed_core_Base
+note left of testbed_core_EmptyMarker
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:53:1 [Full]
 end note
@@ -148,23 +312,29 @@ note left of "testbed"
   /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:25:1
   /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:53:1
 end note
-note left of testbed_sequences_Coordinator
+note left of testbed_core_RootInterface
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:65:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:56:1 [Full]
 end note
-note left of "testbed_sequences"
+note left of testbed_core_InheritedInterface
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:24:18
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:62:1 [Full]
 end note
-note left of testbed_core_PublicEngine
+note left of testbed_core_MixedAbstract
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:71:19
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:76:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:65:1 [Full]
 end note
-note left of testbed_core_PublicEngine
-/* Public engine combines inheritance, friends, nesting, and operators.
-end_note
- This line should remain inert inside exported note blocks.*/
+note left of testbed_core_MixedAbstractLocalFlag
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:72:1 [Full]
+end note
+note left of testbed_core_FullConcrete
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:80:1 [Full]
+end note
+note left of testbed_core_LeafConcrete
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:90:1 [Full]
 end note
 note left of testbed_templates_Buffer
 -- Source Locations --
@@ -181,6 +351,32 @@ end note
 note left of "testbed_relations"
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:23:18
+end note
+note left of testbed_core_MultiBranchPartial
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:99:1 [Full]
+end note
+note left of testbed_core_Base
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:104:1 [Full]
+end note
+note left of testbed_core_PublicEngine
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:122:19
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:127:1 [Full]
+end note
+note left of testbed_core_PublicEngine
+/* Public engine combines inheritance, friends, nesting, and operators.
+end_note
+ This line should remain inert inside exported note blocks.*/
+end note
+note left of testbed_sequences_Coordinator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:75:1 [Full]
+end note
+note left of "testbed_sequences"
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:24:18
 end note
 
 @enduml

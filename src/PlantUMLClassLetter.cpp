@@ -138,14 +138,16 @@ void PlantUMLClassLetter::writeUML(void) const
 		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	attrTypes;
 		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	opTypes;
 		bool									isConcrete(false);
+		const bool								publicOnlyAbstractness(
+		  m_context.config.isPublicOnlyAbstractness(c, localFlags));
 
-		if (isPureVirtual(c))
+		if (isPureVirtual(c, publicOnlyAbstractness))
 		{
 			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is PURE VIRTUAL.\n"; });
 			std::tie(indent, packageClose) =
 			  PlantUMLHelpers::generateClass(m_context.config, localFlags, c, interfaceString, outClasses);
 		}
-		else if (isAbstract(c))
+		else if (isAbstract(c, publicOnlyAbstractness))
 		{
 			LLVM_DEBUG({llvm::dbgs() << c->getName() << " is ABSTRACT.\n"; });
 			std::tie(indent, packageClose) =
@@ -193,8 +195,8 @@ void PlantUMLClassLetter::writeUML(void) const
 				  PlantUMLHelpers::makeAssociationStereotypeString(dep);
 
 		for (const std::shared_ptr<const UML::Classification::Classifier> nc : c->getNestedClassifier())
-			PlantUMLHelpers::addAssociation(m_context.config, c, nc, drawnClasses, outClasses, outNestedClassifiers,
-			  nestedString, writtenNested);
+			PlantUMLHelpers::addAssociation(m_context.config, c, nc, m_context.classes, drawnClasses, outClasses,
+			  outNestedClassifiers, nestedString, writtenNested);
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> attrType : attrTypes)
 		{
@@ -203,8 +205,8 @@ void PlantUMLClassLetter::writeUML(void) const
 			  supplierAssociationStereotypes.at(attrName) :
 			  "");
 
-			PlantUMLHelpers::addAssociation(m_context.config, c, attrType, drawnClasses, outClasses, outAssociations,
-			  associationString, writtenAssociations, stereotypes);
+			PlantUMLHelpers::addAssociation(m_context.config, c, attrType, m_context.classes, drawnClasses, outClasses,
+			  outAssociations, associationString, writtenAssociations, stereotypes);
 		}
 
 		std::for_each(attrTypes.begin(), attrTypes.end(),
@@ -222,8 +224,8 @@ void PlantUMLClassLetter::writeUML(void) const
 			  supplierAssociationStereotypes.at(attrName) :
 			  "");
 
-			PlantUMLHelpers::addAssociation(m_context.config, c, opType, drawnClasses, outClasses, outDependencies,
-			  dependencyString, writtenAssociations, stereotypes);
+				PlantUMLHelpers::addAssociation(m_context.config, c, opType, m_context.classes, drawnClasses,
+				  outClasses, outDependencies, dependencyString, writtenAssociations, stereotypes);
 		}
 
 		for (const std::shared_ptr<const UML::CommonStructure::Dependency> dep : c->getClientDependency())
@@ -241,8 +243,9 @@ void PlantUMLClassLetter::writeUML(void) const
 			for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
 				if (isFriendDependency ||
 				  writtenAssociations.find(buildQualifiedName(supplier)) == writtenAssociations.end())
-					PlantUMLHelpers::addAssociation(m_context.config, c, supplier, drawnClasses, outClasses,
-					  outDependencies, dependencyString, writtenAssociations, stereotypes, dep);
+					PlantUMLHelpers::addAssociation(m_context.config, c, supplier, m_context.classes,
+					  drawnClasses, outClasses, outDependencies, dependencyString, writtenAssociations,
+					  stereotypes, dep);
 		}
 
 		if (m_context.config.isDrawComments(c, localFlags) && drawnComments.insert(c).second)
@@ -331,14 +334,18 @@ void PlantUMLClassLetter::generateGeneralizations(const std::shared_ptr<const UM
 		if (!generalClass)
 			continue;
 
-		bool generalIsConcrete(isPureVirtual(generalClass) || isAbstract(generalClass));
+		const std::set<ConfigFlags> & generalLocalFlags(m_context.config.getLocalFlags(generalClass));
+		const bool generalPublicOnlyAbstractness(
+		  m_context.config.isPublicOnlyAbstractness(generalClass, generalLocalFlags));
+		const bool generalIsConcrete(
+		  classifyClassKind(generalClass, generalPublicOnlyAbstractness) == ClassKind::Concrete);
 		if (isConcrete && generalIsConcrete)
-			PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, drawnClasses, outClasses,
-			  outGeneralizations, realizationString, writtenGeneralizations,
+			PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, m_context.classes, drawnClasses,
+			  outClasses, outGeneralizations, realizationString, writtenGeneralizations,
 			  PlantUMLHelpers::makeAssociationStereotypeString(generalization, genVisFlag));
 		else
-			PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, drawnClasses, outClasses,
-			  outGeneralizations, generalizationString, writtenGeneralizations,
+			PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, m_context.classes, drawnClasses,
+			  outClasses, outGeneralizations, generalizationString, writtenGeneralizations,
 			  PlantUMLHelpers::makeAssociationStereotypeString(generalization, genVisFlag));
 
 		generateGeneralizations(generalClass, generalIsConcrete, genVisFlag, drawnClasses, outClasses, outGeneralizations,
@@ -359,8 +366,8 @@ void PlantUMLClassLetter::generateBindingRealizations
 			for (const std::shared_ptr<const UML::CommonStructure::TemplateBinding> binding : te->getTemplateBinding())
 				if (std::shared_ptr<const UML::CommonStructure::NamedElement> generalClass =
 				  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(binding->getBoundElement()))
-					PlantUMLHelpers::addAssociation(m_context.config, type, generalClass, drawnClasses, outClasses,
-					  outGeneralizations, realizationString, writtenGeneralizations);
+					PlantUMLHelpers::addAssociation(m_context.config, type, generalClass, m_context.classes,
+					  drawnClasses, outClasses, outGeneralizations, realizationString, writtenGeneralizations);
 }
 
 const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>

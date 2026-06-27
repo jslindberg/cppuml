@@ -35,6 +35,10 @@ namespace UML
 	{
 		class NamedElement;
 	}
+	namespace Classification
+	{
+		class Operation;
+	}
 	namespace StructuredClassifiers
 	{
 		class Class;
@@ -79,15 +83,28 @@ extern const std::string	COMMENT_START;
 extern const std::string	TYPEDEF_COMMENT_START;
 extern const std::string	VIRTUAL_POINTER_CALL_COMMENT_START;
 
+enum class ClassKind
+{
+	Concrete,
+	Abstract,
+	Interface
+};
+
 	//
-	// True if all operations on the class other than constructors and destructors have the IsAbstract property set.
-	// Also true if there are no operations.
+	// Determine the exported class kind after considering the full ancestry.
 	//
-extern bool isPureVirtual(const std::shared_ptr<const UML::StructuredClassifiers::Class> c);
+extern ClassKind classifyClassKind(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool publicMethodsOnlyForAbstractness);
 	//
-	// True if any operation on the class has the IsAbstract property set.
+	// True if the class should be rendered as an interface.
 	//
-extern bool isAbstract(const std::shared_ptr<const UML::StructuredClassifiers::Class> c);
+extern bool isPureVirtual(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool publicMethodsOnlyForAbstractness);
+	//
+	// True if the class should be rendered as abstract.
+	//
+extern bool isAbstract(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
+  bool publicMethodsOnlyForAbstractness);
 
 // Replace note terminator lines in user-controlled text so they remain inert when emitted inside
 // PlantUML note blocks.
