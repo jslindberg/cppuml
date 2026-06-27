@@ -36,6 +36,15 @@ public:
     }
 };
 
+// <>->draw packages
+class PackageOnlyHelper {
+public:
+    int combine(int lhs, int rhs) const
+    {
+        return lhs + rhs;
+    }
+};
+
 inline int leaf(int value)
 {
     return value + 1;
@@ -51,6 +60,7 @@ inline int recursive_probe(int depth)
     return depth <= 0 ? 0 : depth + recursive_probe(depth - 1);
 }
 
+// <>->draw fully qualified names
 class Worker {
 public:
     Worker();
@@ -71,6 +81,7 @@ public:
 
 private:
     Worker worker;
+    PackageOnlyHelper package_helper;
     testbed::core::PublicEngine primary;
     testbed::relations::Aggregator aggregator;
     testbed::templates::IntBuffer buffer;
@@ -121,6 +132,7 @@ inline int Worker::branch(Path path, int seed)
 
 inline Coordinator::Coordinator()
     : worker(),
+      package_helper(),
       primary(),
       aggregator(primary, &primary),
       buffer()
@@ -130,7 +142,8 @@ inline Coordinator::Coordinator()
 
 inline int Coordinator::orchestrate(int seed)
 {
-    int total = worker.prepare(primary, seed);
+    int total = package_helper.combine(seed, 1);
+    total += worker.prepare(primary, seed);
     total += aggregator.invoke(total);
     total += worker.dispatch(primary, total);
     total += worker.branch(Path::fast, seed);

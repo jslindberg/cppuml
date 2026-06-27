@@ -152,12 +152,13 @@ namespace PlantUMLHelpers
 	//
 	// Emit an association-style relationship between two named elements if it has not already been written.
 	//
-	void	addAssociation(const UMLConfig & config,
-		  std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
-		  std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
-		  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
-		  std::stringstream & outClasses,
-		  std::stringstream & outAssociations,
+		void	addAssociation(const UMLConfig & config,
+			  std::shared_ptr<const UML::CommonStructure::NamedElement> fromClass,
+			  std::shared_ptr<const UML::CommonStructure::NamedElement> toClass,
+			  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & knownClasses,
+			  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
+			  std::stringstream & outClasses,
+			  std::stringstream & outAssociations,
 		  const std::string & arrowType,
 		  std::set<std::string> & writtenAssociations,
 		  const std::string & stereotypes = "",

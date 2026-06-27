@@ -49,6 +49,7 @@
 #define DEBUG_TYPE "TreeParserComment"
 
 static std::map<SourceSpanKey, std::string>	comments;
+static std::map<SourceSpanKey, std::string>	rawComments;
 
 static SourceSpanKey makeSourceSpanKey(const std::string & filename,
   unsigned startLineNumber,
@@ -697,14 +698,16 @@ void recordComment(const std::string & filename,
 		}
 	}
 
+	const SourceSpanKey span(makeSourceSpanKey(filename,
+	  startLineNumber,
+	  startColumnNumber,
+	  endLineNumber,
+	  endColumnNumber));
+
+	rawComments[span] = comment;
+
 	if (!config.getElisionFlag() && !cleanComment.str().empty())
-	{
-		comments[makeSourceSpanKey(filename,
-		  startLineNumber,
-		  startColumnNumber,
-		  endLineNumber,
-		  endColumnNumber)] = cleanComment.str();
-	}
+		comments[span] = cleanComment.str();
 }
 
 void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, const clang::FullSourceLoc & fullLocation)
@@ -714,6 +717,7 @@ void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, co
 				  "<unspecified>");
 	unsigned		lineNumber(fullLocation.getSpellingLineNumber());
 	std::stringstream	headerComment;
+	std::stringstream	rawHeaderComment;
 	bool			firstComment(true);
 
 	//
@@ -723,23 +727,40 @@ void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, co
 	// cleaned text recorded from that span.  Here we look for comments in the same file whose
 	// ending line is adjacent to the declaration line so they can be attached as header comments.
 	//
-	for (const std::pair<SourceSpanKey, std::string> & comment : comments)
+	for (const std::pair<SourceSpanKey, std::string> & comment : rawComments)
 		if (comment.first.filename == filename &&
 		  (comment.first.endLineNumber == lineNumber ||
 		    (comment.first.endLineNumber < lineNumber &&
 		      (comment.first.endLineNumber + 1) == lineNumber)))
+			{
+				const std::string separator(firstComment ? "" : "\n---- Next Comment ----\n");
+
+				if (comments.contains(comment.first))
+					headerComment << separator << comments.at(comment.first);
+				rawHeaderComment << separator << comment.second;
+				firstComment	= false;
+			}
+
+	if (!headerComment.str().empty() || !rawHeaderComment.str().empty())
+	{
+		if (!headerComment.str().empty())
 		{
-			headerComment << (firstComment ? "" : "\n---- Next Comment ----\n") << comment.second;
-			firstComment	= false;
+			std::shared_ptr<UML::CommonStructure::Comment>	locationComment(std::make_shared<UML::CommonStructure::Comment>());
+
+			locationComment->setBody(headerComment.str());
+			element->addOwnedComment(locationComment);
+			locationComment->addAnnotatedElement(element);
 		}
 
-	if (!headerComment.str().empty())
-	{
-		std::shared_ptr<UML::CommonStructure::Comment>	locationComment(std::make_shared<UML::CommonStructure::Comment>());
+		const SourceSpanKey elementLocation(UMLConfig().getLocation(element));
 
-		locationComment->setBody(headerComment.str());
-		element->addOwnedComment(locationComment);
-		locationComment->addAnnotatedElement(element);
+		if (!elementLocation.filename.empty() && !rawHeaderComment.str().empty())
+			UMLConfig().extractLocalFlags(elementLocation.filename,
+			  elementLocation.startLineNumber,
+			  elementLocation.startColumnNumber,
+			  elementLocation.endLineNumber,
+			  elementLocation.endColumnNumber,
+			  rawHeaderComment.str());
 	}
 }
 
