@@ -42,15 +42,28 @@ struct Node {
     Edge Node::*preferred_edge;
 };
 
+template <int Extent>
+struct AssociationArrayTemplate {
+    testbed::core::Base *dependent_base_refs[Extent];
+    testbed::templates::Holder<testbed::core::Base *> shifted_base_holders[Extent + 1];
+};
+
+struct FlexibleAssociationCarrier {
+    testbed::core::PublicEngine *overflow_engines[];
+};
+
 class Aggregator {
 public:
-    Aggregator(testbed::core::Base &base_ref, testbed::core::PublicEngine *engine_ptr);
+    Aggregator(testbed::core::Base &primary_base,
+               testbed::core::Base &secondary_base,
+               testbed::core::PublicEngine *engine_ptr);
     int invoke(int input);
 
-    testbed::core::Base &base_ref;
+    testbed::core::Base *base_refs[2];
     testbed::core::PublicEngine *engine_ptr;
-    testbed::templates::Holder<testbed::core::Base *> base_holder;
+    testbed::templates::Holder<testbed::core::Base *> base_holders[2];
     int history[3];
+    int computed_history[1 + 2];
     int (*callback)(int, int);
 };
 
@@ -64,11 +77,15 @@ inline Node *Edge::connect(Node &source, Node &target)
     return to;
 }
 
-inline Aggregator::Aggregator(testbed::core::Base &base_ref_arg, testbed::core::PublicEngine *engine_ptr_arg)
-    : base_ref(base_ref_arg),
+inline Aggregator::Aggregator(testbed::core::Base &primary_base_arg,
+                              testbed::core::Base &secondary_base_arg,
+                              testbed::core::PublicEngine *engine_ptr_arg)
+    : base_refs{&primary_base_arg, &secondary_base_arg},
       engine_ptr(engine_ptr_arg),
-      base_holder(&base_ref_arg),
+      base_holders{testbed::templates::Holder<testbed::core::Base *>(&primary_base_arg),
+                   testbed::templates::Holder<testbed::core::Base *>(&secondary_base_arg)},
       history{1, 2, 3},
+      computed_history{4, 5, 6},
       callback(&testbed::core::Base::helper)
 {
 }
@@ -76,7 +93,7 @@ inline Aggregator::Aggregator(testbed::core::Base &base_ref_arg, testbed::core::
 inline int Aggregator::invoke(int input)
 {
     const int local = callback ? callback(input, history[0]) : input;
-    return local + (engine_ptr ? engine_ptr->step(input) : base_ref.compute(input));
+    return local + (engine_ptr ? engine_ptr->step(input) : base_refs[0]->compute(input));
 }
 
 inline int free_combine(testbed::core::Base *base, testbed::core::PublicEngine &engine, int count)

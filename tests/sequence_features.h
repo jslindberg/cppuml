@@ -134,7 +134,7 @@ inline Coordinator::Coordinator()
     : worker(),
       package_helper(),
       primary(),
-      aggregator(primary, &primary),
+      aggregator(primary, primary, &primary),
       buffer()
 {
     buffer.at(0) = 3;

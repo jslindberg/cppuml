@@ -204,7 +204,7 @@ echo "Fixture Test 1 ===========================================================
     --include-typedef-comments \
     --draw-packages \
     --generalization-visibility=all \
-    --classes=testbed::core::Base,testbed::core::PublicEngine,testbed::core::EmptyMarker,testbed::core::RootInterface,testbed::core::InheritedInterface,testbed::core::MixedAbstract,testbed::core::MixedAbstractLocalFlag,testbed::core::FullConcrete,testbed::core::LeafConcrete,testbed::core::MultiBranchPartial,testbed::relations::Aggregator,testbed::templates::Buffer,testbed::sequences::Coordinator \
+    --classes=testbed::core::Base,testbed::core::PublicEngine,testbed::core::EmptyMarker,testbed::core::RootInterface,testbed::core::InheritedInterface,testbed::core::MixedAbstract,testbed::core::MixedAbstractLocalFlag,testbed::core::FullConcrete,testbed::core::LeafConcrete,testbed::core::MultiBranchPartial,testbed::relations::AssociationArrayTemplate,testbed::relations::FlexibleAssociationCarrier,testbed::relations::Aggregator,testbed::templates::Buffer,testbed::sequences::Coordinator \
     --output="$output_dir/class_fixture.txt" \
     "${common_args[@]}"
 

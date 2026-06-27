@@ -94,51 +94,6 @@ package "testbed" as testbed {
 	}
 }
 package "testbed" as testbed {
-	package "templates" as testbed_templates {
-		class testbed_templates_Buffer as "Buffer"
-		class testbed_templates_Buffer<T : typename, Extent : int>
-		class testbed_templates_Buffer {
-		--
-			{method} +Buffer
-			{method} +at
-			{method} +at <<const>>
-			{method} +extent
-		}
-	}
-}
-package "testbed" as testbed {
-	package "relations" as testbed_relations {
-		class testbed_relations_Aggregator as "Aggregator"
-		class testbed_relations_Aggregator {
-			{field} +base_ref : testbed::core::Base
-			{field} +engine_ptr : testbed::core::PublicEngine
-			{field} +base_holder : testbed::templates::Holder<T : testbed::core::Base>
-			{field} +history : int[0..4294967295]
-			{field} +callback : int()(int,_int)
-		--
-			{method} +Aggregator
-			{method} +Aggregator
-			{method} +Aggregator
-			{method} +~Aggregator
-			{method} +invoke
-			{method} +operator=
-			{method} +operator=
-		}
-	}
-}
-package "testbed" as testbed {
-	package "templates" as testbed_templates {
-		class testbed_templates_Holder as "Holder"
-		class testbed_templates_Holder<T : typename>
-	}
-}
-package "testbed" as testbed {
-	package "templates" as testbed_templates {
-		class testbed_templates_Holder_testbed_core_Base as "Holder"
-		class testbed_templates_Holder_testbed_core_Base<T : typename>
-	}
-}
-package "testbed" as testbed {
 	package "core" as testbed_core {
 		abstract testbed_core_MultiBranchPartial as "MultiBranchPartial"
 		abstract testbed_core_MultiBranchPartial {
@@ -223,6 +178,68 @@ package "testbed" as testbed {
 	}
 }
 package "testbed" as testbed {
+	package "templates" as testbed_templates {
+		class testbed_templates_Buffer as "Buffer"
+		class testbed_templates_Buffer<T : typename, Extent : int>
+		class testbed_templates_Buffer {
+		--
+			{method} +Buffer
+			{method} +at
+			{method} +at <<const>>
+			{method} +extent
+		}
+	}
+}
+package "testbed" as testbed {
+	package "relations" as testbed_relations {
+		class testbed_relations_AssociationArrayTemplate as "AssociationArrayTemplate"
+		class testbed_relations_AssociationArrayTemplate<Extent : int>
+		class testbed_relations_AssociationArrayTemplate {
+			{field} +dependent_base_refs : testbed::core::Base[Extent]
+			{field} +shifted_base_holders : testbed::templates::Holder<T : testbed::core::Base>[Extent + 1]
+		}
+	}
+}
+package "testbed" as testbed {
+	package "templates" as testbed_templates {
+		class testbed_templates_Holder as "Holder"
+		class testbed_templates_Holder<T : typename>
+	}
+}
+package "testbed" as testbed {
+	package "templates" as testbed_templates {
+		class testbed_templates_Holder_testbed_core_Base as "Holder"
+		class testbed_templates_Holder_testbed_core_Base<T : typename>
+	}
+}
+package "testbed" as testbed {
+	package "relations" as testbed_relations {
+		class testbed_relations_FlexibleAssociationCarrier as "FlexibleAssociationCarrier"
+		class testbed_relations_FlexibleAssociationCarrier {
+			{field} +overflow_engines : testbed::core::PublicEngine[0..*]
+		}
+	}
+}
+package "testbed" as testbed {
+	package "relations" as testbed_relations {
+		class testbed_relations_Aggregator as "Aggregator"
+		class testbed_relations_Aggregator {
+			{field} +base_refs : testbed::core::Base[2]
+			{field} +engine_ptr : testbed::core::PublicEngine
+			{field} +base_holders : testbed::templates::Holder<T : testbed::core::Base>[2]
+			{field} +history : int[3]
+			{field} +computed_history : int[3]
+			{field} +callback : int()(int,_int)
+		--
+			{method} +Aggregator
+			{method} +Aggregator
+			{method} +Aggregator
+			{method} +~Aggregator
+			{method} +invoke
+		}
+	}
+}
+package "testbed" as testbed {
 	package "sequences" as testbed_sequences {
 		class testbed_sequences_Coordinator as "Coordinator"
 		class testbed_sequences_Coordinator {
@@ -234,8 +251,6 @@ package "testbed" as testbed {
 			{method} +orchestrate
 			{method} +run_template_flow
 			{method} +engine
-			{method} +operator=
-			{method} +operator=
 		}
 	}
 }
@@ -267,18 +282,22 @@ testbed_core_MixedAbstractLocalFlag -up-|> testbed_core_RootInterface : <<public
 testbed_core_FullConcrete -up-|> testbed_core_RootInterface : <<public>>
 testbed_core_LeafConcrete .up.|> testbed_core_IntermediateConcrete : <<public>>
 testbed_core_IntermediateConcrete -up-|> testbed_core_RootInterface : <<public>>
-testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
 testbed_core_MultiBranchPartial -up-|> testbed_core_RootInterface : <<public>>
 testbed_core_MultiBranchPartial -up-|> testbed_core_SecondaryInterface : <<public>>
 testbed_core_PublicEngine .up.|> testbed_core_Base : <<public>>
 testbed_core_PublicEngine -up-|> testbed_core_Interface : <<virtual>>\n<<public>>
+testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
 
 ' ---- Associations ==============================
-testbed_relations_Aggregator --> testbed_templates_Holder
-testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
+testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
+testbed_relations_AssociationArrayTemplate --> testbed_core_Base
+testbed_relations_AssociationArrayTemplate --> testbed_templates_Holder
+testbed_relations_AssociationArrayTemplate --> testbed_templates_Holder_testbed_core_Base
+testbed_relations_FlexibleAssociationCarrier --> testbed_core_PublicEngine
 testbed_relations_Aggregator --> testbed_core_Base
 testbed_relations_Aggregator --> testbed_core_PublicEngine
-testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
+testbed_relations_Aggregator --> testbed_templates_Holder
+testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
 
 ' ---- Dependencies ==============================
 testbed_core_Base ..> testbed_core_Flags
@@ -310,7 +329,7 @@ note left of "testbed"
   /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:23:1
   /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:24:1
   /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:25:1
-  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:53:1
+  /Users/jsl/Projects/cppuml/cppuml/tests/parser_fixture.cpp:56:1
 end note
 note left of testbed_core_RootInterface
 -- Source Locations --
@@ -336,22 +355,6 @@ note left of testbed_core_LeafConcrete
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:90:1 [Full]
 end note
-note left of testbed_templates_Buffer
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:72:1 [Full]
-end note
-note left of "testbed_templates"
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:22:18
-end note
-note left of testbed_relations_Aggregator
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:45:1 [Full]
-end note
-note left of "testbed_relations"
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:23:18
-end note
 note left of testbed_core_MultiBranchPartial
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:99:1 [Full]
@@ -369,6 +372,30 @@ note left of testbed_core_PublicEngine
 /* Public engine combines inheritance, friends, nesting, and operators.
 end_note
  This line should remain inert inside exported note blocks.*/
+end note
+note left of testbed_templates_Buffer
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:72:1 [Full]
+end note
+note left of "testbed_templates"
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:22:18
+end note
+note left of testbed_relations_AssociationArrayTemplate
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:46:1 [Full]
+end note
+note left of "testbed_relations"
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:23:18
+end note
+note left of testbed_relations_FlexibleAssociationCarrier
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:51:1 [Full]
+end note
+note left of testbed_relations_Aggregator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:55:1 [Full]
 end note
 note left of testbed_sequences_Coordinator
 -- Source Locations --

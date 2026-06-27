@@ -28,19 +28,18 @@ class testbed_core_Auditor as "testbed::core::Auditor"
 class testbed_core_Auditor
 class testbed_relations_Aggregator as "testbed::relations::Aggregator"
 class testbed_relations_Aggregator {
-	{field} +base_ref : testbed::core::Base
+	{field} +base_refs : testbed::core::Base[2]
 	{field} +engine_ptr : testbed::core::PublicEngine
-	{field} +base_holder : testbed::templates::Holder<T : testbed::core::Base>
-	{field} +history : int[0..4294967295]
+	{field} +base_holders : testbed::templates::Holder<T : testbed::core::Base>[2]
+	{field} +history : int[3]
+	{field} +computed_history : int[3]
 	{field} +callback : int()(int,_int)
 --
-	{method} +Aggregator(base_ref : inout testbed::core::Base, engine_ptr : in testbed::core::PublicEngine) : void
+	{method} +Aggregator(primary_base : inout testbed::core::Base, secondary_base : inout testbed::core::Base, engine_ptr : in testbed::core::PublicEngine) : void
 	{method} +Aggregator(_ : inout testbed::relations::Aggregator) : void
 	{method} +Aggregator(_ : inout testbed::relations::Aggregator) : void
 	{method} +~Aggregator(void) : void
 	{method} +invoke(input : in int) : int
-	{method} +operator=(_ : inout testbed::relations::Aggregator) : testbed::relations::Aggregator
-	{method} +operator=(_ : inout testbed::relations::Aggregator) : testbed::relations::Aggregator
 }
 class testbed_templates_Holder as "testbed::templates::Holder"
 class testbed_templates_Holder<T : typename>
@@ -56,8 +55,6 @@ class testbed_sequences_Coordinator {
 	{method} +orchestrate(seed : in int) : int
 	{method} +run_template_flow(void) : int
 	{method} +engine(void) : testbed::core::PublicEngine
-	{method} +operator=(_ : inout testbed::sequences::Coordinator) : testbed::sequences::Coordinator
-	{method} +operator=(_ : inout testbed::sequences::Coordinator) : testbed::sequences::Coordinator
 }
 class testbed_sequences_Worker as "testbed::sequences::Worker"
 class testbed_sequences_Worker
@@ -109,7 +106,7 @@ end_note
 end note
 note left of testbed_relations_Aggregator
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:45:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:55:1 [Full]
 end note
 note left of testbed_sequences_Coordinator
 -- Source Locations --

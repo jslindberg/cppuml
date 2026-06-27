@@ -47,6 +47,7 @@
 
 #include <string>
 #include <sstream>
+#include <limits>
 
 class PackageImpl : public virtual UML::Packages::Package
 {
@@ -99,10 +100,24 @@ class AttributeImpl : public virtual UML::Classification::Property
 {
 public:
 	virtual bool	isAttribute(void) const	{ return true; }
-	using UML::CommonStructure::MultiplicityElement::setLower;
-	using UML::CommonStructure::MultiplicityElement::clearLower;
-	using UML::CommonStructure::MultiplicityElement::setUpper;
-	using UML::CommonStructure::MultiplicityElement::clearUpper;
+	virtual long	getLower(void) const
+	{
+		const std::shared_ptr<UML::Values::ValueSpecification> lowerValue(getLowerValue());
+		return lowerValue ? lowerValue->integerValue() : UML::Classification::Property::getLower();
+	}
+
+	virtual unsigned long	getUpper(void) const
+	{
+		const std::shared_ptr<UML::Values::ValueSpecification> upperValue(getUpperValue());
+
+		if (!upperValue)
+			return UML::Classification::Property::getUpper();
+
+		if (upperValue->stringValue() == "*")
+			return std::numeric_limits<unsigned long>::max();
+
+		return static_cast<unsigned long>(upperValue->integerValue());
+	}
 };
 class DependencyImpl : public virtual UML::CommonStructure::Dependency
 {
@@ -221,7 +236,55 @@ private:
 public:
 	StringValueSpecification(const std::string & value) : m_value(value)	{}
 
+	virtual bool	booleanValue(void)
+	{
+		try
+		{
+			return std::stod(m_value) != 0.0;
+		}
+		catch (...)
+		{
+			return false;
+		}
+	}
+
+	virtual long	integerValue(void)
+	{
+		try
+		{
+			return std::stol(m_value);
+		}
+		catch (...)
+		{
+			return 0;
+		}
+	}
+
+	virtual double	realValue(void)
+	{
+		try
+		{
+			return std::stod(m_value);
+		}
+		catch (...)
+		{
+			return std::numeric_limits<double>::quiet_NaN();
+		}
+	}
+
 	virtual std::string	stringValue(void)				{ return m_value; }
+};
+class IntegerValueSpecification : public virtual UML::Values::ValueSpecification
+{
+private:
+	unsigned long	m_value;
+public:
+	IntegerValueSpecification(unsigned long value) : m_value(value)	{}
+
+	virtual bool		booleanValue(void)			{ return m_value != 0; }
+	virtual long		integerValue(void)			{ return static_cast<long>(m_value); }
+	virtual double		realValue(void)				{ return static_cast<double>(m_value); }
+	virtual std::string	stringValue(void)			{ return std::to_string(m_value); }
 };
 
 #endif // UMLIMPLEMENTATIONS_H

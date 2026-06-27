@@ -72,12 +72,20 @@ static const std::string & buildQualifierString(const clang::QualType & qType)
 			return unqualifiedString;
 }
 
-static std::tuple<std::string /* size */, bool /* isNumeric */> getArraySize(const clang::ArrayType * arrayType,
+static std::tuple<std::string /* display size */, std::string /* cardinality size */, bool /* isNumeric */> getArraySize(const clang::ArrayType * arrayType,
   TreeParserVisitor * treeParser)
 {
 	if (arrayType->isConstantArrayType())
 	{
-		const clang::Expr *	expr(static_cast<const clang::ConstantArrayType *>(arrayType)->getSizeExpr());
+		const clang::ConstantArrayType *	constantArrayType(static_cast<const clang::ConstantArrayType *>(arrayType));
+		const clang::Expr *			expr(constantArrayType->getSizeExpr());
+		llvm::SmallVector<char>			llvmString;
+
+		llvmString.reserve(1 + constantArrayType->getSize().getBitWidth() *3 / 10);
+
+		constantArrayType->getSize().toStringUnsigned(llvmString);
+
+		const std::string cardinality(llvmString.begin(), llvmString.end());
 
 		if (expr)
 		{
@@ -88,10 +96,10 @@ static std::tuple<std::string /* size */, bool /* isNumeric */> getArraySize(con
 			  treeParser->getContext()->getSourceManager(),
 			  clang::LangOptions()).str());
 
-			return std::make_tuple(text, false);
+			return std::make_tuple(text, cardinality, true);
 		}
 		else
-			return std::make_tuple("", false);
+			return std::make_tuple(cardinality, cardinality, true);
 	}
 	else if (arrayType->isVariableArrayType())
 	{
@@ -106,10 +114,10 @@ static std::tuple<std::string /* size */, bool /* isNumeric */> getArraySize(con
 			  treeParser->getContext()->getSourceManager(),
 			  clang::LangOptions()).str());
 
-			return std::make_tuple(text, false);
+			return std::make_tuple(text, text, false);
 		}
 		else
-			return std::make_tuple("", false);
+			return std::make_tuple("", "", false);
 	}
 	else if (arrayType->isDependentSizedArrayType())
 	{
@@ -124,14 +132,14 @@ static std::tuple<std::string /* size */, bool /* isNumeric */> getArraySize(con
 			  treeParser->getContext()->getSourceManager(),
 			  clang::LangOptions()).str());
 
-			return std::make_tuple(text, false);
+			return std::make_tuple(text, text, false);
 		}
 		else
-			return std::make_tuple("", false);
+			return std::make_tuple("", "", false);
 	}
 	else // isIncompleteArrayType
 	{
-		return std::make_tuple("", false);
+		return std::make_tuple("", "", false);
 	}
 }
 
@@ -520,6 +528,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	std::string			prefix;
 	std::string			suffix;
 	bool				isMaxCardinality(false);
+	std::string			symbolicCardinality;
 	unsigned			upperCardinality(1);
 	clang::QualType			baseType(qType);
 
@@ -562,11 +571,29 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		{
 			const clang::ArrayType *	arrayType(pType->castAsArrayTypeUnsafe());
 
-			auto [arraySize, isNumeric]	= getArraySize(arrayType, treeParser);
+			auto [arraySize, cardinalitySize, isNumeric]	= getArraySize(arrayType, treeParser);
 
 			suffix			+= "[" + arraySize + "]";
-			isMaxCardinality	|= !isNumeric;
-			upperCardinality	*= isNumeric ? std::atoi(arraySize.c_str()) : 1;
+
+			if (isNumeric)
+			{
+				if (!symbolicCardinality.empty())
+					symbolicCardinality += " * " + cardinalitySize;
+				else
+					upperCardinality *= std::atoi(cardinalitySize.c_str());
+			}
+			else if (!cardinalitySize.empty())
+			{
+				if (symbolicCardinality.empty() && upperCardinality > 1)
+					symbolicCardinality = std::to_string(upperCardinality);
+
+				if (!symbolicCardinality.empty())
+					symbolicCardinality += " * ";
+
+				symbolicCardinality += cardinalitySize;
+			}
+			else
+				isMaxCardinality = true;
 
 			baseType= arrayType->getElementType();
 			pType	= baseType.getTypePtr();
@@ -940,7 +967,9 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		umlType			= makeSimpleType(fullyQualifiedName);
 	}
 
-	return {umlType, prefix + fullyQualifiedName + suffix, isMaxCardinality ? "*" : std::to_string(upperCardinality)};
+	return {umlType,
+	  prefix + fullyQualifiedName + suffix,
+	  isMaxCardinality ? "*" : (!symbolicCardinality.empty() ? symbolicCardinality : std::to_string(upperCardinality))};
 } // buildType
 
 std::shared_ptr<UML::CommonStructure::Type> makeSimpleType(const std::string & typeName)
