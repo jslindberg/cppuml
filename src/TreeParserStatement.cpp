@@ -250,7 +250,7 @@ namespace
 	X(clang::PseudoObjectExpr, buildPseudoObjectExpr) \
 	X(clang::AtomicExpr, buildAtomicExpr)
 
-static bool ignoreMacroContent(clang::SourceRange sourceRange, TreeParserVisitor * treeParser)
+bool ignoreMacroContent(clang::SourceRange sourceRange, TreeParserVisitor * treeParser)
 {
 	clang::SourceLocation	loc(sourceRange.getBegin());
 
@@ -287,7 +287,7 @@ static bool ignoreMacroContent(clang::SourceRange sourceRange, TreeParserVisitor
 	return false;
 }
 
-static std::string extractNestedName(clang::NestedNameSpecifier * qualifier, TreeParserVisitor * treeParser)
+std::string extractNestedName(clang::NestedNameSpecifier * qualifier, TreeParserVisitor * treeParser)
 {
 	switch(qualifier->getKind())
 	{
@@ -314,7 +314,7 @@ static std::string extractNestedName(clang::NestedNameSpecifier * qualifier, Tre
 	}
 }
 
-static std::string_view getBinaryOperatorString(clang::BinaryOperatorKind op)
+std::string_view getBinaryOperatorString(clang::BinaryOperatorKind op)
 {
 	static const std::array<EnumStringSpec<clang::BinaryOperatorKind>, 33>	specs =
 	{{
@@ -356,7 +356,7 @@ static std::string_view getBinaryOperatorString(clang::BinaryOperatorKind op)
 	return lookupEnumString(op, specs);
 }
 
-static std::string_view getUnaryOperatorString(clang::UnaryOperatorKind op)
+std::string_view getUnaryOperatorString(clang::UnaryOperatorKind op)
 {
 	static const std::array<EnumStringSpec<clang::UnaryOperatorKind>, 14>	specs =
 	{{
@@ -379,7 +379,7 @@ static std::string_view getUnaryOperatorString(clang::UnaryOperatorKind op)
 	return lookupEnumString(op, specs);
 }
 
-static std::string_view getOverloadedOperatorString(clang::OverloadedOperatorKind op)
+std::string_view getOverloadedOperatorString(clang::OverloadedOperatorKind op)
 {
 	static const std::array<EnumStringSpec<clang::OverloadedOperatorKind>, 45>	specs =
 	{{
@@ -433,7 +433,7 @@ static std::string_view getOverloadedOperatorString(clang::OverloadedOperatorKin
 	return lookupEnumString(op, specs);
 }
 
-static std::string getConstructorName(const clang::FunctionDecl * constructor)
+std::string getConstructorName(const clang::FunctionDecl * constructor)
 {
 	std::string	functionName;
 
@@ -513,7 +513,7 @@ void buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owning
 		  ":  No function definition found for " << owningClass->getName() << "::" << function->getName();});
 }
 
-static bool isVirtualPointerCall(const clang::CXXMemberCallExpr * memberCallExpr)
+bool isVirtualPointerCall(const clang::CXXMemberCallExpr * memberCallExpr)
 {
 	if (!memberCallExpr || !memberCallExpr->getMethodDecl() || !memberCallExpr->getMethodDecl()->isVirtual())
 		return false;
@@ -685,7 +685,7 @@ std::stringstream & buildExpression(std::shared_ptr<UML::StructuredClassifiers::
 // These dependencies are not used anywhere in the current diagrams, but capturing the information
 // could be useful for other purposes.
 //
-static void addDependencyToOperation(std::shared_ptr<OperationImpl> containerOp,
+void addDependencyToOperation(std::shared_ptr<OperationImpl> containerOp,
   std::shared_ptr<UML::CommonStructure::Type> dependentType,
   std::shared_ptr<UML::Packages::Stereotype> stereotype = nullptr)
 {

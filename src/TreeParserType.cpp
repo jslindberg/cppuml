@@ -53,7 +53,9 @@ using namespace TreeParserComments;
 using namespace TreeParserStatement;
 using namespace TreeParserType;
 
-static const std::string & buildQualifierString(const clang::QualType & qType)
+namespace
+{
+const std::string & buildQualifierString(const clang::QualType & qType)
 {
 	static const std::string	unqualifiedString;
 	static const std::string	constString(" const ");
@@ -72,7 +74,7 @@ static const std::string & buildQualifierString(const clang::QualType & qType)
 			return unqualifiedString;
 }
 
-static std::tuple<std::string /* display size */, std::string /* cardinality size */, bool /* isNumeric */> getArraySize(const clang::ArrayType * arrayType,
+std::tuple<std::string /* display size */, std::string /* cardinality size */, bool /* isNumeric */> getArraySize(const clang::ArrayType * arrayType,
   TreeParserVisitor * treeParser)
 {
 	if (arrayType->isConstantArrayType())
@@ -143,7 +145,7 @@ static std::tuple<std::string /* display size */, std::string /* cardinality siz
 	}
 }
 
-static std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasIntoType(std::string alias,
+std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasIntoType(std::string alias,
   std::shared_ptr<UML::CommonStructure::Type> type,
   clang::TypedefNameDecl * declaration,
   TreeParserVisitor * treeParser)
@@ -211,7 +213,7 @@ std::shared_ptr<ClassImpl> materializeClassRecord(std::shared_ptr<ClassRecord> c
 	return newClass;
 }
 
-static std::string computeBuiltinTypeName(const clang::BuiltinType * builtinType)
+std::string computeBuiltinTypeName(const clang::BuiltinType * builtinType)
 {
 	//
 	// Need to do this switch because simply using getNameAsCString returns names like "_Bool" instead of "bool" for
@@ -308,7 +310,7 @@ static std::string computeBuiltinTypeName(const clang::BuiltinType * builtinType
 	}
 }
 
-static std::shared_ptr<UML::CommonStructure::Type>
+std::shared_ptr<UML::CommonStructure::Type>
   makeTemplateInstantiation(std::shared_ptr<UML::CommonStructure::Type> baseTemplate,
   const clang::TemplateSpecializationType * tsType,
   TreeParserVisitor * treeParser)
@@ -396,7 +398,7 @@ static std::shared_ptr<UML::CommonStructure::Type>
 	return instantiation;
 }
 
-static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
+void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
   std::shared_ptr<TemplateBindingImpl> binding,
   std::shared_ptr<TemplateParameterSubstitutionImpl> parameter,
   const clang::TemplateArgument & arg,
@@ -546,6 +548,7 @@ static void setTemplateArgument(std::shared_ptr<UML::CommonStructure::Templateab
 		break;
 	}
 	}
+}
 }
 
 namespace TreeParserType

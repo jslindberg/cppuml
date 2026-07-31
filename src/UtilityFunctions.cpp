@@ -184,6 +184,8 @@ std::string flattenPlantUMLLineText(const std::string & text)
 	return std::regex_replace(text, newlinePattern, " ");
 }
 
+namespace
+{
 std::string buildEnclosingPackagesRecursion(std::stringstream & stream,
   const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
 {
@@ -214,6 +216,7 @@ std::string buildEnclosingPackagesRecursion(std::stringstream & stream,
 		else
 			return "";
 	}
+}
 }
 
 std::tuple<std::string, std::string> buildEnclosingPackages(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)

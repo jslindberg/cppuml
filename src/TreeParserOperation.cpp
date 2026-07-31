@@ -58,7 +58,12 @@ using namespace TreeParserStatement;
 using namespace TreeParserTemplate;
 using namespace TreeParserType;
 
-static void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::TemplateArgumentList * arguments,
+namespace TreeParserOperation
+{
+
+namespace
+{
+void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::TemplateArgumentList * arguments,
   TreeParserVisitor * treeParser)
 {
 	if (!arguments || !op->getOwnedTemplateSignature() || !arguments)
@@ -72,9 +77,7 @@ static void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang:
 
 	unpackTemplateArguments(op, binding, arguments->asArray(), treeParser);
 }
-
-namespace TreeParserOperation
-{
+}
 
 void addTemplateArguments(std::shared_ptr<UML::Interactions::Interaction> interaction,
   const clang::TemplateArgumentList * arguments, TreeParserVisitor * treeParser)
@@ -117,7 +120,7 @@ const clang::TemplateArgumentList * getClassTemplateArguments(const clang::CXXRe
 //
 // Get the class template parameters for the method by querying its base class.
 //
-static void addTemplateParameters(std::shared_ptr<OperationImpl> op,
+void addTemplateParameters(std::shared_ptr<OperationImpl> op,
   clang::FunctionTemplateDecl * declaration,
   TreeParserVisitor * treeParser)
 {

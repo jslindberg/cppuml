@@ -835,7 +835,9 @@ std::shared_ptr<OperationImpl> TreeParserVisitor::findOperationBySignature(std::
 	return findOperationBySignature(owningClass, buildFunctionDeclSignatureKey(*functionDecl, this));
 }
 
-static std::shared_ptr<OperationImpl> findMatchingOperation(std::shared_ptr<ClassImpl> owningClass,
+namespace
+{
+std::shared_ptr<OperationImpl> findMatchingOperation(std::shared_ptr<ClassImpl> owningClass,
   const clang::FunctionDecl * functionDecl,
   TreeParserVisitor * treeParser)
 {
@@ -850,7 +852,7 @@ static std::shared_ptr<OperationImpl> findMatchingOperation(std::shared_ptr<Clas
 	return std::shared_ptr<OperationImpl>();
 }
 
-static UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(clang::AccessSpecifier accessSpecifier)
+UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(clang::AccessSpecifier accessSpecifier)
 {
 	switch(accessSpecifier)
 	{
@@ -863,6 +865,7 @@ static UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(cla
 	case clang::AS_none:
 		return UML::CommonStructure::PACKAGE;
 	}
+}
 }
 
 void TreeParserVisitor::indexOperationDecl(const clang::FunctionDecl * functionDecl,

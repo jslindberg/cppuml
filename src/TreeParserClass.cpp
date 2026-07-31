@@ -57,7 +57,9 @@ using namespace TreeParserStatement;
 using namespace TreeParserTemplate;
 using namespace TreeParserType;
 
-static bool hasFriendStereotype(const UML::CommonStructure::Element & element)
+namespace
+{
+bool hasFriendStereotype(const UML::CommonStructure::Element & element)
 {
 	for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : element.getStereotype())
 		if (dynamic_cast<StereotypeFriend *>(stereotype.get()))
@@ -66,12 +68,12 @@ static bool hasFriendStereotype(const UML::CommonStructure::Element & element)
 	return false;
 }
 
-static std::string buildFriendCommentBody(const std::string & functionName)
+std::string buildFriendCommentBody(const std::string & functionName)
 {
 	return std::string("<<friend>>\n") + functionName;
 }
 
-static std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl * declaration,
+std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl * declaration,
   TreeParserVisitor * treeParser)
 {
 	if (!declaration)
@@ -93,6 +95,7 @@ static std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl
 	}
 
 	return classRecord->node;
+}
 }
 
 namespace TreeParserClass
@@ -155,7 +158,9 @@ void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
 	}
 }
 
-static void makeGeneralization(std::shared_ptr<ClassImpl> newClass,
+namespace
+{
+void makeGeneralization(std::shared_ptr<ClassImpl> newClass,
   std::shared_ptr<ClassImpl> baseClass,
   UML::CommonStructure::VisibilityKind visibility,
   bool isVirtual)
@@ -171,7 +176,7 @@ static void makeGeneralization(std::shared_ptr<ClassImpl> newClass,
 	newClass->addGeneralization(newGeneralization);
 }
 
-static UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(clang::AccessSpecifier aSpec)
+UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(clang::AccessSpecifier aSpec)
 {
 	switch(aSpec)
 	{
@@ -184,6 +189,7 @@ static UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(cla
 	default:
 		return UML::CommonStructure::PUBLIC;
 	}
+}
 }
 
 void addGeneralizations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * declaration, TreeParserVisitor * treeParser)
@@ -211,7 +217,9 @@ void addGeneralizations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDec
 	}
 }
 
-static clang::CXXRecordDecl * getTypeDeclaration(const clang::TemplateSpecializationType * type)
+namespace
+{
+clang::CXXRecordDecl * getTypeDeclaration(const clang::TemplateSpecializationType * type)
 {
 	if (type->isTypeAlias())
 	{
@@ -244,6 +252,7 @@ static clang::CXXRecordDecl * getTypeDeclaration(const clang::TemplateSpecializa
 
 		return templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr;
 	}
+}
 }
 
 void addTemplateParameters(std::shared_ptr<UML::CommonStructure::TemplateableElement> newClass,
@@ -594,7 +603,7 @@ void addOperations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 //
 //void	imagineClass(std::shared_ptr<ClassRecord> imaginedRecord);
 
-static const std::string getTypeQualifiedName(const clang::TemplateSpecializationType * type, TreeParserVisitor * treeParser)
+const std::string getTypeQualifiedName(const clang::TemplateSpecializationType * type, TreeParserVisitor * treeParser)
 {
 	//
 	// May need to eventually test type->isCurrentInstaniation() and do something different, also in getTypeDeclaration.
