@@ -182,6 +182,35 @@ static std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> merg
 	return std::make_tuple(aliasRecord->node, aliasRecord->fullyQualifiedName);
 }
 
+std::shared_ptr<ClassImpl> materializeClassRecord(std::shared_ptr<ClassRecord> classRecord,
+  TreeParserVisitor * treeParser)
+{
+	if (!classRecord)
+		return std::shared_ptr<ClassImpl>();
+
+	if (classRecord->node)
+		return classRecord->node;
+
+	std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+	std::string			className;
+
+	if (!classRecord->nameParts.empty())
+		className = classRecord->nameParts.back();
+	else
+	{
+		className = classRecord->fullyQualifiedName;
+
+		if (const std::string::size_type qualifier(className.rfind("::")); qualifier != std::string::npos)
+			className = className.substr(qualifier + 2);
+	}
+
+	newClass->setName(className);
+	classRecord->node = newClass;
+	initializeClassOwnership(newClass, classRecord->nameParts, treeParser);
+
+	return newClass;
+}
+
 static std::string computeBuiltinTypeName(const clang::BuiltinType * builtinType)
 {
 	//
@@ -794,10 +823,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		{
 			std::shared_ptr<ClassRecord> existingRecord(treeParser->findClass(fullyQualifiedName));
 
-			if (existingRecord->node)
-				umlType	= existingRecord->node;
-			else
-				umlType	= makeSimpleType(fullyQualifiedName);
+			umlType = materializeClassRecord(existingRecord, treeParser);
 
 			addDependencyToClass(containerType, umlType);
 		}
@@ -920,7 +946,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 				umlType	= existingRecord->node;
 			}
 			else
-				umlType	= makeSimpleType(fullyQualifiedName);
+				umlType = materializeClassRecord(existingRecord, treeParser);
 		}
 
 		addDependencyToClass(containerType, umlType);
