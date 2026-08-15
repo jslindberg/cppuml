@@ -1,12 +1,29 @@
 @startuml
 
-class testbed_templates_Holder as "testbed::templates::Holder"
-class testbed_templates_Holder<T : typename>
-class testbed_templates_Holder {
+class testbed_core_PublicEngine as "testbed::core::PublicEngine"
+class testbed_core_PublicEngine {
+	nested : testbed::core::PublicEngine::Nested
+	secret : int
 --
-	{method} +Holder
-	{method} +get <<const>>
+	{method} +PublicEngine
+	{method} +PublicEngine
+	{method} +PublicEngine
+	{method} +~PublicEngine
+	{method} +step
+	{method} +compute <<const>> <<&>>
+	{method} +operator+=
+	{method} +operator== <<const>>
+	{method} +operator=
+	{method} +operator=
 }
+class testbed_core_Base as "testbed::core::Base"
+class testbed_core_Base
+interface testbed_core_Interface as "testbed::core::Interface"
+interface testbed_core_Interface
+class testbed_core_PublicEngine_Nested as "testbed::core::PublicEngine::Nested"
+class testbed_core_PublicEngine_Nested
+class testbed_core_Auditor as "testbed::core::Auditor"
+class testbed_core_Auditor
 class testbed_relations_Aggregator as "testbed::relations::Aggregator"
 class testbed_relations_Aggregator {
 	base_refs : testbed::core::Base
@@ -24,10 +41,13 @@ class testbed_relations_Aggregator {
 }
 class testbed_templates_Holder_testbed_core_Base as "testbed::templates::Holder"
 class testbed_templates_Holder_testbed_core_Base<T : typename>
-class testbed_core_Base as "testbed::core::Base"
-class testbed_core_Base
 class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
 class testbed_sequences_Coordinator {
+	worker : testbed::sequences::Worker
+	package_helper : testbed::sequences::PackageOnlyHelper
+	primary : testbed::core::PublicEngine
+	aggregator : testbed::relations::Aggregator
+	buffer : testbed::templates::IntBuffer
 --
 	{method} +Coordinator
 	{method} +Coordinator
@@ -37,51 +57,45 @@ class testbed_sequences_Coordinator {
 	{method} +run_template_flow
 	{method} +engine
 }
-class testbed_sequences_Worker as "testbed::sequences::Worker"
-class testbed_sequences_Worker
 package "testbed" as testbed {
 	package "sequences" as testbed_sequences {
 		class testbed_sequences_PackageOnlyHelper as "PackageOnlyHelper"
 		class testbed_sequences_PackageOnlyHelper
 	}
 }
+class testbed_sequences_Worker as "testbed::sequences::Worker"
+class testbed_sequences_Worker
+class testbed_templates_IntBuffer as "testbed::templates::IntBuffer"
+class testbed_templates_IntBuffer
 class testbed_templates_Buffer_int_4 as "testbed::templates::Buffer"
 class testbed_templates_Buffer_int_4<T : typename, Extent : int>
 class testbed_templates_Holder_int as "testbed::templates::Holder"
 class testbed_templates_Holder_int<T : typename>
-class testbed_core_PublicEngine as "testbed::core::PublicEngine"
-class testbed_core_PublicEngine {
-	nested : testbed::core::PublicEngine::Nested
+class testbed_templates_Holder as "testbed::templates::Holder"
+class testbed_templates_Holder<T : typename>
+class testbed_templates_Holder {
+	stored : <unspecified>
 --
-	{method} +PublicEngine
-	{method} +PublicEngine
-	{method} +PublicEngine
-	{method} +~PublicEngine
-	{method} +step
-	{method} +compute <<const>> <<&>>
-	{method} +operator+=
-	{method} +operator== <<const>>
-	{method} +operator=
-	{method} +operator=
+	{method} +Holder
+	{method} +get <<const>>
 }
-interface testbed_core_Interface as "testbed::core::Interface"
-interface testbed_core_Interface
-class testbed_core_PublicEngine_Nested as "testbed::core::PublicEngine::Nested"
-class testbed_core_PublicEngine_Nested
-class testbed_core_Auditor as "testbed::core::Auditor"
-class testbed_core_Auditor
 
 ' ---- Generalizations ===========================
-testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
-testbed_core_PublicEngine .up.|> testbed_core_Base
 testbed_core_PublicEngine -up-|> testbed_core_Interface : <<virtual>>
+testbed_core_PublicEngine .up.|> testbed_core_Base
+testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
 
 ' ---- Associations ==============================
-testbed_relations_Aggregator --> testbed_templates_Holder
-testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
+testbed_core_PublicEngine --> testbed_core_PublicEngine_Nested
 testbed_relations_Aggregator --> testbed_core_Base
 testbed_relations_Aggregator --> testbed_core_PublicEngine
-testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
+testbed_relations_Aggregator --> testbed_templates_Holder
+testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
+testbed_sequences_Coordinator --> testbed_core_PublicEngine
+testbed_sequences_Coordinator --> testbed_relations_Aggregator
+testbed_sequences_Coordinator --> testbed_sequences_PackageOnlyHelper
+testbed_sequences_Coordinator --> testbed_sequences_Worker
+testbed_sequences_Coordinator --> testbed_templates_IntBuffer
 
 ' ---- Dependencies ==============================
 
@@ -89,20 +103,6 @@ testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
 testbed_core_PublicEngine +-- testbed_core_PublicEngine_Nested
 
 ' ---- Comments ==================================
-note left of testbed_templates_Holder
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:92:1 [Full]
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:117:1 [Full]
-  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:132:1 [Full]
-end note
-note left of testbed_relations_Aggregator
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:55:1 [Full]
-end note
-note left of testbed_sequences_Coordinator
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:75:1 [Full]
-end note
 note left of testbed_core_PublicEngine
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:122:19
@@ -112,6 +112,20 @@ note left of testbed_core_PublicEngine
 /* Public engine combines inheritance, friends, nesting, and operators.
 end_note
  This line should remain inert inside exported note blocks.*/
+end note
+note left of testbed_relations_Aggregator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/relation_features.h:55:1 [Full]
+end note
+note left of testbed_sequences_Coordinator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:75:1 [Full]
+end note
+note left of testbed_templates_Holder
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:92:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:117:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/template_features.h:132:1 [Full]
 end note
 
 @enduml

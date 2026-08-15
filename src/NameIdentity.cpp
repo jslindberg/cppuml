@@ -64,6 +64,12 @@ struct QualifiedNameCacheEntry
 	std::string	ownerQualifiedName;
 };
 
+struct LocalRecordOrdinalState
+{
+	std::map<std::string, unsigned>				nextOrdinalByContext;
+	std::map<const clang::RecordDecl *, unsigned>	assignedOrdinalByDecl;
+};
+
 std::string normalizeNameComponent(const std::string & rawName)
 {
 	std::string	cleanName;
@@ -355,26 +361,62 @@ std::string getSourceTextForRange(const clang::SourceRange & range, const clang:
 	return clang::Lexer::getSourceText(charRange, sourceManager, context.getLangOpts()).str();
 }
 
-std::string buildLocationSuffix(const clang::RecordDecl * decl)
+unsigned getStableLocalRecordOrdinal(const clang::RecordDecl * decl)
 {
 	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
 
 	if (!identityDecl)
-		return "@unknown";
+		return 0;
 
-	const clang::SourceManager &	sourceManager(identityDecl->getASTContext().getSourceManager());
-	clang::SourceLocation		location(identityDecl->getLocation());
+	if (const auto * cxxDecl = llvm::dyn_cast<clang::CXXRecordDecl>(identityDecl);
+	  cxxDecl && cxxDecl->isLambda())
+		return cxxDecl->getLambdaManglingNumber();
 
-	if (const clang::RecordDecl * definition = identityDecl->getDefinition())
-		location = definition->getLocation();
+	if (const auto * namedDecl = llvm::dyn_cast<clang::NamedDecl>(identityDecl))
+		return identityDecl->getASTContext().getManglingNumber(namedDecl);
 
-	location = sourceManager.getSpellingLoc(location);
+	return 0;
+}
 
-	if (!location.isValid())
-		return "@unknown";
+unsigned getFallbackLocalRecordOrdinal(const clang::RecordDecl * decl, const std::string & syntheticKind)
+{
+	static LocalRecordOrdinalState	state;
+	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
 
-	return std::string("@") + std::to_string(sourceManager.getSpellingLineNumber(location)) + ":" +
-	  std::to_string(sourceManager.getSpellingColumnNumber(location));
+	if (!identityDecl)
+		return 1;
+
+	if (auto found = state.assignedOrdinalByDecl.find(identityDecl); found != state.assignedOrdinalByDecl.end())
+		return found->second;
+
+	std::stringstream	contextKey;
+
+	contextKey << buildIdentityContextPath(identityDecl->getDeclContext()) << syntheticKind;
+
+	const unsigned ordinal(++state.nextOrdinalByContext[contextKey.str()]);
+
+	state.assignedOrdinalByDecl[identityDecl] = ordinal;
+	return ordinal;
+}
+
+std::string buildStableLocalRecordSuffix(const clang::RecordDecl * decl)
+{
+	unsigned ordinal(getStableLocalRecordOrdinal(decl));
+
+	if (ordinal == 0)
+	{
+		const clang::RecordDecl * identityDecl(getIdentityDecl(decl));
+		const clang::RecordDecl * resolvedDecl(identityDecl ? identityDecl : decl);
+		const std::string syntheticKind(
+		  (llvm::dyn_cast<clang::CXXRecordDecl>(resolvedDecl) &&
+		    llvm::cast<clang::CXXRecordDecl>(resolvedDecl)->isLambda()) ?
+		  "lambda" :
+		  "local_record");
+
+		ordinal = getFallbackLocalRecordOrdinal(resolvedDecl, syntheticKind);
+	}
+
+	return std::string("_") + std::to_string(ordinal);
 }
 
 std::string buildRecordLeafName(const clang::RecordDecl * decl)
@@ -386,19 +428,19 @@ std::string buildRecordLeafName(const clang::RecordDecl * decl)
 	const clang::RecordDecl *	resolvedDecl(identityDecl ? identityDecl : decl);
 	std::string			name(resolvedDecl->getNameAsString());
 	const bool			localRecord(isFunctionLocalRecord(resolvedDecl));
-	const std::string		locationSuffix(buildLocationSuffix(resolvedDecl));
+	const std::string		stableLocalSuffix(buildStableLocalRecordSuffix(resolvedDecl));
 
 	if (const auto * cxxDecl = llvm::dyn_cast<clang::CXXRecordDecl>(resolvedDecl);
 	  cxxDecl && cxxDecl->isLambda())
-		return "<lambda" + locationSuffix + ">";
+		return "<lambda" + stableLocalSuffix + ">";
 
 	if (!name.empty())
-		return localRecord ? name + locationSuffix : name;
+		return localRecord ? name + stableLocalSuffix : name;
 
 	if (resolvedDecl->isAnonymousStructOrUnion() && resolvedDecl->getTypedefNameForAnonDecl())
 		return resolvedDecl->getTypedefNameForAnonDecl()->getNameAsString();
 
-	return "<anonymous_record" + locationSuffix + ">";
+	return "<anonymous_record" + stableLocalSuffix + ">";
 }
 
 QualifiedNameCacheEntry buildCacheEntry(const std::shared_ptr<const UML::CommonStructure::NamedElement> & element,

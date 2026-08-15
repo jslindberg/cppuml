@@ -6,6 +6,7 @@ scale 0.850000
 class testbed_core_PublicEngine as "testbed::core::PublicEngine"
 class testbed_core_PublicEngine {
 	{field} +nested : testbed::core::PublicEngine::Nested
+	{field} -secret : int
 --
 	{method} +PublicEngine(void) : void
 	{method} +PublicEngine(_ : inout testbed::core::PublicEngine) : void
@@ -47,6 +48,11 @@ class testbed_templates_Holder_testbed_core_Base as "testbed::templates::Holder"
 class testbed_templates_Holder_testbed_core_Base<T : typename>
 class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
 class testbed_sequences_Coordinator {
+	{field} -worker : testbed::sequences::Worker
+	{field} -package_helper : testbed::sequences::PackageOnlyHelper
+	{field} -primary : testbed::core::PublicEngine
+	{field} -aggregator : testbed::relations::Aggregator
+	{field} -buffer : testbed::templates::IntBuffer
 --
 	{method} +Coordinator(void) : void
 	{method} +Coordinator(_ : inout testbed::sequences::Coordinator) : void
@@ -56,37 +62,40 @@ class testbed_sequences_Coordinator {
 	{method} +run_template_flow(void) : int
 	{method} +engine(void) : testbed::core::PublicEngine
 }
-class testbed_sequences_Worker as "testbed::sequences::Worker"
-class testbed_sequences_Worker
 package "testbed" as testbed {
 	package "sequences" as testbed_sequences {
 		class testbed_sequences_PackageOnlyHelper as "PackageOnlyHelper"
 		class testbed_sequences_PackageOnlyHelper
 	}
 }
+class testbed_sequences_Worker as "testbed::sequences::Worker"
+class testbed_sequences_Worker
+class testbed_templates_IntBuffer as "testbed::templates::IntBuffer"
+class testbed_templates_IntBuffer
 class testbed_templates_Buffer_int_4 as "testbed::templates::Buffer"
 class testbed_templates_Buffer_int_4<T : typename, Extent : int>
 class testbed_templates_Holder_int as "testbed::templates::Holder"
 class testbed_templates_Holder_int<T : typename>
 
 ' ---- Generalizations ===========================
-testbed_core_PublicEngine .up.|> testbed_core_Base
 testbed_core_PublicEngine -up-|> testbed_core_Interface : <<virtual>>
+testbed_core_PublicEngine .up.|> testbed_core_Base
 testbed_templates_Holder_testbed_core_Base .up.|> testbed_templates_Holder
 
 ' ---- Associations ==============================
-testbed_core_PublicEngine --> testbed__core__PublicEngine__Nested
+testbed_core_PublicEngine --> testbed_core_PublicEngine_Nested
 testbed_relations_Aggregator --> testbed_core_Base
 testbed_relations_Aggregator --> testbed_core_PublicEngine
 testbed_relations_Aggregator --> testbed_templates_Holder
 testbed_relations_Aggregator --> testbed_templates_Holder_testbed_core_Base
+testbed_sequences_Coordinator --> testbed_core_PublicEngine
+testbed_sequences_Coordinator --> testbed_relations_Aggregator
+testbed_sequences_Coordinator --> testbed_sequences_PackageOnlyHelper
+testbed_sequences_Coordinator --> testbed_sequences_Worker
+testbed_sequences_Coordinator --> testbed_templates_IntBuffer
 
 ' ---- Dependencies ==============================
 testbed_core_PublicEngine ..> testbed_core_Auditor : <<friend>>
-testbed_sequences_Coordinator ..> testbed_core_PublicEngine
-testbed_sequences_Coordinator ..> testbed_sequences_Worker
-testbed_sequences_Coordinator ..> testbed_sequences_PackageOnlyHelper
-testbed_sequences_Coordinator ..> testbed_relations_Aggregator
 testbed_sequences_Coordinator ..> testbed_templates_Buffer_int_4
 testbed_sequences_Coordinator ..> testbed_templates_Holder_int
 

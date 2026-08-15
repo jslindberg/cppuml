@@ -111,6 +111,14 @@ void TreeParserVisitor::indexNamespaceRecord(std::shared_ptr<NamespaceRecord> na
 	if (!namespaceRecord)
 		return;
 
+	if (auto found = m_namespacesByQualifiedName.find(namespaceRecord->fullyQualifiedName);
+	  found != m_namespacesByQualifiedName.end())
+	{
+		assert(found->second == namespaceRecord &&
+		  "Attempted to index a second NamespaceRecord for the same fully qualified name.");
+		return;
+	}
+
 	m_namespaces.push_back(namespaceRecord);
 	m_namespacesByQualifiedName[namespaceRecord->fullyQualifiedName] = namespaceRecord;
 }
@@ -119,6 +127,14 @@ void TreeParserVisitor::indexClassRecord(std::shared_ptr<ClassRecord> classRecor
 {
 	if (!classRecord)
 		return;
+
+	if (auto found = m_classesByQualifiedName.find(classRecord->fullyQualifiedName);
+	  found != m_classesByQualifiedName.end())
+	{
+		assert(found->second == classRecord &&
+		  "Attempted to index a second ClassRecord for the same fully qualified name.");
+		return;
+	}
 
 	m_classList.push_back(classRecord);
 	m_classesByQualifiedName[classRecord->fullyQualifiedName] = classRecord;
@@ -273,6 +289,8 @@ std::shared_ptr<UML::StructuredClassifiers::Class>
 		else
 		{
 			std::shared_ptr<ClassImpl> newClass(std::make_shared<ClassImpl>());
+
+			assert(!intermediateRecord->node || intermediateRecord->node == newClass);
 			intermediateRecord->node = newClass;
 			parentClass = newClass;
 			newClass->setName(intermediateRecord->nameParts.back());
@@ -620,11 +638,20 @@ void TreeParserVisitor::listNamespaces(std::shared_ptr<const UML::CommonStructur
 std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> TreeParserVisitor::getNamespaces(void) const
 {
 	std::vector<std::shared_ptr<UML::CommonStructure::Namespace>>	namespaces;
+	std::set<std::string>						seenQualifiedNames;
 
 	namespaces.reserve(m_namespaces.size());
 
 	for (const std::shared_ptr<NamespaceRecord> ns : m_namespaces)
+	{
+		if (!ns || !ns->node)
+			continue;
+
+		if (!seenQualifiedNames.insert(ns->fullyQualifiedName).second)
+			continue;
+
 		namespaces.emplace_back(ns->node);
+	}
 
 	return namespaces;
 }
@@ -632,6 +659,7 @@ std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> TreeParserVisitor:
 std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisitor::getClasses(void) const
 {
 	std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>>	classes;
+	std::set<std::string>						seenQualifiedNames;
 
 	classes.reserve(m_classList.size());
 
@@ -644,6 +672,9 @@ std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> TreeParserVisito
 		}
 
 		if (c->suppressExport)
+			continue;
+
+		if (!seenQualifiedNames.insert(c->fullyQualifiedName).second)
 			continue;
 
 		classes.emplace_back(c->node);
@@ -711,6 +742,8 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	if (!classRecord->node)
 	{
 		newClass			= std::make_shared<ClassImpl>();
+
+		assert(!classRecord->node || classRecord->node == newClass);
 		classRecord->node		= newClass;
 		newClass->setName(name);
 
@@ -950,6 +983,8 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 		if (!parentClass->node)
 		{
 			methodClass = std::make_shared<ClassImpl>();
+
+			assert(!parentClass->node || parentClass->node == methodClass);
 			parentClass->node = methodClass;
 
 			std::string className(parentClassDecl ? parentClassDecl->getNameAsString() : "");
@@ -1015,7 +1050,10 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 
 		if (!classRecord->node)
 		{
-			classRecord->node	= std::make_shared<ClassImpl>();
+			std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+
+			assert(!classRecord->node || classRecord->node == newClass);
+			classRecord->node	= newClass;
 			classRecord->node->setName(UTILITY_CLASS_LABEL);
 		}
 

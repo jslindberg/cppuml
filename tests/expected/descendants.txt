@@ -1,16 +1,5 @@
 @startuml
 
-class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
-class testbed_sequences_Coordinator {
---
-	{method} +Coordinator
-	{method} +Coordinator
-	{method} +Coordinator
-	{method} +~Coordinator
-	{method} +orchestrate
-	{method} +run_template_flow
-	{method} +engine
-}
 class testbed_core_Base as "testbed::core::Base"
 class testbed_core_Base {
 --
@@ -48,16 +37,23 @@ class testbed_core_HiddenEngine {
 	{method} +operator=
 	{method} +operator=
 }
+class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
+class testbed_sequences_Coordinator {
+--
+	{method} +Coordinator
+	{method} +Coordinator
+	{method} +Coordinator
+	{method} +~Coordinator
+	{method} +orchestrate
+	{method} +run_template_flow
+	{method} +engine
+}
 
 ' ---- Generalizations ===========================
 testbed_core_PublicEngine .up.|> testbed_core_Base
 testbed_core_HiddenEngine .up.|> testbed_core_Base
 
 ' ---- Comments ==================================
-note left of testbed_sequences_Coordinator
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:75:1 [Full]
-end note
 note left of testbed_core_Base
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:104:1 [Full]
@@ -75,6 +71,10 @@ end note
 note left of testbed_core_HiddenEngine
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:157:1 [Full]
+end note
+note left of testbed_sequences_Coordinator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:75:1 [Full]
 end note
 
 @enduml

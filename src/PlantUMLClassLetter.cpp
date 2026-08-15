@@ -51,6 +51,7 @@
 #include <fstream>
 #include <iostream>
 #include <unordered_map>
+#include <vector>
 
 #define DEBUG_TYPE "UMLExporter"
 
@@ -85,6 +86,57 @@ static void writeOutput(const std::string & filename, const std::stringstream & 
 	else
 		llvm::errs() << "Unable to open " << filename << " for writing.\n";
 }
+
+template <typename T>
+std::vector<std::shared_ptr<const T>> sortByQualifiedName(const std::set<std::shared_ptr<const T>> & items)
+{
+	std::vector<std::shared_ptr<const T>>	sortedItems(items.begin(), items.end());
+
+	std::sort(sortedItems.begin(), sortedItems.end(),
+	  [] (const std::shared_ptr<const T> & lhs, const std::shared_ptr<const T> & rhs)
+	  {
+		const auto lhsNamed(std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(lhs));
+		const auto rhsNamed(std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(rhs));
+		const std::string lhsName(lhsNamed ? buildQualifiedName(lhsNamed) : "");
+		const std::string rhsName(rhsNamed ? buildQualifiedName(rhsNamed) : "");
+
+		if (lhsName != rhsName)
+			return lhsName < rhsName;
+
+		return lhs.get() < rhs.get();
+	  });
+
+	return sortedItems;
+}
+
+std::string sortNonEmptyLines(const std::string & content)
+{
+	std::stringstream	input(content);
+	std::string		line;
+	std::vector<std::string>	lines;
+	std::stringstream	output;
+
+	while (std::getline(input, line))
+		if (!line.empty())
+			lines.push_back(line);
+
+	std::sort(lines.begin(), lines.end());
+
+	for (const std::string & sortedLine : lines)
+		output << sortedLine << "\n";
+
+	return output.str();
+}
+
+bool shouldDrawRelationshipTarget(const std::shared_ptr<const UML::CommonStructure::NamedElement> & element)
+{
+	if (!element)
+		return false;
+
+	const std::string qualifiedName(buildQualifiedName(element));
+
+	return !qualifiedName.empty() && qualifiedName != "<unspecified>";
+}
 }
 
 PlantUMLClassLetter::PlantUMLClassLetter(const UMLExportContext & context,
@@ -110,7 +162,6 @@ void PlantUMLClassLetter::writeUML(void) const
 	std::set<std::string>							writtenGeneralizations;
 	std::set<std::string>							writtenAssociations;
 	std::set<std::string>							writtenNested;
-
 	umlString << PlantUMLHelpers::openDiagram();
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : m_context.classes)
@@ -128,7 +179,7 @@ void PlantUMLClassLetter::writeUML(void) const
 		}
 	}
 
-	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classesToDraw)
+	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : sortByQualifiedName(classesToDraw))
 	{
 		const std::set<ConfigFlags> &						localFlags(m_context.config.getLocalFlags(c));
 		std::string								indent;
@@ -200,6 +251,9 @@ void PlantUMLClassLetter::writeUML(void) const
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> attrType : attrTypes)
 		{
+			if (!shouldDrawRelationshipTarget(attrType))
+				continue;
+
 			std::string attrName(buildQualifiedName(attrType));
 			const std::string stereotypes(supplierAssociationStereotypes.contains(attrName) ?
 			  supplierAssociationStereotypes.at(attrName) :
@@ -219,6 +273,9 @@ void PlantUMLClassLetter::writeUML(void) const
 
 		for (const std::shared_ptr<const UML::CommonStructure::NamedElement> opType : opTypes)
 		{
+			if (!shouldDrawRelationshipTarget(opType))
+				continue;
+
 			std::string attrName(buildQualifiedName(opType));
 			const std::string stereotypes(supplierAssociationStereotypes.contains(attrName) ?
 			  supplierAssociationStereotypes.at(attrName) :
@@ -241,8 +298,9 @@ void PlantUMLClassLetter::writeUML(void) const
 				}
 
 			for (const std::shared_ptr<const UML::CommonStructure::NamedElement> supplier : dep->getSupplier())
-				if (isFriendDependency ||
+				if (shouldDrawRelationshipTarget(supplier) && (isFriendDependency ||
 				  writtenAssociations.find(buildQualifiedName(supplier)) == writtenAssociations.end())
+				)
 					PlantUMLHelpers::addAssociation(m_context.config, c, supplier, m_context.classes,
 					  drawnClasses, outClasses, outDependencies, dependencyString, writtenAssociations,
 					  stereotypes, dep);
@@ -278,13 +336,13 @@ void PlantUMLClassLetter::writeUML(void) const
 	  "\n" <<
 	  outClasses.str() <<
 	  "\n' ---- Generalizations ===========================\n" <<
-	  outGeneralizations.str() <<
+	  sortNonEmptyLines(outGeneralizations.str()) <<
 	  "\n' ---- Associations ==============================\n" <<
-	  outAssociations.str() <<
+	  sortNonEmptyLines(outAssociations.str()) <<
 	  "\n' ---- Dependencies ==============================\n" <<
-	  (m_context.config.isHideDependencies() ? "" : outDependencies.str()) <<
+	  (m_context.config.isHideDependencies() ? "" : sortNonEmptyLines(outDependencies.str())) <<
 	  "\n' ---- Nested Classifiers ========================\n" <<
-	  outNestedClassifiers.str() <<
+	  sortNonEmptyLines(outNestedClassifiers.str()) <<
 	  "\n' ---- Comments ==================================\n" <<
 	  outComments.str() <<
 	  "\n" <<
@@ -380,7 +438,7 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeList;
 
 	for (const std::shared_ptr<const UML::Classification::Property> a : c->getOwnedAttributeRedefined())
-		if (a->getVisibility() == UML::CommonStructure::PUBLIC || isPublicOnly)
+		if (a->getVisibility() == UML::CommonStructure::PUBLIC || !isPublicOnly)
 		{
 			auto [attribute, types] = addAttribute(a, writeComplexTypes);
 			attributeList << indent << attribute;
@@ -401,7 +459,6 @@ const std::tuple<const std::string, std::set<std::shared_ptr<const UML::CommonSt
 	std::string								propertyString;
 	std::string								propertySeparator;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
-
 	if (a->getType())
 	{
 		static const std::string separator(" : ");

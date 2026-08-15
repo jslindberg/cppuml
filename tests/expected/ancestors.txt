@@ -9,17 +9,6 @@ interface testbed_core_Interface {
 	{method} +step
 	{method} +operator=
 }
-class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
-class testbed_sequences_Coordinator {
---
-	{method} +Coordinator
-	{method} +Coordinator
-	{method} +Coordinator
-	{method} +~Coordinator
-	{method} +orchestrate
-	{method} +run_template_flow
-	{method} +engine
-}
 class testbed_core_Base as "testbed::core::Base"
 class testbed_core_Base {
 --
@@ -46,6 +35,17 @@ class testbed_core_PublicEngine {
 	{method} +operator=
 	{method} +operator=
 }
+class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
+class testbed_sequences_Coordinator {
+--
+	{method} +Coordinator
+	{method} +Coordinator
+	{method} +Coordinator
+	{method} +~Coordinator
+	{method} +orchestrate
+	{method} +run_template_flow
+	{method} +engine
+}
 
 ' ---- Generalizations ===========================
 testbed_core_PublicEngine .up.|> testbed_core_Base
@@ -55,10 +55,6 @@ testbed_core_PublicEngine -up-|> testbed_core_Interface : <<virtual>>
 note left of testbed_core_Interface
 -- Source Locations --
   /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:47:1 [Full]
-end note
-note left of testbed_sequences_Coordinator
--- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:75:1 [Full]
 end note
 note left of testbed_core_Base
 -- Source Locations --
@@ -73,6 +69,10 @@ note left of testbed_core_PublicEngine
 /* Public engine combines inheritance, friends, nesting, and operators.
 end_note
  This line should remain inert inside exported note blocks.*/
+end note
+note left of testbed_sequences_Coordinator
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/tests/sequence_features.h:75:1 [Full]
 end note
 
 @enduml

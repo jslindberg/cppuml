@@ -45,6 +45,7 @@
 #include <Type.h>
 
 #include <llvm/Support/Debug.h>			// for LLVM_DEBUG
+#include <llvm/Support/raw_ostream.h>
 
 #include <clang/AST/Decl.h>			// for Decl, NamedDecl
 #include <clang/AST/DeclCXX.h>			// for CXXRecordDecl, ClassTemplateDecl, etc.
@@ -59,6 +60,23 @@ using namespace TreeParserType;
 
 namespace
 {
+bool sameNamedOwner(const std::shared_ptr<UML::CommonStructure::Element> & lhs,
+  const std::shared_ptr<UML::CommonStructure::Element> & rhs)
+{
+	if (lhs == rhs)
+		return true;
+
+	if (!lhs || !rhs)
+		return false;
+
+	const std::shared_ptr<UML::CommonStructure::NamedElement>
+	  lhsNamed(std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(lhs));
+	const std::shared_ptr<UML::CommonStructure::NamedElement>
+	  rhsNamed(std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(rhs));
+
+	return lhsNamed && rhsNamed && buildQualifiedName(lhsNamed) == buildQualifiedName(rhsNamed);
+}
+
 bool hasFriendStereotype(const UML::CommonStructure::Element & element)
 {
 	for (const std::shared_ptr<UML::Packages::Stereotype> & stereotype : element.getStereotype())
@@ -91,6 +109,7 @@ std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl * decl
 			name	= fullyQualifiedName;
 
 		newClass->setName(name);
+		assert(!classRecord->node || classRecord->node == newClass);
 		classRecord->node		= newClass;
 	}
 
@@ -112,7 +131,13 @@ void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
 	{
 		if (newClass->getOwner())
 		{
-			assert(newClass->getOwner() == containingNS &&
+			if (newClass->getOwner() != containingNS && sameNamedOwner(newClass->getOwner(), containingNS))
+				LLVM_DEBUG({
+					llvm::dbgs() << "Reusing semantically identical namespace owner "
+					  << buildQualifiedName(std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(newClass->getOwner()))
+					  << " with distinct object identities.\n";
+				});
+			assert(sameNamedOwner(newClass->getOwner(), containingNS) &&
 			  "Class already has an owner that does not match the expected containing namespace.");
 			return;
 		}
@@ -140,7 +165,13 @@ void initializeClassOwnership(std::shared_ptr<ClassImpl> newClass,
 		{
 			if (newClass->getOwner())
 			{
-				assert(newClass->getOwner() == containingClass &&
+				if (newClass->getOwner() != containingClass && sameNamedOwner(newClass->getOwner(), containingClass))
+					LLVM_DEBUG({
+						llvm::dbgs() << "Reusing semantically identical class owner "
+						  << buildQualifiedName(std::dynamic_pointer_cast<UML::CommonStructure::NamedElement>(newClass->getOwner()))
+						  << " with distinct object identities.\n";
+					});
+				assert(sameNamedOwner(newClass->getOwner(), containingClass) &&
 				  "Class already has an owner that does not match the expected containing class.");
 				return;
 			}
@@ -330,7 +361,10 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 
 				if (!friendRecord->node)
 				{
-					friendRecord->node	= std::make_shared<ClassImpl>();
+					std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+
+					assert(!friendRecord->node || friendRecord->node == newClass);
+					friendRecord->node	= newClass;
 					friendRecord->node->setName(UTILITY_CLASS_LABEL);
 				}
 
@@ -350,7 +384,10 @@ void addFriends(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * decl
 
 					if (!friendRecord->node)
 					{
-						friendRecord->node	= std::make_shared<ClassImpl>();
+						std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+
+						assert(!friendRecord->node || friendRecord->node == newClass);
+						friendRecord->node	= newClass;
 						friendRecord->node->setName(UTILITY_CLASS_LABEL);
 					}
 

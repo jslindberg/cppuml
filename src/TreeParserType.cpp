@@ -166,6 +166,8 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasI
 	if (!aliasRecord->node)
 	{
 		std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+
+		assert(!aliasRecord->node || aliasRecord->node == newClass);
 		aliasRecord->node		= newClass;
 		newClass->setName(aliasRecord->nameParts.back());
 
@@ -207,6 +209,7 @@ std::shared_ptr<ClassImpl> materializeClassRecord(std::shared_ptr<ClassRecord> c
 	}
 
 	newClass->setName(className);
+	assert(!classRecord->node || classRecord->node == newClass);
 	classRecord->node = newClass;
 	initializeClassOwnership(newClass, classRecord->nameParts, treeParser);
 
@@ -338,7 +341,10 @@ std::shared_ptr<UML::CommonStructure::Type>
 		instantiation = std::make_shared<ClassImpl>();
 
 		if (instantiationRecord)
+		{
+			assert(!instantiationRecord->node || instantiationRecord->node == instantiation);
 			instantiationRecord->node = instantiation;
+		}
 	}
 
 	if (!instantiation->getTemplateBinding().empty())
@@ -774,14 +780,16 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		{
 			LLVM_DEBUG({llvm::dbgs() << "Found anonymous buildType Class " << fullyQualifiedName;});
 
-			std::shared_ptr<ClassRecord>	classRecord(std::make_shared<ClassRecord>(ClassRecord{
-			  fullyQualifiedName,
-			  buildNameStringVector(fullyQualifiedName),
-			  std::make_shared<ClassImpl>()
-			}));
+			std::shared_ptr<ClassRecord>	classRecord(treeParser->findClass(fullyQualifiedName));
 
-			classRecord->node->setName("(anonymous)");
-			treeParser->addClassTuple(classRecord);
+			if (!classRecord->node)
+			{
+				std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+
+				assert(!classRecord->node || classRecord->node == newClass);
+				classRecord->node = newClass;
+				classRecord->node->setName("(anonymous)");
+			}
 
 			umlType	= classRecord->node;
 

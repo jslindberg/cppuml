@@ -2,6 +2,11 @@
 
 class testbed_sequences_Coordinator as "testbed::sequences::Coordinator"
 class testbed_sequences_Coordinator {
+	{field} -worker : testbed::sequences::Worker
+	{field} -package_helper : testbed::sequences::PackageOnlyHelper
+	{field} -primary : testbed::core::PublicEngine
+	{field} -aggregator : testbed::relations::Aggregator
+	{field} -buffer : testbed::templates::IntBuffer
 --
 	{method} +Coordinator
 	{method} +Coordinator
@@ -11,18 +16,20 @@ class testbed_sequences_Coordinator {
 	{method} +run_template_flow
 	{method} +engine
 }
-class testbed_sequences_Worker as "testbed::sequences::Worker"
-class testbed_sequences_Worker
+class testbed_core_PublicEngine as "testbed::core::PublicEngine"
+class testbed_core_PublicEngine
+class testbed_relations_Aggregator as "testbed::relations::Aggregator"
+class testbed_relations_Aggregator
 package "testbed" as testbed {
 	package "sequences" as testbed_sequences {
 		class testbed_sequences_PackageOnlyHelper as "PackageOnlyHelper"
 		class testbed_sequences_PackageOnlyHelper
 	}
 }
-class testbed_core_PublicEngine as "testbed::core::PublicEngine"
-class testbed_core_PublicEngine
-class testbed_relations_Aggregator as "testbed::relations::Aggregator"
-class testbed_relations_Aggregator
+class testbed_sequences_Worker as "testbed::sequences::Worker"
+class testbed_sequences_Worker
+class testbed_templates_IntBuffer as "testbed::templates::IntBuffer"
+class testbed_templates_IntBuffer
 class testbed_templates_Buffer_int_4 as "testbed::templates::Buffer"
 class testbed_templates_Buffer_int_4<T : typename, Extent : int>
 class testbed_templates_Holder_int as "testbed::templates::Holder"
@@ -31,12 +38,13 @@ class testbed_templates_Holder_int<T : typename>
 ' ---- Generalizations ===========================
 
 ' ---- Associations ==============================
+testbed_sequences_Coordinator --> testbed_core_PublicEngine
+testbed_sequences_Coordinator --> testbed_relations_Aggregator
+testbed_sequences_Coordinator --> testbed_sequences_PackageOnlyHelper
+testbed_sequences_Coordinator --> testbed_sequences_Worker
+testbed_sequences_Coordinator --> testbed_templates_IntBuffer
 
 ' ---- Dependencies ==============================
-testbed_sequences_Coordinator ..> testbed_sequences_Worker
-testbed_sequences_Coordinator ..> testbed_sequences_PackageOnlyHelper
-testbed_sequences_Coordinator ..> testbed_core_PublicEngine
-testbed_sequences_Coordinator ..> testbed_relations_Aggregator
 testbed_sequences_Coordinator ..> testbed_templates_Buffer_int_4
 testbed_sequences_Coordinator ..> testbed_templates_Holder_int
 

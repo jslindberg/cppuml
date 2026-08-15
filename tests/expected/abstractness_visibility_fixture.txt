@@ -1,13 +1,5 @@
 @startuml
 
-interface testbed_core_RootInterface as "testbed::core::RootInterface"
-interface testbed_core_RootInterface {
---
-	{method} +RootInterface
-	{method} +~RootInterface
-	{method} +ping
-	{method} +operator=
-}
 abstract testbed_core_MixedAbstract as "testbed::core::MixedAbstract"
 abstract testbed_core_MixedAbstract {
 --
@@ -17,6 +9,14 @@ abstract testbed_core_MixedAbstract {
 	{method} +pong
 	{method} +helper <<const>>
 	{method} +operator=
+	{method} +operator=
+}
+interface testbed_core_RootInterface as "testbed::core::RootInterface"
+interface testbed_core_RootInterface {
+--
+	{method} +RootInterface
+	{method} +~RootInterface
+	{method} +ping
 	{method} +operator=
 }
 
