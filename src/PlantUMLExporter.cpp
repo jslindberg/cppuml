@@ -54,7 +54,6 @@ std::vector<LetterSpec> PlantUMLExporter::buildLetterSpecs(void) const
 {
 	std::vector<LetterSpec> specs;
 	const UMLConfig & config(m_context.config);
-	bool outputGenerated(false);
 	std::unordered_set<std::string> knownClassNames;
 
 	knownClassNames.reserve(m_context.classes.size());
@@ -66,30 +65,23 @@ std::vector<LetterSpec> PlantUMLExporter::buildLetterSpecs(void) const
 	if (config.hasDiagram(DiagramTypes::CLASS) && !m_context.classes.empty())
 	{
 		specs.push_back({LetterKind::Class, config.getOutputFilename(), {}, {}});
-		outputGenerated = true;
 	}
 	else if (config.hasDiagram(DiagramTypes::SEQUENCE))
 	{
 		specs.push_back({LetterKind::Sequence, config.getOutputFilename(), {}, {}});
-		outputGenerated = true;
 	}
 	else if (config.hasDiagram(DiagramTypes::ANCESTOR))
 	{
 		specs.push_back({LetterKind::Ancestor, config.getOutputFilename(), {}, {}});
-		outputGenerated = true;
 	}
 	else if (config.hasDiagram(DiagramTypes::DESCENDANT))
 	{
 		specs.push_back({LetterKind::Descendant, config.getOutputFilename(), {}, {}});
-		outputGenerated = true;
 	}
 	else if (config.hasDiagram(DiagramTypes::PARENTCHILD))
 	{
 		specs.push_back({LetterKind::ParentChild, config.getOutputFilename(), {}, {}});
-		outputGenerated = true;
 	}
-
-	(void)outputGenerated;
 
 	for (const UMLConfig::DiagramDescription & description : config.getClassDiagrams())
 		specs.push_back({LetterKind::Class, description.first, description.second, {}});
