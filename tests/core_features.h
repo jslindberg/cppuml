@@ -118,7 +118,13 @@ protected:
     Payload payload;
 };
 
-class Auditor;
+class PublicEngine;
+class Auditor {
+public:
+    int assist(PublicEngine &engine);
+    int audit(PublicEngine &engine) const;
+};
+
 int inspect(const class PublicEngine &engine);
 
 /* Public engine combines inheritance, friends, nesting, and operators.
@@ -151,6 +157,7 @@ private:
     int secret;
 
     friend class Auditor;
+    friend int Auditor::assist(PublicEngine &engine);
     friend int inspect(const PublicEngine &engine);
 };
 
@@ -159,11 +166,6 @@ public:
     HiddenEngine();
     using Base::helper;
     int expose(int value);
-};
-
-class Auditor {
-public:
-    int audit(PublicEngine &engine) const;
 };
 
 inline Base::Base() : state(1), flags{1, 0, 0}, payload() {}
@@ -246,6 +248,11 @@ inline int Auditor::audit(PublicEngine &engine) const
 {
     engine += 1;
     return inspect(engine);
+}
+
+inline int Auditor::assist(PublicEngine &engine)
+{
+    return engine.secret + engine.nested.value;
 }
 
 inline int inspect(const PublicEngine &engine)

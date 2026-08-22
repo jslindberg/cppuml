@@ -159,10 +159,10 @@ namespace PlantUMLHelpers
 			  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & drawnClasses,
 			  std::stringstream & outClasses,
 			  std::stringstream & outAssociations,
-		  const std::string & arrowType,
-		  std::set<std::string> & writtenAssociations,
-		  const std::string & stereotypes = "",
-		  std::shared_ptr<const UML::CommonStructure::Element> association = nullptr);
+			  const std::string & arrowType,
+			  std::set<std::string> & writtenAssociations,
+			  const std::string & stereotypes = "",
+			  std::shared_ptr<const UML::CommonStructure::Element> association = nullptr);
 }
 
 #endif // PLANTUMLHELPERS_H

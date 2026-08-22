@@ -105,8 +105,8 @@ testbed_core_PublicEngine +-- testbed_core_PublicEngine_Nested
 ' ---- Comments ==================================
 note left of testbed_core_PublicEngine
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:122:19
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:127:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:121:1
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:133:1 [Full]
 end note
 note left of testbed_core_PublicEngine
 /* Public engine combines inheritance, friends, nesting, and operators.

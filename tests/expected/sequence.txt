@@ -236,12 +236,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -250,7 +250,7 @@ end
 testbed_sequences_Worker <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 alt result > 5
@@ -302,18 +302,18 @@ alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:12
 end note
 alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -322,13 +322,13 @@ end
 testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:5
 end note
 end
 alt virtual call in testbed::core::Base
@@ -340,7 +340,7 @@ end note
 testbed_relations_Aggregator <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -348,12 +348,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -362,7 +362,7 @@ end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke
@@ -526,18 +526,18 @@ alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:12
 end note
 alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -546,13 +546,13 @@ end
 testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:5
 end note
 end
 alt virtual call in testbed::core::Base
@@ -564,7 +564,7 @@ end note
 testbed_relations_Aggregator <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -572,12 +572,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -586,7 +586,7 @@ end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 _utility_function_ <-- testbed_relations_Aggregator : invoke
@@ -612,27 +612,27 @@ end note
 testbed_core_Auditor -> testbed_core_PublicEngine : operator+=
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:247:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:249:12
 end note
 testbed_core_Auditor <-- testbed_core_PublicEngine : operator+=
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:230:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:232:5
 end note
 testbed_core_Auditor -> _utility_function_ : testbed::core::inspect
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:250:12
 end note
 testbed_core_Auditor <-- _utility_function_ : testbed::core::inspect
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:253:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:260:5
 end note
 _utility_function_ <-- testbed_core_Auditor : audit
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:250:5
 end note
 _utility_function_ -> testbed_sequences_Coordinator : engine
 note right
@@ -668,7 +668,7 @@ end note
 _utility_function_ <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 _utility_function_ -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -676,12 +676,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -690,7 +690,7 @@ end
 _utility_function_ <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 _utility_function_ -> testbed_core_PublicEngine : step
@@ -702,18 +702,18 @@ alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:12
 end note
 alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -722,13 +722,13 @@ end
 testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 _utility_function_ <-- testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:5
 end note
 _utility_function_ <-- _utility_function_ : testbed::relations::free_combine
 note right
@@ -989,12 +989,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1003,7 +1003,7 @@ end
 testbed_sequences_Worker <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 alt result > 5
@@ -1055,18 +1055,18 @@ alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:12
 end note
 alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1075,13 +1075,13 @@ end
 testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:5
 end note
 end
 alt virtual call in testbed::core::Base
@@ -1093,7 +1093,7 @@ end note
 testbed_relations_Aggregator <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1101,12 +1101,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1115,7 +1115,7 @@ end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke
@@ -1279,18 +1279,18 @@ alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:12
 end note
 alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1299,13 +1299,13 @@ end
 testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:5
 end note
 end
 alt virtual call in testbed::core::Base
@@ -1317,7 +1317,7 @@ end note
 testbed_relations_Aggregator <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1325,12 +1325,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1339,7 +1339,7 @@ end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 _utility_function_ <-- testbed_relations_Aggregator : invoke
@@ -1365,27 +1365,27 @@ end note
 testbed_core_Auditor -> testbed_core_PublicEngine : operator+=
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:247:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:249:12
 end note
 testbed_core_Auditor <-- testbed_core_PublicEngine : operator+=
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:230:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:232:5
 end note
 testbed_core_Auditor -> _utility_function_ : testbed::core::inspect
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:250:12
 end note
 testbed_core_Auditor <-- _utility_function_ : testbed::core::inspect
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:253:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:260:5
 end note
 _utility_function_ <-- testbed_core_Auditor : audit
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:248:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:250:5
 end note
 _utility_function_ -> testbed_sequences_Coordinator : engine
 note right
@@ -1421,7 +1421,7 @@ end note
 _utility_function_ <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 _utility_function_ -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1429,12 +1429,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1443,7 +1443,7 @@ end
 _utility_function_ <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 _utility_function_ -> testbed_core_PublicEngine : step
@@ -1455,18 +1455,18 @@ alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:12
 end note
 alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1475,13 +1475,13 @@ end
 testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 _utility_function_ <-- testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:5
 end note
 _utility_function_ <-- _utility_function_ : testbed::relations::free_combine
 note right
@@ -1551,12 +1551,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1565,7 +1565,7 @@ end
 testbed_sequences_Worker <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 alt result > 5
@@ -1617,18 +1617,18 @@ alt virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:12
 end note
 alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1637,13 +1637,13 @@ end
 testbed_core_PublicEngine <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : step
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:219:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:221:5
 end note
 end
 alt virtual call in testbed::core::Base
@@ -1655,7 +1655,7 @@ end note
 testbed_relations_Aggregator <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_relations_Aggregator -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1663,12 +1663,12 @@ alt virtual call in testbed::core::Base
 testbed_core_PublicEngine -> testbed_core_Base : compute <<const>> <<&>>
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:12
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:12
 end note
 testbed_core_PublicEngine <-- testbed_core_Base : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:173:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:175:5
 end note
 else virtual call in testbed::core::PublicEngine
 testbed_core_PublicEngine -> testbed_core_PublicEngine : compute <<const>> <<&>>
@@ -1677,7 +1677,7 @@ end
 testbed_relations_Aggregator <-- testbed_core_PublicEngine : compute
 note right
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:224:5
+  /Users/jsl/Projects/cppuml/cppuml/tests/core_features.h:226:5
 end note
 end
 testbed_sequences_Coordinator <-- testbed_relations_Aggregator : invoke

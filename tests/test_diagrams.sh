@@ -188,6 +188,32 @@ pathlib.Path(sys.argv[2]).write_text(normalized)
 PY
 }
 
+check_friend_method_note() {
+    local input_file="$1"
+
+    python3 - "$input_file" <<'PY'
+import pathlib
+import sys
+
+lines = pathlib.Path(sys.argv[1]).read_text().splitlines()
+target = [
+    "testbed_core_Auditor ..> testbed_core_PublicEngine : <<friend>>",
+    "note on link",
+    "<<friend>>",
+    "testbed::core::Auditor::assist",
+    "end note",
+]
+
+for index in range(len(lines) - len(target) + 1):
+    if lines[index:index + len(target)] == target:
+        sys.exit(0)
+
+raise SystemExit(
+    "Friend method note block was not emitted immediately after the expected dependency."
+)
+PY
+}
+
 source_file="$script_dir/parser_fixture.cpp"
 common_args=(
     "$source_file"
@@ -264,6 +290,15 @@ echo "Fixture Test 5 ===========================================================
     --output="$output_dir/abstractness_visibility_fixture.txt" \
     "${common_args[@]}"
 
+echo "Fixture Test 6 ================================================================================================"
+"$cppuml_bin" --diagram=class \
+    --draw-comments \
+    --include-location-comments \
+    --draw-packages \
+    --classes=testbed::core::PublicEngine,testbed::core::Auditor \
+    --output="$output_dir/friend_note_fixture.txt" \
+    "${common_args[@]}"
+
 expected_files=(
     abstractness_visibility_fixture.txt
     ancestors.txt
@@ -321,5 +356,12 @@ for expected_file in "${expected_files[@]}"; do
             ;;
     esac
 done
+
+if [ ! -f "$output_dir/friend_note_fixture.txt" ]; then
+    echo "Missing generated file: $output_dir/friend_note_fixture.txt" >&2
+    exit 1
+fi
+
+check_friend_method_note "$output_dir/friend_note_fixture.txt"
 
 echo "All fixture diagrams match expected outputs."

@@ -109,21 +109,93 @@ std::vector<std::shared_ptr<const T>> sortByQualifiedName(const std::set<std::sh
 	return sortedItems;
 }
 
-std::string sortNonEmptyLines(const std::string & content)
+//
+// Sort a PlantUML relationship section as a sequence of records rather than raw lines.
+//
+// Most relationships are emitted as a single line, but some can carry immediately following
+// support text that is semantically attached to the preceding relationship line.  Friend
+// dependencies currently use a `note on link ... end note` block, and future relationship kinds
+// may do the same.  Sorting line-by-line breaks those multi-line constructs apart and can either
+// invalidate the PlantUML or attach a note to the wrong relationship.
+//
+// This helper therefore treats each section entry as one record whose sort key is its first line.
+// A record is either:
+// 1. a single non-empty relationship line, or
+// 2. a relationship line followed immediately by one attached `note on link ... end note` block.
+//
+// The full record is emitted intact after sorting so that the relative placement of any attached
+// note remains correct.
+std::string sortPlantUMLRecords(const std::string & content)
 {
-	std::stringstream	input(content);
-	std::string		line;
-	std::vector<std::string>	lines;
-	std::stringstream	output;
+	struct Record
+	{
+		std::string	sortKey;
+		std::string	body;
+	};
 
-	while (std::getline(input, line))
-		if (!line.empty())
-			lines.push_back(line);
+	std::stringstream		input(content);
+	std::string			line;
+	std::string			pendingLine;
+	std::vector<Record>		records;
 
-	std::sort(lines.begin(), lines.end());
+	while (true)
+	{
+		if (!pendingLine.empty())
+		{
+			line = pendingLine;
+			pendingLine.clear();
+		}
+		else if (!std::getline(input, line))
+			break;
 
-	for (const std::string & sortedLine : lines)
-		output << sortedLine << "\n";
+		if (line.empty())
+			continue;
+
+		Record record{line, line + "\n"};
+
+		while (std::getline(input, line))
+		{
+			if (line.empty())
+				continue;
+
+			if (line != "note on link")
+			{
+				pendingLine = line;
+				break;
+			}
+
+			record.body += line + "\n";
+
+			while (std::getline(input, line))
+			{
+				if (line.empty())
+					continue;
+
+				record.body += line + "\n";
+
+				if (line == "end note")
+					break;
+			}
+
+			break;
+		}
+
+		records.push_back(record);
+	}
+
+	std::sort(records.begin(), records.end(),
+	  [] (const Record & lhs, const Record & rhs)
+	  {
+		if (lhs.sortKey != rhs.sortKey)
+			return lhs.sortKey < rhs.sortKey;
+
+		return lhs.body < rhs.body;
+	  });
+
+	std::stringstream output;
+
+	for (const Record & record : records)
+		output << record.body;
 
 	return output.str();
 }
@@ -336,13 +408,13 @@ void PlantUMLClassLetter::writeUML(void) const
 	  "\n" <<
 	  outClasses.str() <<
 	  "\n' ---- Generalizations ===========================\n" <<
-	  sortNonEmptyLines(outGeneralizations.str()) <<
+	  sortPlantUMLRecords(outGeneralizations.str()) <<
 	  "\n' ---- Associations ==============================\n" <<
-	  sortNonEmptyLines(outAssociations.str()) <<
+	  sortPlantUMLRecords(outAssociations.str()) <<
 	  "\n' ---- Dependencies ==============================\n" <<
-	  (m_context.config.isHideDependencies() ? "" : sortNonEmptyLines(outDependencies.str())) <<
+	  (m_context.config.isHideDependencies() ? "" : sortPlantUMLRecords(outDependencies.str())) <<
 	  "\n' ---- Nested Classifiers ========================\n" <<
-	  sortNonEmptyLines(outNestedClassifiers.str()) <<
+	  sortPlantUMLRecords(outNestedClassifiers.str()) <<
 	  "\n' ---- Comments ==================================\n" <<
 	  outComments.str() <<
 	  "\n" <<
