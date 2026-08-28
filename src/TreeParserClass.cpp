@@ -196,7 +196,8 @@ void makeGeneralization(std::shared_ptr<ClassImpl> newClass,
   UML::CommonStructure::VisibilityKind visibility,
   bool isVirtual)
 {
-	std::shared_ptr<GeneralizationImpl>	newGeneralization(std::make_shared<GeneralizationImpl>());
+	std::shared_ptr<UML::Classification::Generalization>
+	  newGeneralization(std::make_shared<UML::Classification::Generalization>());
 
 	newGeneralization->setGeneral(baseClass);
 	newGeneralization->setSpecific(newClass);
@@ -243,8 +244,7 @@ void addGeneralizations(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDec
 		makeGeneralization(newClass, std::dynamic_pointer_cast<ClassImpl>(baseClass), visibility, isVirtual);
 
 		if (!baseClass)
-			treeParser->saveGeneralizationForLater(baseClassName,
-			  std::dynamic_pointer_cast<GeneralizationImpl>(newClass->getGeneralization().back()));
+			treeParser->saveGeneralizationForLater(baseClassName, newClass->getGeneralization().back());
 	}
 }
 

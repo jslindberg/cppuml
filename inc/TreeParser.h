@@ -69,6 +69,7 @@ namespace UML
 	namespace Classification
 	{
 		class Classifier;
+		class Generalization;
 	}
 	namespace Interactions
 	{
@@ -82,7 +83,6 @@ namespace UML
 }
 
 class ClassImpl;
-class GeneralizationImpl;
 class OperationImpl;
 class StereotypeFriend;
 
@@ -120,7 +120,7 @@ private:
 	std::set<clang::FileID>										m_commentedFiles;
 	std::set<std::string>										m_cachedIgnoredMacros;
 
-	std::vector<std::tuple<std::string /* fully qualified name */, std::shared_ptr<GeneralizationImpl>>>
+	std::vector<std::tuple<std::string /* fully qualified name */, std::shared_ptr<UML::Classification::Generalization>>>
 													m_unresolvedGeneralizations;
 	std::unordered_map<const clang::FunctionDecl *, std::shared_ptr<OperationImpl>>			m_operationsByCanonicalDecl;
 	std::unordered_map<const ClassImpl *, std::unordered_map<std::string, std::shared_ptr<OperationImpl>>>
@@ -211,7 +211,7 @@ public:
 	// be fixed with resolveGeneralizations after the visitor has finished traversing the AST.
 	//
 	virtual void						saveGeneralizationForLater(const std::string & baseClassName,
-								  std::shared_ptr<GeneralizationImpl> generalization);
+								  std::shared_ptr<UML::Classification::Generalization> generalization);
 	//
 	// If the target of a class's friend relationship has not been encountered yet, store it here until it can be
 	// fixed with addPendingFriends after the visitor has finished parsing the class.

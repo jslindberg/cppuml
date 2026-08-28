@@ -394,7 +394,8 @@ std::shared_ptr<UML::CommonStructure::Type>
 	else
 		unpackTemplateArguments(baseTemplateClassifier, binding, tsType->template_arguments(), treeParser);
 
-	std::shared_ptr<GeneralizationImpl>	newGeneralization(std::make_shared<GeneralizationImpl>());
+	std::shared_ptr<UML::Classification::Generalization>
+	  newGeneralization(std::make_shared<UML::Classification::Generalization>());
 
 	newGeneralization->setGeneral(baseTemplateClassifier);
 	newGeneralization->setSpecific(instantiation);

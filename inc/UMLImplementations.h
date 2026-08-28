@@ -74,10 +74,6 @@ public:
 	void	setIsTemplatePlaceholder(bool isTemplatePlaceholder)	{ m_isTemplatePlaceholder = isTemplatePlaceholder; }
 	bool	isTemplatePlaceholder(void) const			{ return m_isTemplatePlaceholder; }
 };
-class GeneralizationImpl : public virtual UML::Classification::Generalization
-{
-public:
-};
 class TemplateSignatureImpl : public virtual UML::CommonStructure::TemplateSignature
 {
 public:

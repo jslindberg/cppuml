@@ -797,11 +797,12 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 
 void TreeParserVisitor::resolveGeneralizations(void)
 {
-	for (std::tuple<std::string, std::shared_ptr<GeneralizationImpl>> & unresolved : m_unresolvedGeneralizations)
+	for (std::tuple<std::string, std::shared_ptr<UML::Classification::Generalization>> & unresolved :
+	  m_unresolvedGeneralizations)
 		if (!std::get<1>(unresolved))
 		{
 			LLVM_DEBUG({llvm::dbgs() << std::get<0>(unresolved) <<
-			  " is somehow part of a generalization that is not a GeneralizationImpl.";});
+			  " is somehow part of a null generalization.";});
 		}
 		else
 		{
@@ -946,7 +947,7 @@ void TreeParserVisitor::insertPendingFriend(const std::string & friendClassName,
 }
 
 void TreeParserVisitor::saveGeneralizationForLater(const std::string & baseClassName,
-  std::shared_ptr<GeneralizationImpl> generalization)
+  std::shared_ptr<UML::Classification::Generalization> generalization)
 {
 	m_unresolvedGeneralizations.emplace_back(baseClassName, generalization);
 }
