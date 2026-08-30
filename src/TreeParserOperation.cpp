@@ -295,7 +295,11 @@ std::shared_ptr<UML::Interactions::Interaction>
 	owningClass->addOwnedBehavior(interaction);
 	interaction->setContext(owningClass);
 	interaction->setOwner(owningClass);
-	interaction->setName(owningClass->getName() + "_Behaviors");
+	//
+	// Artificial name for the non-structural behavior class containing the interactions for this function.
+	// It will never appear in a diagram, and it is set to support debugging.
+	//
+	interaction->setName(owningClass->getName() + "_" + function->getName() + "_Behaviors");
 
 	interaction->setSpecification(function);
 	function->addMethod(interaction);
