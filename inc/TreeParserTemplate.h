@@ -36,9 +36,16 @@ namespace clang
 	class TemplateParameterList;
 }
 
-class PropertyImpl;
 class TemplateParameterImpl;
 class TreeParserVisitor;
+
+namespace UML
+{
+	namespace Classification
+	{
+		class Property;
+	}
+}
 
 namespace TreeParserTemplate
 {
@@ -57,7 +64,7 @@ namespace TreeParserTemplate
 	//
 	// Convert one clang template parameter declaration into the UML Property attached to a TemplateParameter.
 	//
-	std::shared_ptr<PropertyImpl> buildTemplateParameterElement(const clang::NamedDecl * parameter,
+	std::shared_ptr<UML::Classification::Property> buildTemplateParameterElement(const clang::NamedDecl * parameter,
 	  std::shared_ptr<TemplateParameterImpl> umlTemplateParameter,
 	  TreeParserVisitor * treeParser);
 }

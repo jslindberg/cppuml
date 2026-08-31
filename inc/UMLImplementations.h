@@ -88,10 +88,6 @@ class ClassifierImpl : public virtual UML::Classification::Classifier
 public:
 	using UML::CommonStructure::NamedElement::addClientDependency;
 };
-class PropertyImpl : public virtual UML::Classification::Property
-{
-public:
-};
 class AttributeImpl : public virtual UML::Classification::Property
 {
 public:

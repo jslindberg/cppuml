@@ -147,7 +147,7 @@ void addTemplateParameters(std::shared_ptr<OperationImpl> op,
 			LLVM_DEBUG({llvm::dbgs() << "\t\tTemplate Parameter:  " << name << " in " << op->getName();});
 
 			std::shared_ptr<TemplateParameterImpl>	umlTemplateParameter(std::make_shared<TemplateParameterImpl>());
-			std::shared_ptr<PropertyImpl>
+			std::shared_ptr<UML::Classification::Property>
 			  parameteredElement(TreeParserTemplate::buildTemplateParameterElement(parameter, umlTemplateParameter, treeParser));
 
 			umlTemplateParameter->setSignature(templateSignature);

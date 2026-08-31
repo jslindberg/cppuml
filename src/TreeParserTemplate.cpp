@@ -89,11 +89,12 @@ void collectTemplateParameterLists(const clang::FunctionTemplateDecl * decl,
 		out.push_back(decl->getTemplateParameters());
 }
 
-std::shared_ptr<PropertyImpl> buildTemplateParameterElement(const clang::NamedDecl * parameter,
+std::shared_ptr<UML::Classification::Property> buildTemplateParameterElement(const clang::NamedDecl * parameter,
   std::shared_ptr<TemplateParameterImpl> umlTemplateParameter,
   TreeParserVisitor * treeParser)
 {
-	std::shared_ptr<PropertyImpl> parameteredElement(std::make_shared<PropertyImpl>());
+	std::shared_ptr<UML::Classification::Property>
+	  parameteredElement(std::make_shared<UML::Classification::Property>());
 
 	if (const clang::TemplateTypeParmDecl * typeParameter = clang::dyn_cast<clang::TemplateTypeParmDecl>(parameter))
 	{
