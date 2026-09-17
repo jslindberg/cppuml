@@ -299,7 +299,15 @@ echo "Fixture Test 6 ===========================================================
     --output="$output_dir/friend_note_fixture.txt" \
     "${common_args[@]}"
 
+echo "Enum type identity regression ================================================================================="
+"$cppuml_bin" --diagram=class \
+    --operation-parameters --operation-names --operation-qualify-parameters \
+    --classes=testbed::enums::Carrier \
+    --output="$output_dir/enum_fixture.txt" \
+    "$script_dir/enum_features.cpp" -- -std=gnu++2b
+
 expected_files=(
+    enum_fixture.txt
     abstractness_visibility_fixture.txt
     ancestors.txt
     class_fixture.txt

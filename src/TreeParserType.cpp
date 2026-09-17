@@ -152,7 +152,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasI
 {
 	clang::QualType	canonicalUnderlyingType(declaration->getUnderlyingType().getCanonicalType());
 
-	if (canonicalUnderlyingType->isBuiltinType())
+	if (canonicalUnderlyingType->isBuiltinType() || canonicalUnderlyingType->isEnumeralType())
 	{
 		std::shared_ptr<DataTypeImpl>	aliasType(std::make_shared<DataTypeImpl>());
 
@@ -844,30 +844,13 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	{
 		umlType	= makeSimpleType(fullyQualifiedName = "void");
 	}
-	else if (baseType->isUnscopedEnumerationType())
-	{
-		const clang::EnumType *	enumType(baseType->castAs<clang::EnumType>());
-		auto [returnTypeUML, enumBaseName, baseCardinality] =
-		  buildType(enumType->getDecl()->getIntegerType(), containerType, treeParser);
-
-		umlType			= returnTypeUML;
-		fullyQualifiedName	= enumType->getTypeClassName();	// Or enumBaseName?
-	}
-	else if (baseType->isScopedEnumeralType())	// enumDecl->isScoped() is redundanat here
-	{
-		const clang::EnumType *	enumType(baseType->castAs<clang::EnumType>());
-		// clang::EnumDecl * enumDecl(enumType->getDecl())
-
-		// Or clang::Type * enumDecl->getTypeForDecl() ?
-		auto [returnTypeUML, enumBaseName, baseCardinality] =
-		  buildType(enumType->getDecl()->getPromotionType(), containerType, treeParser);
-
-		umlType			= returnTypeUML;
-		fullyQualifiedName	= enumBaseName;
-	}
 	else if (baseType->isEnumeralType())
 	{
-		assert(false && "Found an enumeral type not scoped or unscoped.");
+		const clang::EnumType *	enumType(baseType->castAs<clang::EnumType>());
+		// The integer representation is not the declared type of an enum-valued field or parameter.
+		fullyQualifiedName	= getEnumIdentity(enumType->getDecl());
+		umlType			= std::make_shared<DataTypeImpl>();
+		umlType->setName(fullyQualifiedName);
 	}
 	else if (baseType->isVoidPointerType())
 	{

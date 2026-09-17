@@ -419,7 +419,7 @@ note right
 end note
 loop seed < 3
 end
-alt path == int::fast && seed > 1
+alt path == testbed::sequences::Path::fast && seed > 1
 testbed_sequences_Worker -> testbed_sequences_LocalOnly : echo <<const>>
 note right
 -- Source Locations --
@@ -1172,7 +1172,7 @@ note right
 end note
 loop seed < 3
 end
-alt path == int::fast && seed > 1
+alt path == testbed::sequences::Path::fast && seed > 1
 testbed_sequences_Worker -> testbed_sequences_LocalOnly : echo <<const>>
 note right
 -- Source Locations --
@@ -1734,7 +1734,7 @@ note right
 end note
 loop seed < 3
 end
-alt path == int::fast && seed > 1
+alt path == testbed::sequences::Path::fast && seed > 1
 testbed_sequences_Worker -> testbed_sequences_LocalOnly : echo <<const>>
 note right
 -- Source Locations --

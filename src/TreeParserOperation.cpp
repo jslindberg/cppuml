@@ -66,7 +66,7 @@ namespace
 void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::TemplateArgumentList * arguments,
   TreeParserVisitor * treeParser)
 {
-	if (!arguments || !op->getOwnedTemplateSignature() || !arguments)
+	if (!arguments || !op->getOwnedTemplateSignature())
 		return;
 
 	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);
@@ -82,7 +82,7 @@ void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::Templa
 void addTemplateArguments(std::shared_ptr<UML::Interactions::Interaction> interaction,
   const clang::TemplateArgumentList * arguments, TreeParserVisitor * treeParser)
 {
-	if (!arguments || !interaction->getOwnedTemplateSignature() || !arguments)
+	if (!arguments || !interaction->getOwnedTemplateSignature())
 		return;
 
 	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);

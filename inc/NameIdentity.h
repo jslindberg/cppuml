@@ -45,6 +45,7 @@ namespace UML
 
 namespace clang
 {
+	class EnumDecl;
 	class NamedDecl;
 	class FunctionDecl;
 	class QualType;
@@ -69,6 +70,10 @@ extern std::vector<std::string> buildNameStringVector(const std::string & qualif
 // Build a pseudo-qualified name for a clang declaration, including local scopes that lack true qualifiers.
 //
 extern std::string getPseudoQualifiedName(const clang::NamedDecl * decl);
+//
+// Preserve enum scope and typedef names, with a source-location fallback for unnamed enums.
+//
+extern std::string getEnumIdentity(const clang::EnumDecl * decl);
 //
 // Build a stable identity key for a clang record declaration, including synthetic names for unnamed
 // and function-local records.

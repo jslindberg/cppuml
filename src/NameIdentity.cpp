@@ -646,6 +646,31 @@ std::string getPseudoQualifiedName(const clang::NamedDecl * decl)
 	return fullName;
 }
 
+std::string getEnumIdentity(const clang::EnumDecl * decl)
+{
+	if (!decl)
+		return std::string();
+
+	decl = decl->getCanonicalDecl();
+	std::string name(decl->getNameAsString());
+
+	if (name.empty())
+	{
+		if (const clang::TypedefNameDecl * alias = decl->getTypedefNameForAnonDecl())
+			name = alias->getNameAsString();
+		else
+		{
+			const clang::SourceManager & sourceManager(decl->getASTContext().getSourceManager());
+			const clang::SourceLocation location(sourceManager.getExpansionLoc(decl->getLocation()));
+
+			name = "<anonymous_enum_" + std::to_string(sourceManager.getSpellingLineNumber(location)) +
+			  "_" + std::to_string(sourceManager.getSpellingColumnNumber(location)) + ">";
+		}
+	}
+
+	return buildIdentityContextPath(decl->getDeclContext()) + name;
+}
+
 std::string getRecordIdentity(const clang::RecordDecl * decl)
 {
 	if (!decl)

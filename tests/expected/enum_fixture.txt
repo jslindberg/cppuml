@@ -1,0 +1,37 @@
+@startuml
+
+class testbed_enums_Carrier as "testbed::enums::Carrier"
+class testbed_enums_Carrier {
+	{field} +plain : testbed::enums::Plain
+	{field} +signedValue : testbed::enums::Signed
+	{field} +scoped : testbed::enums::Scoped
+	{field} +small : testbed::enums::Small
+	{field} +nested : testbed::enums::Carrier::Nested
+	{field} +nestedScoped : testbed::enums::Carrier::NestedScoped
+	{field} +plainAlias : testbed::enums::PlainAlias
+	{field} +scopedAlias : testbed::enums::ScopedAlias
+	{field} +anonymousAlias : testbed::enums::AnonymousAlias
+	{field} +anonymous : testbed::enums::Carrier::<anonymous_enum_41_5>
+	{field} +anotherAnonymous : testbed::enums::Carrier::<anonymous_enum_42_5>
+	{field} +sameAnonymous : testbed::enums::Carrier::<anonymous_enum_41_5>
+	{field} +values : testbed::enums::Plain[2]
+--
+	{method} +convert(value : in testbed::enums::Scoped) : testbed::enums::Plain
+	{method} +convert(value : in testbed::enums::Plain) : testbed::enums::Scoped
+	{method} +convert(value : in int) : int
+	{method} +narrow(value : in testbed::enums::Signed) : testbed::enums::Small
+	{method} +alias(value : in testbed::enums::ScopedAlias) : testbed::enums::PlainAlias
+	{method} +nestedConvert(value : in testbed::enums::Carrier::Nested) : testbed::enums::Carrier::NestedScoped
+}
+
+' ---- Generalizations ===========================
+
+' ---- Associations ==============================
+
+' ---- Dependencies ==============================
+
+' ---- Nested Classifiers ========================
+
+' ---- Comments ==================================
+
+@enduml
