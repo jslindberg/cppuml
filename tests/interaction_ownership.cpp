@@ -79,6 +79,64 @@ public:
 	bool VisitCXXDeleteExpr(clang::CXXDeleteExpr *node) { expression = node; return true; }
 };
 
+void checkOperand(std::shared_ptr<CombinedFragment> combined,
+  std::shared_ptr<InteractionOperand> operand, std::shared_ptr<Interaction> body)
+{
+	require(contains(combined->getOperand(), operand), "Missing operand membership");
+	require(contains(combined->getOwnedElement(), operand), "Missing owned operand");
+	require(operand->getOwner() == combined, "Operand owner must be CombinedFragment");
+	require(!operand->getEnclosingInteraction(), "Operand incorrectly enclosed by Interaction");
+	require(!operand->getEnclosingOperand(), "Operand incorrectly enclosed by another operand");
+	require(!operand->getNamespaceKW(), "Operand has incorrect namespace");
+	require(contains(operand->getFragment(), body), "Missing operand body fragment");
+	require(contains(operand->getOwnedMember(), body), "Missing owned body member");
+	require(contains(operand->getOwnedElement(), body), "Missing owned body element");
+	require(body->getOwner() == operand, "Body owner must be operand");
+	require(body->getNamespaceKW() == operand, "Body namespace must be operand");
+	require(body->getEnclosingOperand() == operand, "Missing enclosing operand");
+	require(!body->getEnclosingInteraction(), "Body incorrectly enclosed directly by Interaction");
+	auto outer = combined->getEnclosingInteraction();
+	require(!contains(outer->getOwnedElement(), operand), "Outer Interaction directly owns operand");
+	require(!contains(outer->getOwnedElement(), body), "Outer Interaction directly owns operand body");
+	checkInteraction(body);
+}
+
+void checkOperandTree(std::shared_ptr<Interaction> outer)
+{
+	auto block = std::make_shared<InteractionImpl>();
+	auto combined = std::make_shared<CombinedFragment>();
+	appendFragment(outer, block, combined);
+	auto first = std::make_shared<InteractionOperandImpl>();
+	auto firstBody = std::make_shared<InteractionImpl>();
+	initializeOperand(combined, first, firstBody, outer);
+	initializeInteraction(firstBody, block->getLifeline()[0]);
+	auto second = std::make_shared<InteractionOperandImpl>();
+	auto secondBody = std::make_shared<InteractionImpl>();
+	initializeOperand(combined, second, secondBody, outer);
+	initializeInteraction(secondBody, block->getLifeline()[0]);
+
+	auto nestedBlock = std::make_shared<InteractionImpl>();
+	auto nestedCombined = std::make_shared<CombinedFragment>();
+	appendFragment(firstBody, nestedBlock, nestedCombined);
+	auto nestedOperand = std::make_shared<InteractionOperandImpl>();
+	auto nestedBody = std::make_shared<InteractionImpl>();
+	initializeOperand(nestedCombined, nestedOperand, nestedBody, firstBody);
+	initializeInteraction(nestedBody, nestedBlock->getLifeline()[0]);
+
+	// Check after constructing siblings and descendants: neither may reparent a body.
+	checkOperand(combined, first, firstBody);
+	checkOperand(combined, second, secondBody);
+	checkOperand(nestedCombined, nestedOperand, nestedBody);
+	require(combined->getOperand().size() == 2 && combined->getOperand()[0] == first &&
+	  combined->getOperand()[1] == second, "Sibling operand order changed");
+	require(nestedBlock->getEnclosingInteraction() == firstBody, "Nested block container changed");
+	require(contains(firstBody->getFragment(), nestedBlock), "Nested block traversal link lost");
+	require(contains(first->getCovered(), outer->getLifeline()[0]), "Operand coverage changed");
+	require(contains(outer->getLifeline()[0]->getCoveredBy(), first), "Operand coverage inverse lost");
+	checkInteraction(block);
+	checkInteraction(nestedBlock);
+}
+
 int main()
 {
 	auto ast = clang::tooling::buildASTFromCode("struct Target {}; void test(Target *p) { delete p; }");
@@ -133,6 +191,8 @@ int main()
 
 	for (auto sort : {CREATEMESSAGE, REPLY})
 		TreeParserStatement::appendFunctionCall(interaction, operation, receiverLifeline, location, sort);
+	checkInteraction(interaction);
+	checkOperandTree(interaction);
 	checkInteraction(interaction);
 	std::cout << "Interaction ownership and traversal checks passed\n";
 }

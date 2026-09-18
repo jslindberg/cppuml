@@ -367,15 +367,15 @@ void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> inter
 }
 
 void initializeOperand(std::shared_ptr<UML::Interactions::CombinedFragment> cf,
-  std::shared_ptr<UML::Interactions::InteractionOperand> operand,
-  std::shared_ptr<InteractionImpl> interaction,
+  std::shared_ptr<InteractionOperandImpl> operand,
   std::shared_ptr<InteractionImpl> interactionBody,
   std::shared_ptr<UML::Interactions::Interaction> fragment)
 {
 	cf->addOperand(operand);
-	operand->setEnclosingInteraction(interaction);
+	// The operand is owned by the CombinedFragment, not by its enclosing Interaction.
+	operand->setOwner(cf);
 	operand->addFragment(interactionBody);
-	interactionBody->setEnclosingInteraction(interaction);
+	interactionBody->setEnclosingOperand(operand);
 	operand->addCovered(fragment->getLifeline()[0]);	// So far there's always exactly 1.
 	fragment->getLifeline()[0]->addCoveredBy(operand);	// So far there's always exactly 1.
 }

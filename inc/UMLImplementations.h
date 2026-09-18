@@ -34,6 +34,7 @@
 #include <Generalization.h>
 #include <GeneralOrdering.h>
 #include <Interaction.h>
+#include <InteractionOperand.h>
 #include <Message.h>
 #include <Operation.h>
 #include <Package.h>
@@ -190,6 +191,12 @@ public:
 	using UML::StructuredClassifiers::Class::addOwnedOperation;
 	using UML::CommonBehavior::Behavior::setContext;
 };
+class InteractionOperandImpl : public virtual UML::Interactions::InteractionOperand
+{
+public:
+	using UML::CommonStructure::Element::setOwner;
+};
+
 class GeneralOrderingImpl : public virtual UML::Interactions::GeneralOrdering
 {
 public:

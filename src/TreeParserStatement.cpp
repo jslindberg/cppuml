@@ -831,10 +831,10 @@ void buildIfStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 
 		caseConstraint->setSpecification(caseValue);
 
-		std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-		std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+		std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+		std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-		initializeOperand(cf, operand, interaction, interactionBody, fragment);
+		initializeOperand(cf, operand, interactionBody, fragment);
 		initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 		caseConstraint->addConstrainedElement(operand);
@@ -864,10 +864,10 @@ void buildIfStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 
 			caseConstraint->setSpecification(caseValue);
 
-			std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-			std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+			std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+			std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-			initializeOperand(cf, operand, interaction, interactionBody, fragment);
+			initializeOperand(cf, operand, interactionBody, fragment);
 			initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 			caseConstraint->addConstrainedElement(operand);
@@ -898,10 +898,10 @@ void buildSwitchStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningCl
 	  switchCaseStatement != nullptr;
 	  switchCaseStatement = switchCaseStatement->getNextSwitchCase())
 	{
-		std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-		std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+		std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+		std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-		initializeOperand(cf, operand, interaction, interactionBody, fragment);
+		initializeOperand(cf, operand, interactionBody, fragment);
 		initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 		std::shared_ptr<UML::Interactions::InteractionConstraint>
@@ -970,10 +970,10 @@ void buildWhileStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningCla
 
 	caseConstraint->setSpecification(caseValue);
 
-	std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-	std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+	std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+	std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-	initializeOperand(cf, operand, interaction, interactionBody, fragment);
+	initializeOperand(cf, operand, interactionBody, fragment);
 	initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 	caseConstraint->addConstrainedElement(operand);
@@ -1013,10 +1013,10 @@ void buildDoStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 
 	caseConstraint->setSpecification(caseValue);
 
-	std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-	std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+	std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+	std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-	initializeOperand(cf, operand, interaction, interactionBody, fragment);
+	initializeOperand(cf, operand, interactionBody, fragment);
 	initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 	caseConstraint->addConstrainedElement(operand);
@@ -1055,10 +1055,10 @@ void buildForStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass
 
 	caseConstraint->setSpecification(caseValue);
 
-	std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-	std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+	std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+	std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-	initializeOperand(cf, operand, interaction, interactionBody, fragment);
+	initializeOperand(cf, operand, interactionBody, fragment);
 	initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 	caseConstraint->addConstrainedElement(operand);
@@ -1096,10 +1096,10 @@ void buildCXXForRangeStmt(std::shared_ptr<UML::StructuredClassifiers::Class> own
 
 	caseConstraint->setSpecification(caseValue);
 
-	std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-	std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+	std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+	std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-	initializeOperand(cf, operand, interaction, interactionBody, fragment);
+	initializeOperand(cf, operand, interactionBody, fragment);
 	initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 	caseConstraint->addConstrainedElement(operand);
@@ -1186,10 +1186,10 @@ std::shared_ptr<InteractionImpl> buildBlockStatement
 
 	caseConstraint->setSpecification(caseValue);
 
-	std::shared_ptr<UML::Interactions::InteractionOperand>	operand(new UML::Interactions::InteractionOperand);
-	std::shared_ptr<InteractionImpl>			interactionBody(new InteractionImpl);
+	std::shared_ptr<InteractionOperandImpl>	operand(new InteractionOperandImpl);
+	std::shared_ptr<InteractionImpl>	interactionBody(new InteractionImpl);
 
-	initializeOperand(cf, operand, interaction, interactionBody, fragment);
+	initializeOperand(cf, operand, interactionBody, fragment);
 	initializeInteraction(interactionBody, fragment->getLifeline()[0]);
 
 	caseConstraint->addConstrainedElement(operand);
@@ -3249,10 +3249,10 @@ void buildArrayInitLoopExpr(std::shared_ptr<UML::StructuredClassifiers::Class> o
 
 	caseConstraint->setSpecification(caseValue);
 
-	std::shared_ptr<UML::Interactions::InteractionOperand>		operand(new UML::Interactions::InteractionOperand);
-	std::shared_ptr<InteractionImpl>				interactionBody(new InteractionImpl);
+	std::shared_ptr<InteractionOperandImpl>		operand(new InteractionOperandImpl);
+	std::shared_ptr<InteractionImpl>		interactionBody(new InteractionImpl);
 
-	initializeOperand(cf, operand, interaction, interactionBody, fragment);
+	initializeOperand(cf, operand, interactionBody, fragment);
 	initializeInteraction(interactionBody, interaction->getLifeline()[0]);
 
 	caseConstraint->addConstrainedElement(operand);

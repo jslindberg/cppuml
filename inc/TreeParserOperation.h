@@ -63,6 +63,7 @@ namespace clang
 class TreeParserVisitor;
 class OperationImpl;
 class InteractionImpl;
+class InteractionOperandImpl;
 
 //
 // Operation Parsing
@@ -103,12 +104,10 @@ namespace TreeParserOperation
 						  std::shared_ptr<UML::Interactions::Lifeline> lifeline);
 
 	//
-	// Implement all of the UML boilerplate defining an Operand, that is, a call out from the current function to
-	// another function.
+	// Initialize a CombinedFragment operand and its contained body Interaction.
 	//
 	void					initializeOperand(std::shared_ptr<UML::Interactions::CombinedFragment> cf,
-						  std::shared_ptr<UML::Interactions::InteractionOperand> operand,
-						  std::shared_ptr<InteractionImpl> interaction,
+						  std::shared_ptr<InteractionOperandImpl> operand,
 						  std::shared_ptr<InteractionImpl> interactionBody,
 						  std::shared_ptr<UML::Interactions::Interaction> fragment);
 
