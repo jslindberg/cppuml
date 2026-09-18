@@ -309,6 +309,21 @@ std::shared_ptr<UML::Interactions::Interaction>
 	return interaction;
 }
 
+void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::Interaction> interaction,
+  std::shared_ptr<UML::Interactions::OccurrenceSpecification> occurrence,
+  std::shared_ptr<UML::Interactions::Lifeline> lifeline)
+{
+	// The finish remains last in the ordered fragment collection. This does not
+	// splice the occurrence into the separately maintained GeneralOrdering chain.
+	auto finish = getBehaviorSpecification(interaction)->getFinish();
+	interaction->removeFragment(finish);
+	interaction->addFragment(occurrence);
+	interaction->addFragment(finish);
+	occurrence->setEnclosingInteraction(interaction);
+	occurrence->setCoveredRedefined(lifeline);
+	lifeline->addCoveredBy(occurrence);
+}
+
 void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> interaction,
   std::shared_ptr<UML::Interactions::Lifeline> lifeline)
 {
@@ -318,11 +333,16 @@ void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> inter
 								start(new UML::Interactions::ExecutionOccurrenceSpecification);
 	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
 								finish(new UML::Interactions::ExecutionOccurrenceSpecification);
-	std::shared_ptr<UML::Interactions::GeneralOrdering>	order(new UML::Interactions::GeneralOrdering);
+	std::shared_ptr<GeneralOrderingImpl>	order(new GeneralOrderingImpl);
 
 	beSpec->setBehavior(interaction);
 	beSpec->setEnclosingInteraction(interaction);
 	interaction->addFragment(beSpec);
+	interaction->addFragment(start);
+	interaction->addFragment(finish);
+	start->setEnclosingInteraction(interaction);
+	finish->setEnclosingInteraction(interaction);
+	beSpec->addCovered(lifeline);
 
 	interaction->addLifeline(lifeline);
 	interaction->addCovered(lifeline);
@@ -334,9 +354,12 @@ void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> inter
 	finish->setExecution(beSpec);
 	start->setCoveredRedefined(lifeline);
 	finish->setCoveredRedefined(lifeline);
+	lifeline->addCoveredBy(start);
+	lifeline->addCoveredBy(finish);
 	beSpec->setStart(start);
 	beSpec->setFinish(finish);
 	interaction->addGeneralOrdering(order);
+	order->setOwner(interaction);
 	order->setBefore(start);
 	order->setAfter(finish);
 	start->addToBefore(order);
@@ -380,8 +403,8 @@ void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt
 	  existingOrder(existingFinish->getToAfter()[0]);
 	std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification>
 	  messageOccurrenceSpecification(new UML::Interactions::MessageOccurrenceSpecification);
-	std::shared_ptr<UML::Interactions::GeneralOrdering>
-	  newOrder(new UML::Interactions::GeneralOrdering);
+	std::shared_ptr<GeneralOrderingImpl>
+	  newOrder(new GeneralOrderingImpl);
 	std::shared_ptr<MessageImpl>
 	  message(new MessageImpl);
 
@@ -389,6 +412,9 @@ void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt
 	message->setMessageKind(UML::Interactions::COMPLETE);
 
 	compoundStmt->addFragment(newStmt);				// (A)
+	newStmt->setEnclosingInteraction(compoundStmt);
+	ownInteractionOccurrence(compoundStmt, messageOccurrenceSpecification, compoundStmt->getLifeline()[0]);
+	newOrder->setOwner(compoundStmt);
 	compoundStmt->addGeneralOrdering(newOrder);			// (E)  (D) is already set on entering this function.
 	newOrder->setBefore(messageOccurrenceSpecification);		// (F)
 	newOrder->setAfter(existingFinish);				// (K)
@@ -400,6 +426,7 @@ void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt
 	messageOccurrenceSpecification->setMessage(message);		// (H)
 	message->setSendEvent(messageOccurrenceSpecification);		// (H)
 	message->setInteraction(newStmt);				// (I)
+	newStmt->addMessage(message);
 	newStmt->addFragment(cf);					// (J)
 	cf->setEnclosingInteraction(newStmt);				// (J)
 

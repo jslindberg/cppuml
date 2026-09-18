@@ -32,6 +32,7 @@
 #include <DataType.h>
 #include <Dependency.h>
 #include <Generalization.h>
+#include <GeneralOrdering.h>
 #include <Interaction.h>
 #include <Message.h>
 #include <Operation.h>
@@ -189,6 +190,12 @@ public:
 	using UML::StructuredClassifiers::Class::addOwnedOperation;
 	using UML::CommonBehavior::Behavior::setContext;
 };
+class GeneralOrderingImpl : public virtual UML::Interactions::GeneralOrdering
+{
+public:
+	using UML::CommonStructure::Element::setOwner;
+};
+
 class MessageImpl : public virtual UML::Interactions::Message
 {
 public:

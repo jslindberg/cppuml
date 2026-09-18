@@ -44,14 +44,18 @@ add_subdirectory(support/UMLMetamodel)
 # Add the source files
 file(GLOB SOURCES CONFIGURE_DEPENDS "${SOURCE_DIR}/*.cpp")
 
-# Build the executable
-add_executable(${PROJECT_NAME} ${SOURCES})
-target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
-target_include_directories(${PROJECT_NAME} PRIVATE
+# Share parser objects with the model-level regression test.
+list(REMOVE_ITEM SOURCES "${SOURCE_DIR}/main.cpp")
+add_library(cppuml_core OBJECT ${SOURCES})
+target_compile_features(cppuml_core PUBLIC cxx_std_23)
+target_include_directories(cppuml_core PUBLIC
 	${HEADER_DIR}
 	${LLVM_INCLUDE_DIRS}
 )
-target_compile_definitions(${PROJECT_NAME} PRIVATE ${LLVM_DEFINITIONS_LIST})
+target_compile_definitions(cppuml_core PUBLIC ${LLVM_DEFINITIONS_LIST})
+
+add_executable(${PROJECT_NAME} "${SOURCE_DIR}/main.cpp")
+target_link_libraries(${PROJECT_NAME} PRIVATE cppuml_core)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME ${PROJECT_NAME})
 set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
@@ -66,12 +70,15 @@ if(LLVM_LIBRARY_DIRS)
 endif()
 
 # Link with the library
-target_link_libraries(${PROJECT_NAME} PRIVATE
+target_link_libraries(cppuml_core PUBLIC
 	UMLMetamodel
 	clangTooling
 	)
 
 if(BUILD_TESTING)
+	add_executable(interaction_ownership_test tests/interaction_ownership.cpp)
+	target_link_libraries(interaction_ownership_test PRIVATE cppuml_core)
+	add_test(NAME interaction_ownership COMMAND interaction_ownership_test)
 	add_test(
 		NAME cppuml_fixture_regression
 		COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_diagrams.sh

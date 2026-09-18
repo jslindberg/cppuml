@@ -45,6 +45,7 @@ namespace UML
 		class InteractionOperand;
 		class Lifeline;
 		class MessageOccurrenceSpecification;
+		class OccurrenceSpecification;
 	}
 	namespace StructuredClassifiers
 	{
@@ -73,6 +74,11 @@ class InteractionImpl;
 //
 namespace TreeParserOperation
 {
+	// Add occurrence containment and coverage without changing the GeneralOrdering chain.
+	void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::Interaction> interaction,
+	  std::shared_ptr<UML::Interactions::OccurrenceSpecification> occurrence,
+	  std::shared_ptr<UML::Interactions::Lifeline> lifeline);
+
 	std::shared_ptr<OperationImpl>		buildOperation(const std::string & functionName,
 						  std::shared_ptr<UML::CommonStructure::Type> resultType,
 						  std::shared_ptr<UML::StructuredClassifiers::Class> parentClass,

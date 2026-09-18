@@ -550,10 +550,15 @@ std::shared_ptr<MessageImpl> appendFunctionCall(std::shared_ptr<UML::Interaction
 	  existingOrder(existingFinish->getToAfter()[0]);
 	std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification>
 	  messageOccurrenceSpecification(new UML::Interactions::MessageOccurrenceSpecification);
-	std::shared_ptr<UML::Interactions::GeneralOrdering>
-	  newOrder(new UML::Interactions::GeneralOrdering);
+	std::shared_ptr<GeneralOrderingImpl>
+	  newOrder(new GeneralOrderingImpl);
 	std::shared_ptr<MessageImpl>
 	  message(new MessageImpl);
+
+	ownInteractionOccurrence(compoundStmt, messageOccurrenceSpecification, compoundStmt->getLifeline()[0]);
+	newOrder->setOwner(compoundStmt);
+	compoundStmt->addMessage(message);
+	message->setInteraction(compoundStmt);
 
 	message->setMessageSort(callType);
 	message->setMessageKind(UML::Interactions::COMPLETE);
@@ -572,6 +577,7 @@ std::shared_ptr<MessageImpl> appendFunctionCall(std::shared_ptr<UML::Interaction
 	std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification>
 	  receiver(new UML::Interactions::MessageOccurrenceSpecification);
 
+	ownInteractionOccurrence(compoundStmt, receiver, otherLifeline);
 	receiver->setMessage(message);
 	receiver->setCoveredRedefined(otherLifeline);
 	message->setReceiveEvent(receiver);
@@ -1657,10 +1663,15 @@ void buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ownin
 	  existingOrder(existingFinish->getToAfter()[0]);
 	std::shared_ptr<UML::Interactions::DestructionOccurrenceSpecification>
 	  messageOccurrenceSpecification(new UML::Interactions::DestructionOccurrenceSpecification);
-	std::shared_ptr<UML::Interactions::GeneralOrdering>
-	  newOrder(new UML::Interactions::GeneralOrdering);
+	std::shared_ptr<GeneralOrderingImpl>
+	  newOrder(new GeneralOrderingImpl);
 	std::shared_ptr<MessageImpl>
 	  message(new MessageImpl);
+
+	ownInteractionOccurrence(fragment, messageOccurrenceSpecification, fragment->getLifeline()[0]);
+	newOrder->setOwner(fragment);
+	fragment->addMessage(message);
+	message->setInteraction(fragment);
 
 	message->setMessageSort(UML::Interactions::DELETEMESSAGE);
 	message->setMessageKind(UML::Interactions::COMPLETE);
@@ -1691,6 +1702,7 @@ void buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ownin
 							  getPseudoQualifiedName(destroyedClass)));
 	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(endpointRecord->interaction->getLifeline()[0]);
 
+	ownInteractionOccurrence(fragment, receiver, otherLifeline);
 	receiver->setMessage(message);
 	receiver->setCoveredRedefined(otherLifeline);
 	message->setReceiveEvent(receiver);
