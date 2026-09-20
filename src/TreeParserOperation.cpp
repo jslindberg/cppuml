@@ -304,6 +304,8 @@ std::shared_ptr<UML::Interactions::Interaction>
 	interaction->setSpecification(function);
 	function->addMethod(interaction);
 
+	interaction->addLifeline(lifeline);
+	lifeline->setInteraction(interaction);
 	initializeInteraction(interaction, lifeline);
 
 	return interaction;
@@ -322,6 +324,12 @@ void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::Interaction> in
 	occurrence->setEnclosingInteraction(interaction);
 	occurrence->setCoveredRedefined(lifeline);
 	lifeline->addCoveredBy(occurrence);
+}
+
+std::shared_ptr<UML::Interactions::Lifeline>
+  getExecutionLifeline(std::shared_ptr<UML::Interactions::Interaction> interaction)
+{
+	return getBehaviorSpecification(interaction)->getStart()->getCoveredRedefined();
 }
 
 void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> interaction,
@@ -344,9 +352,7 @@ void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> inter
 	finish->setEnclosingInteraction(interaction);
 	beSpec->addCovered(lifeline);
 
-	interaction->addLifeline(lifeline);
 	interaction->addCovered(lifeline);
-	lifeline->setInteraction(interaction);
 	lifeline->addCoveredBy(beSpec);
 	lifeline->addCoveredBy(interaction);
 
@@ -376,8 +382,9 @@ void initializeOperand(std::shared_ptr<UML::Interactions::CombinedFragment> cf,
 	operand->setOwner(cf);
 	operand->addFragment(interactionBody);
 	interactionBody->setEnclosingOperand(operand);
-	operand->addCovered(fragment->getLifeline()[0]);	// So far there's always exactly 1.
-	fragment->getLifeline()[0]->addCoveredBy(operand);	// So far there's always exactly 1.
+	auto lifeline = getExecutionLifeline(fragment);
+	operand->addCovered(lifeline);
+	lifeline->addCoveredBy(operand);
 }
 
 void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
@@ -392,7 +399,7 @@ void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt
 	//             -(E)->newOrder-(F)->messageOccurrenceSpecification/before-(H)->message-(I)->newStmt-(J)->cf
 	//                                                                      -(G)->newOrder/toBefore
 	//                           -(K)->existingFinish/after-(L)->newOrder/toAfter
-	// newStmt-(M)->compoundStmt's lifeline
+	// newStmt and cf cover compoundStmt's execution lifeline
 	//
 	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
 	  existingBeSpec(getBehaviorSpecification(compoundStmt));
@@ -413,7 +420,7 @@ void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt
 
 	compoundStmt->addFragment(newStmt);				// (A)
 	newStmt->setEnclosingInteraction(compoundStmt);
-	ownInteractionOccurrence(compoundStmt, messageOccurrenceSpecification, compoundStmt->getLifeline()[0]);
+	ownInteractionOccurrence(compoundStmt, messageOccurrenceSpecification, getExecutionLifeline(compoundStmt));
 	newOrder->setOwner(compoundStmt);
 	compoundStmt->addGeneralOrdering(newOrder);			// (E)  (D) is already set on entering this function.
 	newOrder->setBefore(messageOccurrenceSpecification);		// (F)
@@ -430,54 +437,11 @@ void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt
 	newStmt->addFragment(cf);					// (J)
 	cf->setEnclosingInteraction(newStmt);				// (J)
 
-	std::shared_ptr<UML::Interactions::Lifeline>	newLifeline(new UML::Interactions::Lifeline);
-
-	initializeInteraction(newStmt, newLifeline);
-
-	for (std::shared_ptr<UML::Interactions::Lifeline> otherLifeline : compoundStmt->getLifeline())
-	{
-		newStmt->addLifeline(otherLifeline);			// (M)
-		newStmt->addCovered(otherLifeline);			// (M)
-		otherLifeline->addCoveredBy(newStmt);			// (M)
-	}
-
-#if (0)	// This part goes in the InteractionOperands' Interactions.
-	//
-	// Move this to the SwitchCase for inside of the InteractionOperand.
-	//
-	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
-								beSpec(new UML::Interactions::BehaviorExecutionSpecification);
-	std::shared_ptr<UML::Interactions::GeneralOrdering>	order(new UML::Interactions::GeneralOrdering);
-	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
-								start(new UML::Interactions::ExecutionOccurrenceSpecification);
-	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
-								finish(new UML::Interactions::ExecutionOccurrenceSpecification);
-
-	//
-	// newStmt->beSpec->(start, finish)
-	//                ->order
-	//                ->lifeline
-	//        ->compoundStmt's lifeline
-	// (start, finish)->compoundStms's lifeline->original function's interaction
-	//
-	newStmt->setLifeline(compoundStmt->getLifeline());
-	newStmt->getLifeline()->addCoveredBy(beSpec);
-	beSpec->setBehavior(newStmt);
-	beSpec->setEnclosingInteraction(newStmt);
-	newStmt->addFragment(beSpec);
-
-	start->setExecution(beSpec);
-	finish->setExecution(beSpec);
-	start->setCoveredRedefined(compoundStmt->getLifeline());
-	finish->setCoveredRedefined(compoundStmt->getLifeline());
-	beSpec->setStart(start);
-	beSpec->setFinish(finish);
-	beSpec->addGeneralOrdering(order);
-	order->setBefore(start);
-	order->setAfter(finish);
-	start->addToAfter(order);
-	finish->addToBefore(order);
-#endif
+	// Nested control flow covers the operation's participant without owning it.
+	auto lifeline = getExecutionLifeline(compoundStmt);
+	initializeInteraction(newStmt, lifeline);
+	cf->addCovered(lifeline);
+	lifeline->addCoveredBy(cf);
 }
 
 std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>

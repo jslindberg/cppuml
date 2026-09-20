@@ -75,6 +75,10 @@ class InteractionOperandImpl;
 //
 namespace TreeParserOperation
 {
+	// Resolve execution coverage independently of the owned Lifeline collection.
+	std::shared_ptr<UML::Interactions::Lifeline>
+	  getExecutionLifeline(std::shared_ptr<UML::Interactions::Interaction> interaction);
+
 	// Add occurrence containment and coverage without changing the GeneralOrdering chain.
 	void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::Interaction> interaction,
 	  std::shared_ptr<UML::Interactions::OccurrenceSpecification> occurrence,
@@ -96,8 +100,8 @@ namespace TreeParserOperation
 						  std::shared_ptr<OperationImpl> function);
 
 	//
-	// Implement all of the UML boilerplate defining an Interaction attached to a Lifeline.  This is used
-	// for the main body of any function, and for each distinct block within the function.
+	// Initialize an execution covering an existing Lifeline without changing its ownership.
+	// The operation foundation owns the Lifeline; nested blocks only cover it.
 	//
 	void					initializeInteraction
 						  (std::shared_ptr<UML::Interactions::Interaction> interaction,

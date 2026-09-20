@@ -79,6 +79,57 @@ public:
 	bool VisitCXXDeleteExpr(clang::CXXDeleteExpr *node) { expression = node; return true; }
 };
 
+void checkExecutionTree(std::shared_ptr<Interaction> interaction,
+  std::shared_ptr<Interaction> root, std::shared_ptr<Lifeline> lifeline)
+{
+	checkInteraction(interaction);
+	require(getExecutionLifeline(interaction) == lifeline, "Nested execution uses a different lifeline");
+	require(lifeline->getInteraction() == root && lifeline->getOwner() == root &&
+	  lifeline->getNamespaceKW() == root, "Execution lifeline was reparented");
+	if (interaction == root)
+	{
+		require(root->getLifeline().size() == 1 && root->getLifeline()[0] == lifeline,
+		  "Operation must own exactly one execution lifeline");
+		require(contains(root->getOwnedMember(), lifeline) && contains(root->getOwnedElement(), lifeline),
+		  "Missing owned execution lifeline");
+	}
+	else
+		require(interaction->getLifeline().empty() && !contains(interaction->getOwnedElement(), lifeline),
+		  "Nested execution claims lifeline ownership");
+	auto checkCoverage = [&](std::shared_ptr<InteractionFragment> fragment)
+	{
+		require(fragment->getCovered().size() == 1 && fragment->getCovered()[0] == lifeline,
+		  "Wrong execution coverage");
+		require(contains(lifeline->getCoveredBy(), fragment), "Missing execution coverage inverse");
+	};
+	checkCoverage(interaction);
+	auto execution = getBehaviorSpecification(interaction);
+	checkCoverage(execution);
+	checkCoverage(execution->getStart());
+	checkCoverage(execution->getFinish());
+	for (auto order : interaction->getGeneralOrdering())
+	{
+		checkCoverage(order->getBefore());
+		checkCoverage(order->getAfter());
+	}
+	for (auto fragment : interaction->getFragment())
+	{
+		if (auto nested = std::dynamic_pointer_cast<Interaction>(fragment))
+			checkExecutionTree(nested, root, lifeline);
+		if (auto combined = std::dynamic_pointer_cast<CombinedFragment>(fragment))
+		{
+			checkCoverage(combined);
+			for (auto operand : combined->getOperand())
+			{
+				checkCoverage(operand);
+				for (auto body : operand->getFragment())
+					if (auto nested = std::dynamic_pointer_cast<Interaction>(body))
+						checkExecutionTree(nested, root, lifeline);
+			}
+		}
+	}
+}
+
 void checkOperand(std::shared_ptr<CombinedFragment> combined,
   std::shared_ptr<InteractionOperand> operand, std::shared_ptr<Interaction> body)
 {
@@ -109,11 +160,11 @@ void checkOperandTree(std::shared_ptr<Interaction> outer)
 	auto first = std::make_shared<InteractionOperandImpl>();
 	auto firstBody = std::make_shared<InteractionImpl>();
 	initializeOperand(combined, first, firstBody, outer);
-	initializeInteraction(firstBody, block->getLifeline()[0]);
+	initializeInteraction(firstBody, getExecutionLifeline(block));
 	auto second = std::make_shared<InteractionOperandImpl>();
 	auto secondBody = std::make_shared<InteractionImpl>();
 	initializeOperand(combined, second, secondBody, outer);
-	initializeInteraction(secondBody, block->getLifeline()[0]);
+	initializeInteraction(secondBody, getExecutionLifeline(block));
 
 	auto nestedBlock = std::make_shared<InteractionImpl>();
 	auto nestedCombined = std::make_shared<CombinedFragment>();
@@ -121,7 +172,7 @@ void checkOperandTree(std::shared_ptr<Interaction> outer)
 	auto nestedOperand = std::make_shared<InteractionOperandImpl>();
 	auto nestedBody = std::make_shared<InteractionImpl>();
 	initializeOperand(nestedCombined, nestedOperand, nestedBody, firstBody);
-	initializeInteraction(nestedBody, nestedBlock->getLifeline()[0]);
+	initializeInteraction(nestedBody, getExecutionLifeline(nestedBlock));
 
 	// Check after constructing siblings and descendants: neither may reparent a body.
 	checkOperand(combined, first, firstBody);
@@ -131,8 +182,8 @@ void checkOperandTree(std::shared_ptr<Interaction> outer)
 	  combined->getOperand()[1] == second, "Sibling operand order changed");
 	require(nestedBlock->getEnclosingInteraction() == firstBody, "Nested block container changed");
 	require(contains(firstBody->getFragment(), nestedBlock), "Nested block traversal link lost");
-	require(contains(first->getCovered(), outer->getLifeline()[0]), "Operand coverage changed");
-	require(contains(outer->getLifeline()[0]->getCoveredBy(), first), "Operand coverage inverse lost");
+	require(contains(first->getCovered(), getExecutionLifeline(outer)), "Operand coverage changed");
+	require(contains(getExecutionLifeline(outer)->getCoveredBy(), first), "Operand coverage inverse lost");
 	checkInteraction(block);
 	checkInteraction(nestedBlock);
 }
@@ -148,9 +199,10 @@ int main()
 	TreeParserVisitor parser;
 	parser.setContext(&ast->getASTContext());
 
-	auto interaction = std::make_shared<Interaction>();
-	auto lifeline = std::make_shared<Lifeline>();
-	initializeInteraction(interaction, lifeline);
+	auto owningClass = std::make_shared<ClassImpl>();
+	auto function = std::make_shared<OperationImpl>();
+	auto interaction = buildFunctionFoundation(owningClass, function);
+	auto lifeline = getExecutionLifeline(interaction);
 	checkInteraction(interaction);
 	auto execution = getBehaviorSpecification(interaction);
 	auto initialOrder = interaction->getGeneralOrdering()[0];
@@ -194,5 +246,27 @@ int main()
 	checkInteraction(interaction);
 	checkOperandTree(interaction);
 	checkInteraction(interaction);
+	// General blocks and empty nested bodies use the same participant as ordinary operands.
+	auto generalBody = TreeParserStatement::buildBlockStatement(SEQ, interaction, "try");
+	TreeParserStatement::buildBlockStatement(ALT, generalBody, "catch");
+	TreeParserStatement::appendFunctionCall(generalBody, operation, receiverLifeline, location, SYNCHCALL);
+	TreeParserStatement::buildCXXDeleteExpr(nullptr, nullptr, generalBody, findDelete.expression, &parser);
+	checkExecutionTree(interaction, interaction, lifeline);
+
+	auto otherFunction = std::make_shared<OperationImpl>();
+	auto otherInteraction = buildFunctionFoundation(owningClass, otherFunction);
+	auto otherExecutionLifeline = getExecutionLifeline(otherInteraction);
+	require(otherExecutionLifeline != lifeline, "Separate operations share execution lifeline ownership");
+	auto otherCall = TreeParserStatement::appendFunctionCall(otherInteraction, operation, receiverLifeline, location, SYNCHCALL);
+	auto otherReceive = std::dynamic_pointer_cast<MessageOccurrenceSpecification>(otherCall->getReceiveEvent());
+	require(otherReceive->getCoveredRedefined() == receive->getCoveredRedefined(), "Dummy endpoint sharing changed");
+	require(receiverLifeline->getInteraction() == endpoint && receiverLifeline->getOwner() == endpoint &&
+	  receiverLifeline->getNamespaceKW() == endpoint, "Dummy endpoint ownership changed");
+	require(endpoint->getLifeline().size() == 1 && endpoint->getLifeline()[0] == receiverLifeline,
+	  "Dummy endpoint lost its owned lifeline");
+	require(!contains(interaction->getOwnedElement(), receiverLifeline) &&
+	  !contains(otherInteraction->getOwnedElement(), receiverLifeline), "Caller owns dummy receiver lifeline");
+	checkExecutionTree(otherInteraction, otherInteraction, otherExecutionLifeline);
+	checkExecutionTree(interaction, interaction, lifeline);
 	std::cout << "Interaction ownership and traversal checks passed\n";
 }

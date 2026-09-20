@@ -423,9 +423,8 @@ std::shared_ptr<DummyEndpointRecord> TreeParserVisitor::findDummyClass(const cla
 
 	endpointInteraction->setName(fullyQualifiedName);
 	//
-	// This is all of the Lifeline initialization that we want to do contrary to what is done in initializeInteraction
-	// to just connect the interaction and lifeline to the new class.  We need this much because a message in an
-	// interaction wants to refer to the Lifeline.
+	// Dummy endpoints own their receiver Lifelines without an execution specification.
+	// The exporter resolves the target class through Lifeline::interaction.
 	//
 	endpointInteraction->addLifeline(lifeline);
 	endpointInteraction->addCovered(lifeline);
