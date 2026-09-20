@@ -42,6 +42,7 @@ namespace UML
 		class CombinedFragment;
 		class ExecutionOccurrenceSpecification;
 		class Interaction;
+		class InteractionFragment;
 		class InteractionOperand;
 		class Lifeline;
 		class MessageOccurrenceSpecification;
@@ -77,10 +78,16 @@ namespace TreeParserOperation
 {
 	// Resolve execution coverage independently of the owned Lifeline collection.
 	std::shared_ptr<UML::Interactions::Lifeline>
-	  getExecutionLifeline(std::shared_ptr<UML::Interactions::Interaction> interaction);
+	  getExecutionLifeline(std::shared_ptr<UML::Interactions::InteractionFragment> scope);
 
-	// Add occurrence containment and coverage without changing the GeneralOrdering chain.
-	void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::Interaction> interaction,
+	// The scope identifies the current container; ownership resolves the operation context.
+	std::shared_ptr<UML::Interactions::Interaction>
+	  getOwningInteraction(std::shared_ptr<UML::Interactions::InteractionFragment> scope);
+	void appendInteractionFragment(std::shared_ptr<UML::Interactions::InteractionFragment> scope,
+	  std::shared_ptr<UML::Interactions::InteractionFragment> fragment);
+
+	// Append an occurrence with its containment and coverage inverses.
+	void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::InteractionFragment> scope,
 	  std::shared_ptr<UML::Interactions::OccurrenceSpecification> occurrence,
 	  std::shared_ptr<UML::Interactions::Lifeline> lifeline);
 
@@ -108,18 +115,15 @@ namespace TreeParserOperation
 						  std::shared_ptr<UML::Interactions::Lifeline> lifeline);
 
 	//
-	// Initialize a CombinedFragment operand and its contained body Interaction.
+	// Initialize an operand whose ordered fragments directly contain its body.
 	//
 	void					initializeOperand(std::shared_ptr<UML::Interactions::CombinedFragment> cf,
-						  std::shared_ptr<InteractionOperandImpl> operand,
-						  std::shared_ptr<InteractionImpl> interactionBody,
-						  std::shared_ptr<UML::Interactions::Interaction> fragment);
+						  std::shared_ptr<InteractionOperandImpl> operand);
 
 	//
 	// Implement all of the UML boilerplate attaching a statement to an Interaction.
 	//
-	void					appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
-						  std::shared_ptr<UML::Interactions::Interaction> newStmt,
+	void					appendFragment(std::shared_ptr<UML::Interactions::InteractionFragment> scope,
 						  std::shared_ptr<UML::Interactions::CombinedFragment> cf);
 
 	//

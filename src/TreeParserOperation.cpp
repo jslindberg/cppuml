@@ -39,13 +39,14 @@
 #include <BehaviorExecutionSpecification.h>
 #include <CombinedFragment.h>
 #include <ExecutionOccurrenceSpecification.h>
-#include <GeneralOrdering.h>
 #include <Interaction.h>
 #include <InteractionFragment.h>
 #include <InteractionOperand.h>
 #include <Lifeline.h>
 #include <MessageOccurrenceSpecification.h>
 #include <Type.h>
+
+#include <cassert>
 
 #include <llvm/Support/Debug.h>			// for LLVM_DEBUG
 
@@ -311,25 +312,50 @@ std::shared_ptr<UML::Interactions::Interaction>
 	return interaction;
 }
 
-void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::Interaction> interaction,
+std::shared_ptr<UML::Interactions::Interaction>
+  getOwningInteraction(std::shared_ptr<UML::Interactions::InteractionFragment> scope)
+{
+	for (std::shared_ptr<UML::CommonStructure::Element> owner = scope; owner; owner = owner->getOwner())
+		if (auto interaction = std::dynamic_pointer_cast<UML::Interactions::Interaction>(owner))
+			return interaction;
+	assert(false && "Statement scope has no owning operation Interaction");
+	return nullptr;
+}
+
+void appendInteractionFragment(std::shared_ptr<UML::Interactions::InteractionFragment> scope,
+  std::shared_ptr<UML::Interactions::InteractionFragment> fragment)
+{
+	if (auto interaction = std::dynamic_pointer_cast<UML::Interactions::Interaction>(scope))
+	{
+		// Keep the operation's finish boundary after every appended statement.
+		auto finish = getBehaviorSpecification(interaction)->getFinish();
+		interaction->removeFragment(finish);
+		interaction->addFragment(fragment);
+		interaction->addFragment(finish);
+		fragment->setEnclosingInteraction(interaction);
+	}
+	else if (auto operand = std::dynamic_pointer_cast<UML::Interactions::InteractionOperand>(scope))
+	{
+		operand->addFragment(fragment);
+		fragment->setEnclosingOperand(operand);
+	}
+	else
+		assert(false && "Statements require an Interaction or InteractionOperand scope");
+}
+
+void ownInteractionOccurrence(std::shared_ptr<UML::Interactions::InteractionFragment> scope,
   std::shared_ptr<UML::Interactions::OccurrenceSpecification> occurrence,
   std::shared_ptr<UML::Interactions::Lifeline> lifeline)
 {
-	// The finish remains last in the ordered fragment collection. This does not
-	// splice the occurrence into the separately maintained GeneralOrdering chain.
-	auto finish = getBehaviorSpecification(interaction)->getFinish();
-	interaction->removeFragment(finish);
-	interaction->addFragment(occurrence);
-	interaction->addFragment(finish);
-	occurrence->setEnclosingInteraction(interaction);
+	appendInteractionFragment(scope, occurrence);
 	occurrence->setCoveredRedefined(lifeline);
 	lifeline->addCoveredBy(occurrence);
 }
 
 std::shared_ptr<UML::Interactions::Lifeline>
-  getExecutionLifeline(std::shared_ptr<UML::Interactions::Interaction> interaction)
+  getExecutionLifeline(std::shared_ptr<UML::Interactions::InteractionFragment> scope)
 {
-	return getBehaviorSpecification(interaction)->getStart()->getCoveredRedefined();
+	return getBehaviorSpecification(getOwningInteraction(scope))->getStart()->getCoveredRedefined();
 }
 
 void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> interaction,
@@ -341,12 +367,11 @@ void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> inter
 								start(new UML::Interactions::ExecutionOccurrenceSpecification);
 	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
 								finish(new UML::Interactions::ExecutionOccurrenceSpecification);
-	std::shared_ptr<GeneralOrderingImpl>	order(new GeneralOrderingImpl);
 
 	beSpec->setBehavior(interaction);
 	beSpec->setEnclosingInteraction(interaction);
-	interaction->addFragment(beSpec);
 	interaction->addFragment(start);
+	interaction->addFragment(beSpec);
 	interaction->addFragment(finish);
 	start->setEnclosingInteraction(interaction);
 	finish->setEnclosingInteraction(interaction);
@@ -364,82 +389,24 @@ void initializeInteraction(std::shared_ptr<UML::Interactions::Interaction> inter
 	lifeline->addCoveredBy(finish);
 	beSpec->setStart(start);
 	beSpec->setFinish(finish);
-	interaction->addGeneralOrdering(order);
-	order->setOwner(interaction);
-	order->setBefore(start);
-	order->setAfter(finish);
-	start->addToBefore(order);
-	finish->addToAfter(order);
+
 }
 
 void initializeOperand(std::shared_ptr<UML::Interactions::CombinedFragment> cf,
-  std::shared_ptr<InteractionOperandImpl> operand,
-  std::shared_ptr<InteractionImpl> interactionBody,
-  std::shared_ptr<UML::Interactions::Interaction> fragment)
+  std::shared_ptr<InteractionOperandImpl> operand)
 {
 	cf->addOperand(operand);
-	// The operand is owned by the CombinedFragment, not by its enclosing Interaction.
 	operand->setOwner(cf);
-	operand->addFragment(interactionBody);
-	interactionBody->setEnclosingOperand(operand);
-	auto lifeline = getExecutionLifeline(fragment);
+	auto lifeline = getExecutionLifeline(cf);
 	operand->addCovered(lifeline);
 	lifeline->addCoveredBy(operand);
 }
 
-void appendFragment(std::shared_ptr<UML::Interactions::Interaction> compoundStmt,
-  std::shared_ptr<UML::Interactions::Interaction> newStmt,
+void appendFragment(std::shared_ptr<UML::Interactions::InteractionFragment> scope,
   std::shared_ptr<UML::Interactions::CombinedFragment> cf)
 {
-	//
-	// Insert newStmt into compoundStmt's order.
-	//
-	// compoundStmt-(A)->newStmt
-	//             -(D)->existingOrder-(B)->messageOccurrenceSpecification/after-(C)->existingOrder/toAfter
-	//             -(E)->newOrder-(F)->messageOccurrenceSpecification/before-(H)->message-(I)->newStmt-(J)->cf
-	//                                                                      -(G)->newOrder/toBefore
-	//                           -(K)->existingFinish/after-(L)->newOrder/toAfter
-	// newStmt and cf cover compoundStmt's execution lifeline
-	//
-	std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification>
-	  existingBeSpec(getBehaviorSpecification(compoundStmt));
-	std::shared_ptr<UML::Interactions::ExecutionOccurrenceSpecification>
-	  existingFinish
-	    (std::dynamic_pointer_cast<UML::Interactions::ExecutionOccurrenceSpecification>(existingBeSpec->getFinish()));
-	std::shared_ptr<UML::Interactions::GeneralOrdering>
-	  existingOrder(existingFinish->getToAfter()[0]);
-	std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification>
-	  messageOccurrenceSpecification(new UML::Interactions::MessageOccurrenceSpecification);
-	std::shared_ptr<GeneralOrderingImpl>
-	  newOrder(new GeneralOrderingImpl);
-	std::shared_ptr<MessageImpl>
-	  message(new MessageImpl);
-
-	message->setMessageSort(UML::Interactions::SYNCHCALL);
-	message->setMessageKind(UML::Interactions::COMPLETE);
-
-	compoundStmt->addFragment(newStmt);				// (A)
-	newStmt->setEnclosingInteraction(compoundStmt);
-	ownInteractionOccurrence(compoundStmt, messageOccurrenceSpecification, getExecutionLifeline(compoundStmt));
-	newOrder->setOwner(compoundStmt);
-	compoundStmt->addGeneralOrdering(newOrder);			// (E)  (D) is already set on entering this function.
-	newOrder->setBefore(messageOccurrenceSpecification);		// (F)
-	newOrder->setAfter(existingFinish);				// (K)
-	messageOccurrenceSpecification->addToBefore(newOrder);		// (G)
-	existingFinish->removeToAfter(existingOrder);			// (L) Breaks the old connection before making the new one.
-	existingFinish->addToAfter(newOrder);				// (L)
-	existingOrder->setAfter(messageOccurrenceSpecification);	// (B)
-	messageOccurrenceSpecification->addToAfter(existingOrder);	// (C)
-	messageOccurrenceSpecification->setMessage(message);		// (H)
-	message->setSendEvent(messageOccurrenceSpecification);		// (H)
-	message->setInteraction(newStmt);				// (I)
-	newStmt->addMessage(message);
-	newStmt->addFragment(cf);					// (J)
-	cf->setEnclosingInteraction(newStmt);				// (J)
-
-	// Nested control flow covers the operation's participant without owning it.
-	auto lifeline = getExecutionLifeline(compoundStmt);
-	initializeInteraction(newStmt, lifeline);
+	appendInteractionFragment(scope, cf);
+	auto lifeline = getExecutionLifeline(scope);
 	cf->addCovered(lifeline);
 	lifeline->addCoveredBy(cf);
 }

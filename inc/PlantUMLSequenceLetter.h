@@ -62,7 +62,8 @@ namespace UML
 	{
 		class Message;
 		class MessageOccurrenceSpecification;
-		class OccurrenceSpecification;
+		class InteractionFragment;
+		class CombinedFragment;
 	}
 }
 
@@ -165,19 +166,18 @@ private:
 				  std::shared_ptr<UML::Interactions::Message> message,
 				  const std::string & classAlias) const;
 	//
-	// Walk a range of occurrence specifications and emit their sequence messages and blocks.
+	// Walk ordered fragments, rendering send occurrences and recursively visiting blocks.
 	//
 	bool			extractStatements(SequenceDiagram & diagram,
 				  const std::string & classAlias,
 				  const std::string & returnAlias,
 				  const std::string & returnOp,
-				  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
-				  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const;
+				  const std::vector<std::shared_ptr<UML::Interactions::InteractionFragment>> &fragments) const;
 	//
-	// Expand a combined-fragment style message block into PlantUML group output.
+	// Render a CombinedFragment and its ordered operand contents.
 	//
 	bool			extractBlock(SequenceDiagram & diagram,
-				  std::shared_ptr<UML::Interactions::Message> message,
+				  std::shared_ptr<UML::Interactions::CombinedFragment> cf,
 				  const std::string & classAlias,
 				  const std::string & returnAlias,
 				  const std::string & returnOp) const;

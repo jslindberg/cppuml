@@ -40,7 +40,6 @@
 #include <CommonStructureEnumerations.h>
 #include <ExecutionOccurrenceSpecification.h>
 #include <Generalization.h>
-#include <GeneralOrdering.h>
 #include <Interaction.h>
 #include <InteractionConstraint.h>
 #include <InteractionOperand.h>
@@ -406,19 +405,25 @@ bool PlantUMLSequenceLetter::drawFunction(SequenceDiagram & diagram,
 
 	diagram.recursionStack.emplace_back(buildQualifiedFunctionIdentifier(className, op));
 
-	std::shared_ptr<UML::Interactions::OccurrenceSpecification> start(beSpec->getStart());
-	std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish(beSpec->getFinish());
+	const auto &fragments = interaction->getFragment();
+	bool hasStatements = std::any_of(fragments.begin(), fragments.end(), [](const auto &fragment)
+	{
+		if (std::dynamic_pointer_cast<UML::Interactions::CombinedFragment>(fragment))
+			return true;
+		auto occurrence = std::dynamic_pointer_cast<UML::Interactions::MessageOccurrenceSpecification>(fragment);
+		return occurrence && occurrence->getMessage() && occurrence->getMessage()->getSendEvent() == occurrence;
+	});
 
-	if (isFirst && start->getToBefore()[0]->getAfter() != finish)
+	if (isFirst && hasStatements)
 	{
 		diagram.outMessages << "== " << buildQualifiedFunctionIdentifier(className, op) << " ==\n";
 		diagram.outMessages << "[-> " << classAlias << " : " << op->getName() << "\n";
 	}
 
 	addGotoComments(interaction->getOwnedComment(), classAlias, diagram.outMessages);
-	explicitReturn |= extractStatements(diagram, classAlias, returnAlias, returnOp, start, finish);
+	explicitReturn |= extractStatements(diagram, classAlias, returnAlias, returnOp, fragments);
 
-	if (isFirst && !explicitReturn && start->getToBefore()[0]->getAfter() != finish)
+	if (isFirst && !explicitReturn && hasStatements)
 		diagram.outMessages << "[<-- " << classAlias << " : " << op->getName() << "\n";
 
 	diagram.recursionStack.pop_back();
@@ -429,21 +434,26 @@ bool PlantUMLSequenceLetter::extractStatements(SequenceDiagram & diagram,
   const std::string & classAlias,
   const std::string & returnAlias,
   const std::string & returnOp,
-  std::shared_ptr<UML::Interactions::OccurrenceSpecification> start,
-  std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish) const
+  const std::vector<std::shared_ptr<UML::Interactions::InteractionFragment>> &fragments) const
 {
 	bool explicitReturn(false);
 
-	for (std::shared_ptr<UML::Interactions::OccurrenceSpecification> occurrence = start->getToBefore()[0]->getAfter();
-	  occurrence != finish;
-	  occurrence = occurrence->getToBefore()[0]->getAfter())
+	for (auto fragment : fragments)
 	{
+		if (auto combined = std::dynamic_pointer_cast<UML::Interactions::CombinedFragment>(fragment))
+		{
+			explicitReturn |= extractBlock(diagram, combined, classAlias, returnAlias, returnOp);
+			continue;
+		}
 		std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> messageOccurrence
-		  (std::dynamic_pointer_cast<UML::Interactions::MessageOccurrenceSpecification>(occurrence));
+		  (std::dynamic_pointer_cast<UML::Interactions::MessageOccurrenceSpecification>(fragment));
 
 		if (messageOccurrence)
 		{
 			std::shared_ptr<UML::Interactions::Message> message(messageOccurrence->getMessage());
+			// Both endpoints are contained fragments. Emit a call only at its send event.
+			if (!message || message->getSendEvent() != messageOccurrence)
+				continue;
 			std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification> event
 			  (std::dynamic_pointer_cast<UML::Interactions::MessageOccurrenceSpecification>(message->getReceiveEvent()));
 
@@ -469,8 +479,6 @@ bool PlantUMLSequenceLetter::extractStatements(SequenceDiagram & diagram,
 				else
 					extractFunction(diagram, event, message, classAlias);
 			}
-			else
-				explicitReturn |= extractBlock(diagram, message, classAlias, returnAlias, returnOp);
 		}
 	}
 
@@ -478,83 +486,55 @@ bool PlantUMLSequenceLetter::extractStatements(SequenceDiagram & diagram,
 }
 
 bool PlantUMLSequenceLetter::extractBlock(SequenceDiagram & diagram,
-  std::shared_ptr<UML::Interactions::Message> message,
+  std::shared_ptr<UML::Interactions::CombinedFragment> cf,
   const std::string & classAlias,
   const std::string & returnAlias,
   const std::string & returnOp) const
 {
 	bool explicitReturn(false);
-	std::shared_ptr<UML::Interactions::Interaction> tmpStmt(message->getInteraction());
+	std::string groupType;
+	switch (cf->getInteractionOperator())
+	{
+	case UML::Interactions::ALT:
+		groupType = "alt";
+		break;
+	case UML::Interactions::LOOP:
+		groupType = "loop";
+		break;
+	case UML::Interactions::SEQ:
+	default:
+		groupType = "group";
+		break;
+	}
 
-	for (std::shared_ptr<UML::Interactions::InteractionFragment> fragment : tmpStmt->getFragment())
-		if (std::shared_ptr<UML::Interactions::CombinedFragment> cf =
-		  std::dynamic_pointer_cast<UML::Interactions::CombinedFragment>(fragment))
-		{
-			std::string groupType;
+	for (auto operand : cf->getOperand())
+	{
+		const std::set<ConfigFlags> & localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+		addSequenceComments(operand->getOwnedComment(),
+		  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
+		    diagram.config.isDrawBlockLocationComments(diagram.initialClass, localFlags),
+		  classAlias, diagram.outMessages);
+		if (operand->getGuard() && operand->getGuard()->getSpecification())
+			diagram.outMessages << groupType << " " <<
+			  flattenPlantUMLLineText(operand->getGuard()->getSpecification()->stringValue()) << "\n";
+		else
+			diagram.outMessages << groupType << "\n";
 
-			switch (cf->getInteractionOperator())
-			{
-			case UML::Interactions::ALT:
-				groupType = "alt";
-				break;
-			case UML::Interactions::LOOP:
-				groupType = "loop";
-				break;
-			case UML::Interactions::SEQ:
-			default:
-				groupType = "group";
-				break;
-			}
-
-			for (std::shared_ptr<UML::Interactions::InteractionOperand> operand : cf->getOperand())
-			{
-				const std::set<ConfigFlags> & localFlags(diagram.config.getLocalFlags(diagram.initialClass));
-
-				addSequenceComments(operand->getOwnedComment(),
-				  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
-				    diagram.config.isDrawBlockLocationComments(diagram.initialClass, localFlags),
-				  classAlias,
-				  diagram.outMessages);
-
-				if (operand->getGuard() && operand->getGuard()->getSpecification())
-					diagram.outMessages << groupType << " " <<
-					  flattenPlantUMLLineText(operand->getGuard()->getSpecification()->stringValue()) << "\n";
-				else
-					diagram.outMessages << groupType << "\n";
-
-				for (const std::shared_ptr<UML::Interactions::InteractionFragment> fragment : operand->getFragment())
-					if (const std::shared_ptr<UML::Interactions::Interaction> block =
-					  std::dynamic_pointer_cast<UML::Interactions::Interaction>(fragment))
-					{
-						std::shared_ptr<UML::Interactions::BehaviorExecutionSpecification> beSpec;
-
-						for (std::shared_ptr<UML::Interactions::InteractionFragment> innerFragment : block->getFragment())
-						{
-							beSpec = std::dynamic_pointer_cast<UML::Interactions::BehaviorExecutionSpecification>(innerFragment);
-							if (beSpec)
-								break;
-						}
-
-						if (!beSpec)
-							continue;
-
-						std::shared_ptr<UML::Interactions::OccurrenceSpecification> start(beSpec->getStart());
-						std::shared_ptr<UML::Interactions::OccurrenceSpecification> finish(beSpec->getFinish());
-
-						addGotoComments(fragment->getOwnedComment(), classAlias, diagram.outMessages);
-						explicitReturn |= extractStatements(diagram, classAlias, returnAlias, returnOp, start, finish);
-					}
-
-				if (cf->getInteractionOperator() == UML::Interactions::ALT)
-					groupType = "else";
-				else
-					diagram.outMessages << "end\n";
-			}
-
-			if (cf->getInteractionOperator() == UML::Interactions::ALT)
-				diagram.outMessages << "end\n";
-		}
-
+		// Body comments now live on the operand alongside its block location.
+		// Locations were handled above; do not emit them again as body notes.
+		std::vector<std::shared_ptr<UML::CommonStructure::Comment>> bodyComments;
+		for (auto comment : operand->getOwnedComment())
+			if (!comment->getBody().starts_with(COMMENT_START))
+				bodyComments.push_back(comment);
+		addGotoComments(bodyComments, classAlias, diagram.outMessages);
+		explicitReturn |= extractStatements(diagram, classAlias, returnAlias, returnOp, operand->getFragment());
+		if (cf->getInteractionOperator() == UML::Interactions::ALT)
+			groupType = "else";
+		else
+			diagram.outMessages << "end\n";
+	}
+	if (cf->getInteractionOperator() == UML::Interactions::ALT)
+		diagram.outMessages << "end\n";
 	return explicitReturn;
 }
 
