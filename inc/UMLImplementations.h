@@ -29,7 +29,6 @@
 
 #include <Class.h>
 #include <Classifier.h>
-#include <DataType.h>
 #include <Dependency.h>
 #include <Generalization.h>
 #include <Interaction.h>
@@ -173,10 +172,6 @@ class TemplateBindingImpl : public virtual UML::CommonStructure::TemplateBinding
 public:
 };
 class TemplateParameterSubstitutionImpl : public virtual UML::CommonStructure::TemplateParameterSubstitution
-{
-public:
-};
-class DataTypeImpl : public virtual UML::SimpleClassifiers::DataType
 {
 public:
 };

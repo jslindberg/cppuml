@@ -29,6 +29,8 @@
 #include "TreeParserType.h"
 #include "UMLImplementations.h"
 
+#include <DataType.h>
+
 #include <clang/AST/Decl.h>			// for NamedDecl, DeclContext, FunctionDecl, NonTypeTemplateParmDecl
 #include <clang/AST/DeclCXX.h>			// for CXXRecordDecl, ClassTemplateDecl, FunctionTemplateDecl, TemplateTypeParmDecl
 #include <clang/Lex/Lexer.h>			// for Lexer
@@ -136,7 +138,8 @@ std::shared_ptr<UML::Classification::Property> buildTemplateParameterElement(con
 						defaultName = text;
 				}
 
-				std::shared_ptr<DataTypeImpl> defaultValue(std::make_shared<DataTypeImpl>());
+				std::shared_ptr<UML::SimpleClassifiers::DataType>
+				  defaultValue(std::make_shared<UML::SimpleClassifiers::DataType>());
 
 				defaultValue->setName(defaultName);
 				umlTemplateParameter->setDefaultKW(defaultValue);

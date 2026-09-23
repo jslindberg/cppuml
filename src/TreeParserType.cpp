@@ -34,6 +34,7 @@
 #include <Class.h>
 #include <Comment.h>
 #include <CommonStructureEnumerations.h>
+#include <DataType.h>
 #include <Interaction.h>
 #include <Stereotype.h>
 #include <Substitution.h>
@@ -154,7 +155,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasI
 
 	if (canonicalUnderlyingType->isBuiltinType() || canonicalUnderlyingType->isEnumeralType())
 	{
-		std::shared_ptr<DataTypeImpl>	aliasType(std::make_shared<DataTypeImpl>());
+		std::shared_ptr<UML::SimpleClassifiers::DataType>	aliasType(std::make_shared<UML::SimpleClassifiers::DataType>());
 
 		aliasType->setName(alias);
 
@@ -413,7 +414,7 @@ void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableEleme
 {
 	auto setValueActual([&](const std::string & value)
 	{
-		std::shared_ptr<DataTypeImpl>	valueType(std::make_shared<DataTypeImpl>());
+		std::shared_ptr<UML::SimpleClassifiers::DataType>	valueType(std::make_shared<UML::SimpleClassifiers::DataType>());
 
 		valueType->setName(value.empty() ? "<value>" : value);
 		valueType->setTemplateParameter(parameter->getFormal());
@@ -849,7 +850,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		const clang::EnumType *	enumType(baseType->castAs<clang::EnumType>());
 		// The integer representation is not the declared type of an enum-valued field or parameter.
 		fullyQualifiedName	= getEnumIdentity(enumType->getDecl());
-		umlType			= std::make_shared<DataTypeImpl>();
+		umlType			= std::make_shared<UML::SimpleClassifiers::DataType>();
 		umlType->setName(fullyQualifiedName);
 	}
 	else if (baseType->isVoidPointerType())
