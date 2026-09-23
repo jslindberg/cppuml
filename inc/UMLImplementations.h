@@ -197,32 +197,6 @@ public:
 	using UML::Interactions::Message::setMessageKind;
 };
 
-class MasterTypedefStringExpression : public virtual UML::Values::StringExpression
-{
-public:
-	virtual std::string	stringValue(void)
-	{
-		std::stringstream	ss;
-		std::string		separator;
-
-		for (std::shared_ptr<UML::Values::StringExpression> subE : _subExpression)
-		{
-			ss << separator << subE->stringValue();
-			separator = "\n";
-		}
-
-		return ss.str();
-	}
-};
-class TypedefStringExpression : public virtual UML::Values::StringExpression
-{
-private:
-	std::string	m_typedef;
-public:
-	TypedefStringExpression(const std::string & alias) : m_typedef(alias)	{}
-
-	virtual std::string	stringValue(void)				{ return m_typedef; }
-};
 class StringValueSpecification : public virtual UML::Values::ValueSpecification
 {
 private:
