@@ -45,3 +45,70 @@ The explicit fixture in `tests/` is also part of the project’s documentation s
 - it acts as a compact, repeatable source of expected PlantUML output
 
 For a hands-on starting point, read [examples/README.md](../examples/README.md) and `tests/test_diagrams.sh`.
+
+## Configuration and analysis ownership
+
+`UMLConfig` owns one `Settings` value containing both analysis and export options.
+Defaults live beside the fields in `inc/UMLConfig.h`; getters, setters, option
+names, and local-directive precedence remain the public interface. Only immutable
+lookup tables are static. Add future options to `Settings` and the existing
+accessor/CLI policy: ordinary memberwise settings copying includes them without
+an additional copy list or an application-specific schema.
+
+Each configuration also holds an explicit shared `UMLAnalysisContext`. It owns
+source locations keyed by semantic objects, local directive flags, and comment
+text caches. `recordLocation`, `getLocation`, `extractLocalFlags`, and
+`getLocalFlags` delegate to this context. Reads do not insert missing entries;
+`getLocalFlags` now returns a const reference. Locations intentionally retain
+semantic objects until the context's last owner releases it. This is separate
+from the metamodel's own relationships and ownership.
+
+Default construction creates independent settings and a fresh context. Copy
+construction and copy assignment copy **settings only**, creating fresh, empty
+metadata (self-assignment is a no-op). To reuse a parsed model with different
+export settings, explicitly bind those settings to that model's context:
+
+```cpp
+UMLConfig defaults;
+UMLConfig analysisConfig(defaults); // independent settings, empty metadata
+TreeParserVisitor visitor(analysisConfig);
+TreeParserActionFactory factory(visitor);
+tool.run(&factory);
+visitor.resolveGeneralizations();
+
+UMLConfig exportSettings(analysisConfig); // settings only
+exportSettings.setScale("0.75");
+UMLConfig boundExport(exportSettings, analysisConfig.analysisContext());
+PlantUMLExporter exporter(boundExport, visitor.getNamespaces(), visitor.getClasses());
+exporter.writeUML();
+```
+
+The visitor borrows its configuration; keep that configuration alive and do not
+replace its context while parsing. The factory and its actions borrow the visitor.
+Use a new visitor and a fresh context for a new analysis, and reuse one visitor
+across the translation units belonging to that analysis. No global visitor
+registration is needed. Comment helpers and `appendFunctionCall` take an explicit
+configuration as their first argument. Naming helpers that require fallback
+record ordinals take the visitor's `LocalRecordOrdinalState` explicitly.
+
+At `EndSourceFileAction`, the visitor clears declaration-pointer indexes, fallback
+record ordinals, Clang file IDs, ignored-macro caches, and raw/cleaned comment
+caches, and drops AST/preprocessor/diagnostic pointers. Manual AST users must call
+`endTranslationUnit()` before destroying their AST. Qualified-name, operation
+signature, namespace, class, and dummy endpoint indexes contain semantic data
+and remain available across translation units. Qualified names and aliases are
+computed from the model; class-classification memoization is local to a single
+recursive query, so neither helper retains a process-wide model cache.
+
+`PlantUMLExporter` owns an immutable settings snapshot and shares the explicitly
+supplied analysis context. Its letters borrow that stable snapshot. It can outlive
+the caller's configuration and visitor; it is intentionally non-copyable and
+non-movable. Destroying it releases its context and model references. Export
+settings changes require a new exporter. `openDiagram(config)` computes each
+header from that export's scale and returns a string by value.
+
+These foundations support sequential independent analyses and exports. They do
+not introduce a persistent session, incremental reparsing, or a guarantee that
+shared mutable models/contexts can be used concurrently. LLVM's CLI option
+registry remains confined to the executable; library callers configure
+`UMLConfig` directly.

@@ -78,3 +78,17 @@ The public documentation entry points are:
 - `docs/cppuml_man_page.md`
 
 If you add deeper internal notes, avoid treating them as newcomer-facing docs unless they are intentionally curated for that audience.
+
+## Configuration changes
+
+Keep new reusable options in `UMLConfig::Settings` with their defaults and public
+accessors. Use `processCPPUMLArguments(UMLConfig &)` for CLI population, and pass
+that same configuration to the parser. Do not create temporary configurations to
+read another object's settings. Do not add a second application option schema or
+a manual settings-copy list.
+
+Store model-derived metadata in `UMLAnalysisContext`, and keep Clang pointer
+caches scoped to a translation unit. See [configuration ownership](docs/architecture.md#configuration-and-analysis-ownership)
+for lifetimes and settings-only copy semantics. Extend
+`tests/configuration_ownership.cpp` when introducing new state or changing its
+lifetime; run it alongside the interaction ownership and PlantUML fixture tests.

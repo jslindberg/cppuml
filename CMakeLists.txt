@@ -76,6 +76,9 @@ target_link_libraries(cppuml_core PUBLIC
 	)
 
 if(BUILD_TESTING)
+	add_executable(configuration_ownership_test tests/configuration_ownership.cpp)
+	target_link_libraries(configuration_ownership_test PRIVATE cppuml_core)
+	add_test(NAME configuration_ownership COMMAND configuration_ownership_test)
 	add_executable(interaction_ownership_test tests/interaction_ownership.cpp)
 	target_link_libraries(interaction_ownership_test PRIVATE cppuml_core)
 	add_test(NAME interaction_ownership COMMAND interaction_ownership_test)
