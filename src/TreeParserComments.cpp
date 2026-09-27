@@ -48,8 +48,6 @@
 
 #define DEBUG_TYPE "TreeParserComment"
 
-static std::map<SourceSpanKey, std::string>	comments;
-static std::map<SourceSpanKey, std::string>	rawComments;
 
 static SourceSpanKey makeSourceSpanKey(const std::string & filename,
   unsigned startLineNumber,
@@ -492,7 +490,7 @@ namespace TreeParserComments
 	  const std::string & tdString,
 	  bool isDirect);
 
-bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
+bool appendLocationCommentOnce(const UMLConfig & config, std::shared_ptr<UML::CommonStructure::Element> element,
   const clang::FullSourceLoc & fullLocation,
   const std::string & label)
 {
@@ -505,13 +503,13 @@ bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> el
 // it causes unlikely side-effects in the type definitions perhaps related to the way that the return value is
 // used by VisitCXXRecordDecl.
 //
-	if (UMLConfig().isFullDefinitionLocation() && label.empty()) // i.e., if only including full definition and this is not...
+	if (config.isFullDefinitionLocation() && label.empty()) // i.e., if only including full definition and this is not...
 		return !locationComment; // i.e., return true if we have not previously encountered this element's definition.
 #endif
 
 	if (fullLocation.getFileEntryRef())
 	{
-		if (UMLConfig().isCanonicalLocations())
+		if (config.isCanonicalLocations())
 		{
 			try
 			{
@@ -524,7 +522,7 @@ bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> el
 				  " (" << e.what() << ")";});
 			}
 		}
-		else if (UMLConfig().isFileOnlyLocations())
+		else if (config.isFileOnlyLocations())
 			filepath = std::filesystem::path(fullLocation.getFileEntryRef()->getName().str()).filename().string();
 		else
 			filepath = fullLocation.getFileEntryRef()->getName().str();
@@ -539,7 +537,7 @@ bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> el
 
 		newComment << filepath;
 
-		if (!UMLConfig().isOmitLocationLine())
+		if (!config.isOmitLocationLine())
 			newComment << ":" << fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber();
 
 		if (locationComment->getBody().contains(newComment.str()))
@@ -557,7 +555,7 @@ bool appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> el
 
 		ss << COMMENT_START << "\n  " << filepath;
 
-		if (!UMLConfig().isOmitLocationLine())
+		if (!config.isOmitLocationLine())
 			ss << ":" << fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber() << label;
 
 		locationComment->setBody(ss.str());
@@ -590,6 +588,7 @@ void mergeTypedefComment(std::shared_ptr<ClassRecord> typedefRecord,
   clang::TypedefNameDecl * declaration,
   const TreeParserVisitor * treeParser)
 {
+	const UMLConfig & config = treeParser->config();
 	std::stringstream		tdEntry;
 	std::shared_ptr<ClassImpl>	c(typedefRecord->node);
 
@@ -600,7 +599,7 @@ void mergeTypedefComment(std::shared_ptr<ClassRecord> typedefRecord,
 
 	if (fullLocation.getFileEntryRef())
 	{
-		if (UMLConfig().isCanonicalLocations())
+		if (config.isCanonicalLocations())
 		{
 			try
 			{
@@ -613,13 +612,13 @@ void mergeTypedefComment(std::shared_ptr<ClassRecord> typedefRecord,
 				  " (" << e.what() << ")";});
 			}
 		}
-		else if (UMLConfig().isFileOnlyLocations())
+		else if (config.isFileOnlyLocations())
 			filepath = std::filesystem::path(fullLocation.getFileEntryRef()->getName().str()).filename().string();
 		else
 			filepath = fullLocation.getFileEntryRef()->getName().str();
 	}
 
-	if (UMLConfig().isOmitLocationLine())
+	if (config.isOmitLocationLine())
 	{
 		if (!filepath.empty())
 			tdEntry << " - " << filepath;
@@ -664,14 +663,15 @@ void mergeTypedefComment(std::shared_ptr<UML::Classification::Classifier> c, con
 	}
 }
 
-void recordComment(const std::string & filename,
+void recordComment(UMLConfig & config, const std::string & filename,
   unsigned startLineNumber,
   unsigned startColumnNumber,
   unsigned endLineNumber,
   unsigned endColumnNumber,
   const std::string & comment)
 {
-	UMLConfig	config;
+	auto & comments = config.analysisContext()->comments;
+	auto & rawComments = config.analysisContext()->rawComments;
 
 	std::istringstream	lines(comment);
 	std::stringstream	cleanComment;
@@ -710,8 +710,10 @@ void recordComment(const std::string & filename,
 		comments[span] = cleanComment.str();
 }
 
-void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, const clang::FullSourceLoc & fullLocation)
+void addHeaderComment(UMLConfig & config, std::shared_ptr<UML::CommonStructure::Element> element, const clang::FullSourceLoc & fullLocation)
 {
+	auto & comments = config.analysisContext()->comments;
+	auto & rawComments = config.analysisContext()->rawComments;
 	std::string		filename(fullLocation.getFileEntryRef() ?
 				  fullLocation.getFileEntryRef()->getName().str() :
 				  "<unspecified>");
@@ -752,10 +754,10 @@ void addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element, co
 			locationComment->addAnnotatedElement(element);
 		}
 
-		const SourceSpanKey elementLocation(UMLConfig().getLocation(element));
+		const SourceSpanKey elementLocation(config.getLocation(element));
 
 		if (!elementLocation.filename.empty() && !rawHeaderComment.str().empty())
-			UMLConfig().extractLocalFlags(elementLocation.filename,
+			config.extractLocalFlags(elementLocation.filename,
 			  elementLocation.startLineNumber,
 			  elementLocation.startColumnNumber,
 			  elementLocation.endLineNumber,

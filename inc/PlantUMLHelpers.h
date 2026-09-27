@@ -67,7 +67,7 @@ namespace PlantUMLHelpers
 	//
 	// Return the PlantUML directive that begins a diagram.
 	//
-	const std::string &	openDiagram(void);
+	std::string openDiagram(const UMLConfig & config);
 	//
 	// Return the PlantUML directive that closes a diagram.
 	//

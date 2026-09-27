@@ -202,10 +202,10 @@ static void getTemplateParameterBindingStrings(
 }
 }
 
-const std::string & PlantUMLHelpers::openDiagram(void)
+std::string PlantUMLHelpers::openDiagram(const UMLConfig & config)
 {
-	static const std::string	beginning
-	  ("@startuml\n" + (UMLConfig().getScale() < 1.0 ? ("\nscale " + std::to_string(UMLConfig().getScale()) + "\n\n") : ""));
+	const std::string	beginning
+	  ("@startuml\n" + (config.getScale() < 1.0 ? ("\nscale " + std::to_string(config.getScale()) + "\n\n") : ""));
 
 	return beginning;
 }

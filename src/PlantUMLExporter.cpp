@@ -38,7 +38,7 @@
 PlantUMLExporter::PlantUMLExporter(const UMLConfig & config,
   const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
   const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes) :
-	m_context{config, namespaces, classes}
+	m_context{UMLConfig(config, config.analysisContext()), namespaces, classes}
 {
 	for (const LetterSpec & spec : buildLetterSpecs())
 		m_letters.emplace_back(createLetter(spec));

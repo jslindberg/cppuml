@@ -122,7 +122,7 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 	std::set<std::string>							unusedWrittenGeneralizations;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	drawnComments;
 
-	umlString << PlantUMLHelpers::openDiagram();
+	umlString << PlantUMLHelpers::openDiagram(m_context.config);
 	unusedDrawnClasses.insert(classes.begin(), classes.end());
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classes)

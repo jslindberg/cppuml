@@ -257,7 +257,7 @@ std::string buildPackageClose(const std::shared_ptr<const UML::CommonStructure::
 ClassKind classifyClassKind(const std::shared_ptr<const UML::StructuredClassifiers::Class> c,
   bool publicMethodsOnlyForAbstractness)
 {
-	static ClassificationCache	cache;
+	ClassificationCache		cache;
 	ActiveSet			active;
 
 	return classifyClassKindRecursive(c, publicMethodsOnlyForAbstractness, cache, active).kind;

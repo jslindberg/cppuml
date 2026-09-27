@@ -26,6 +26,7 @@
 #define UMLEXPORTER_H
 
 #include "UMLLetter.h"
+#include "UMLConfig.h"
 
 #include <memory>
 #include <set>
@@ -64,7 +65,7 @@ struct LetterSpec
 
 struct UMLExportContext
 {
-	const UMLConfig & config;
+	const UMLConfig config;
 	std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> namespaces;
 	std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> classes;
 };

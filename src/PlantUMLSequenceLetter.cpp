@@ -202,9 +202,9 @@ void PlantUMLSequenceLetter::writeUML(void) const
 {
 	std::stringstream umlString;
 
-	umlString << PlantUMLHelpers::openDiagram();
+	umlString << PlantUMLHelpers::openDiagram(m_context.config);
 
-	if (UMLConfig().isEnableAutonumber())
+	if (m_context.config.isEnableAutonumber())
 		umlString << "\nautonumber\n\n";
 
 	std::set<std::shared_ptr<const UML::StructuredClassifiers::Class>> classesToDraw;
@@ -268,9 +268,9 @@ void PlantUMLSequenceLetter::writeUML(void) const
 			diagram.trackClass(c, className, classAlias);
 
 			std::stringstream nameStream;
-			nameStream << (UMLConfig().isSimpleSequenceObjects() ? c->getName() : className);
+			nameStream << (m_context.config.isSimpleSequenceObjects() ? c->getName() : className);
 
-			if (UMLConfig().isSequenceObjectTemplates())
+			if (m_context.config.isSequenceObjectTemplates())
 			{
 				std::string templateString(PlantUMLHelpers::getTemplateBindingString(c));
 
@@ -317,10 +317,10 @@ void PlantUMLSequenceLetter::fixReceiverName(std::string & name) const
 		return;
 
 	if (name == UTILITY_CLASS_LABEL)
-		name = UMLConfig().getUtilityPseudoclass();
+		name = m_context.config.getUtilityPseudoclass();
 
 	if (name == OPERATOR_CLASS_LABEL)
-		name = UMLConfig().getOperatorPseudoclass();
+		name = m_context.config.getOperatorPseudoclass();
 }
 
 void PlantUMLSequenceLetter::drawSequenceClass(std::stringstream & outClasses, const std::string & name,
@@ -649,9 +649,9 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 			diagram.trackClass(resolvedReceiver, resolvedReceiverName, fixedReceiverAlias);
 
 			std::stringstream nameStream;
-			nameStream << (UMLConfig().isSimpleSequenceObjects() ? resolvedReceiver->getName() : resolvedReceiverName);
+			nameStream << (m_context.config.isSimpleSequenceObjects() ? resolvedReceiver->getName() : resolvedReceiverName);
 
-			if (UMLConfig().isSequenceObjectTemplates())
+			if (m_context.config.isSequenceObjectTemplates())
 			{
 				std::string templateString(PlantUMLHelpers::getTemplateBindingString(resolvedReceiver));
 
@@ -759,9 +759,9 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 			if (isNew && !isSequenceClassDrawn(actualReceiverAlias, diagram))
 			{
 				std::stringstream nameStream;
-				nameStream << (UMLConfig().isSimpleSequenceObjects() ? actualReceiver->getName() : actualReceiverName);
+				nameStream << (m_context.config.isSimpleSequenceObjects() ? actualReceiver->getName() : actualReceiverName);
 
-				if (UMLConfig().isSequenceObjectTemplates())
+				if (m_context.config.isSequenceObjectTemplates())
 				{
 					std::string templateString(PlantUMLHelpers::getTemplateBindingString(actualReceiver));
 

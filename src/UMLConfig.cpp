@@ -44,22 +44,6 @@
 
 #define DEBUG_TYPE "UMLConfig"
 
-std::set<std::string>									UMLConfig::m_targetClasses;
-std::set<std::string>									UMLConfig::m_targetFunctions;
-std::set<std::string>									UMLConfig::m_excludeClasses;
-std::set<std::string>									UMLConfig::m_noOperationBlock;
-std::set<std::string>									UMLConfig::m_noAttributeBlock;
-std::set<DiagramTypes>									UMLConfig::m_generatedTypes;
-std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_classDiagrams;
-std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_sequenceDiagrams;
-std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_ancestorDiagrams;
-std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_descendantDiagrams;
-std::vector<UMLConfig::DiagramDescription>						UMLConfig::m_parentChildDiagrams;
-std::string										UMLConfig::m_commentFlag("<>->");
-bool											UMLConfig::m_elisionFlag(false);
-std::map<SourceSpanKey, std::set<ConfigFlags>>						UMLConfig::m_localFlags;
-std::map<std::shared_ptr<const UML::CommonStructure::Element>,
-  SourceSpanKey>										UMLConfig::m_classLocations;
 const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	UMLConfig::m_dtNames =
 {
 	"class",
@@ -74,42 +58,6 @@ const std::array<std::string, static_cast<unsigned long int>(GenVisFlags::NUM_TY
 	"nonpublic",
 	"all"
 };
-bool								UMLConfig::m_writeComplexTypes(true);
-bool								UMLConfig::m_drawPackages(true);
-bool								UMLConfig::m_drawComments(false);
-bool								UMLConfig::m_drawLocationComments(false);
-bool								UMLConfig::m_drawCallLocationComments(false);
-bool								UMLConfig::m_drawBlockLocationComments(false);
-bool								UMLConfig::m_drawTypedefComments(false);
-std::string							UMLConfig::m_filename("uml.txt");
-bool								UMLConfig::m_drawSTD(false);
-bool								UMLConfig::m_drawGNUCXX(false);
-bool								UMLConfig::m_suppressCommentFlags(false);
-bool								UMLConfig::m_canonicalizeLocations(false);
-bool								UMLConfig::m_fileOnlyLocations(false);
-GenVisFlags							UMLConfig::m_generalizationVisibility(GenVisFlags::NONPUBLIC);
-bool								UMLConfig::m_fullDefinitionLocation(false);
-bool								UMLConfig::m_omitLocationLine(false);
-bool								UMLConfig::m_qualifyExprCallees(false);
-bool								UMLConfig::m_simpleSequenceObjects(false);
-bool								UMLConfig::m_sequenceObjectTemplates(false);
-std::string							UMLConfig::m_utilityPseudoclass("UtilityFunctions");
-std::string							UMLConfig::m_operatorPseudoclass("OperatorOverload");
-float								UMLConfig::m_scale(1.0);
-bool								UMLConfig::m_enableAutonumber(false);
-bool								UMLConfig::m_hideDependencies(false);
-bool								UMLConfig::m_operationTemplates(false);
-bool								UMLConfig::m_operationParameters(false);
-bool								UMLConfig::m_operationNames(false);
-bool								UMLConfig::m_operationQualifyParams(false);
-bool								UMLConfig::m_skipSTDObjects(false);
-bool								UMLConfig::m_noDrawCreate(false);
-std::set<std::string>						UMLConfig::m_noDrawFunctions;
-std::set<std::string>						UMLConfig::m_noDescendFunctions;
-unsigned							UMLConfig::m_maxDescent(std::numeric_limits<unsigned>::max());
-std::set<std::string>						UMLConfig::m_ignoredMacros;
-bool								UMLConfig::m_publicOnly(false);
-bool								UMLConfig::m_publicOnlyAbstractness(false);
 
 const std::string	DRAW_CLASS("draw class");
 const std::string	PUBLIC_ONLY("public only");
@@ -204,7 +152,7 @@ void UMLConfig::extractLocalFlags(const std::string & filename,
   unsigned endColumnNumber,
   const std::string & comment)
 {
-	if (m_suppressCommentFlags)
+	if (m_settings.m_suppressCommentFlags)
 		return;
 
 	std::vector<std::string>	flagStrings;
@@ -240,10 +188,10 @@ void UMLConfig::extractFlagLines(const std::string comment, std::vector<std::str
 
 std::string UMLConfig::extractFlagString(const std::string & comment)
 {
-	std::string::size_type	flagPos(comment.find(m_commentFlag));
+	std::string::size_type	flagPos(comment.find(m_settings.m_commentFlag));
 
 	if (flagPos != std::string::npos)
-		return comment.substr(flagPos + m_commentFlag.size());
+		return comment.substr(flagPos + m_settings.m_commentFlag.size());
 	else
 		return std::string();
 }
@@ -262,7 +210,7 @@ void UMLConfig::parseFlag(const std::string flagString,
 	  endColumnNumber));
 
 	if (const LocalFlagSpec * spec = findLocalFlagSpec(flagString))
-		m_localFlags[span].insert(spec->flag);
+		m_analysis->localFlags[span].insert(spec->flag);
 	else
 		LLVM_DEBUG({llvm::dbgs() << "parseFlag: ignoring unknown local flag '" << flagString << "'";});
 }
@@ -271,7 +219,7 @@ void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> el
   const clang::FullSourceLoc & beginLocation,
   const clang::FullSourceLoc & endLocation)
 {
-	m_classLocations[element]	= makeSourceSpanKey(beginLocation.getFileEntryRef() ?
+	m_analysis->locations[element]	= makeSourceSpanKey(beginLocation.getFileEntryRef() ?
 	  beginLocation.getFileEntryRef()->getName().str() : "<unspecified>",
 	  beginLocation.getLineNumber(),
 	  beginLocation.getColumnNumber(),
@@ -282,12 +230,13 @@ void UMLConfig::recordLocation(std::shared_ptr<UML::CommonStructure::Element> el
 
 SourceSpanKey UMLConfig::getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const
 {
-	return m_classLocations[element];
+	auto location = m_analysis->locations.find(element);
+	return location == m_analysis->locations.end() ? SourceSpanKey{} : location->second;
 }
 
 void UMLConfig::setGeneralizationVisibility(const std::string & vis)
 {
-	m_generalizationVisibility = convertEnum<GenVisFlags>(vis, m_gvNames.begin(), m_gvNames.end());
+	m_settings.m_generalizationVisibility = convertEnum<GenVisFlags>(vis, m_gvNames.begin(), m_gvNames.end());
 }
 
 bool UMLConfig::isDrawNamedElement(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -298,7 +247,7 @@ bool UMLConfig::isDrawNamedElement(const std::shared_ptr<const UML::CommonStruct
 // std::cout << "Looking for '" << fullyQualifiedName << "'." << std::endl;
 
 	if (targetClasses.contains(fullyQualifiedName) ||
-	  m_targetClasses.contains(fullyQualifiedName) ||
+	  m_settings.m_targetClasses.contains(fullyQualifiedName) ||
 	  localFlags.contains(ConfigFlags::DRAW_CLASS))
 		return true;
 
@@ -313,7 +262,7 @@ bool UMLConfig::isWriteComplexTypes(const std::shared_ptr<const UML::CommonStruc
 	else if (localFlags.contains(ConfigFlags::COMPLEX_TYPES))
 		return true;
 	else
-		return m_writeComplexTypes;
+		return m_settings.m_writeComplexTypes;
 }
 
 bool UMLConfig::isDrawPackages(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -324,7 +273,7 @@ bool UMLConfig::isDrawPackages(const std::shared_ptr<const UML::CommonStructure:
 	else if (localFlags.contains(ConfigFlags::DRAW_PACKAGES))
 		return true;
 	else
-		return m_drawPackages;
+		return m_settings.m_drawPackages;
 }
 
 bool UMLConfig::isDrawComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -333,7 +282,7 @@ bool UMLConfig::isDrawComments(const std::shared_ptr<const UML::CommonStructure:
 	if (localFlags.contains(ConfigFlags::DRAW_COMMENTS))
 		return true;
 	else
-		return m_drawComments;
+		return m_settings.m_drawComments;
 }
 
 bool UMLConfig::isDrawLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -342,7 +291,7 @@ bool UMLConfig::isDrawLocationComments(const std::shared_ptr<const UML::CommonSt
 	if (localFlags.contains(ConfigFlags::DRAW_LOCATION_COMMENTS))
 		return true;
 	else
-		return m_drawLocationComments;
+		return m_settings.m_drawLocationComments;
 }
 
 bool UMLConfig::isDrawCallLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -351,7 +300,7 @@ bool UMLConfig::isDrawCallLocationComments(const std::shared_ptr<const UML::Comm
 	if (localFlags.contains(ConfigFlags::DRAW_CALL_LOCATION_COMMENTS))
 		return true;
 	else
-		return m_drawCallLocationComments;
+		return m_settings.m_drawCallLocationComments;
 }
 
 bool UMLConfig::isDrawBlockLocationComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -360,7 +309,7 @@ bool UMLConfig::isDrawBlockLocationComments(const std::shared_ptr<const UML::Com
 	if (localFlags.contains(ConfigFlags::DRAW_BLOCK_LOCATION_COMMENTS))
 		return true;
 	else
-		return m_drawBlockLocationComments;
+		return m_settings.m_drawBlockLocationComments;
 }
 
 bool UMLConfig::isDrawTypedefComments(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -369,7 +318,7 @@ bool UMLConfig::isDrawTypedefComments(const std::shared_ptr<const UML::CommonStr
 	if (localFlags.contains(ConfigFlags::DRAW_TYPEDEF_COMMENTS))
 		return true;
 	else
-		return m_drawTypedefComments;
+		return m_settings.m_drawTypedefComments;
 }
 
 bool UMLConfig::isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -386,10 +335,10 @@ bool UMLConfig::isDrawFunction(const std::shared_ptr<const UML::CommonStructure:
 
 	if (targetFunctions.contains(functionName) ||
 	  targetFunctions.contains(qualifiedFunctionName) ||
-	  m_targetFunctions.contains(functionName) ||
-	  m_targetFunctions.contains(qualifiedFunctionName) ||
-	  m_targetFunctions.contains("<all>")||
-	  (!m_targetFunctions.contains("<override>") && localFlags.contains(ConfigFlags::DRAW_FUNCTION)))
+	  m_settings.m_targetFunctions.contains(functionName) ||
+	  m_settings.m_targetFunctions.contains(qualifiedFunctionName) ||
+	  m_settings.m_targetFunctions.contains("<all>")||
+	  (!m_settings.m_targetFunctions.contains("<override>") && localFlags.contains(ConfigFlags::DRAW_FUNCTION)))
 		return true;
 
 	return false;
@@ -404,7 +353,7 @@ GenVisFlags UMLConfig::isGeneralizationVisibility(const std::set<ConfigFlags> & 
 	else if (localFlags.contains(ConfigFlags::GENVIS_ALL))
 		return GenVisFlags::ALL;
 	else
-		return m_generalizationVisibility;
+		return m_settings.m_generalizationVisibility;
 }
 
 void UMLConfig::setScale(const std::string & s)
@@ -414,7 +363,7 @@ void UMLConfig::setScale(const std::string & s)
 		float	tempScale(std::stof(s));
 
 		if (tempScale > 0.0 && tempScale <= 1.0)
-			m_scale	= tempScale;
+			m_settings.m_scale	= tempScale;
 	}
 	catch (const std::exception & e)
 	{
@@ -429,7 +378,7 @@ bool UMLConfig::isOperationTemplates(const std::shared_ptr<const UML::CommonStru
 	if (localFlags.contains(ConfigFlags::OPERATION_TEMPLATES))
 		return true;
 	else
-		return m_operationTemplates;
+		return m_settings.m_operationTemplates;
 }
 
 bool UMLConfig::isOperationParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -438,7 +387,7 @@ bool UMLConfig::isOperationParameters(const std::shared_ptr<const UML::CommonStr
 	if (localFlags.contains(ConfigFlags::OPERATION_PARAMETERS))
 		return true;
 	else
-		return m_operationParameters;
+		return m_settings.m_operationParameters;
 }
 
 bool UMLConfig::isOperationNames(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -447,7 +396,7 @@ bool UMLConfig::isOperationNames(const std::shared_ptr<const UML::CommonStructur
 	if (localFlags.contains(ConfigFlags::OPERATION_NAMES))
 		return true;
 	else
-		return m_operationNames;
+		return m_settings.m_operationNames;
 }
 
 bool UMLConfig::isOperationQualifyParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -456,7 +405,7 @@ bool UMLConfig::isOperationQualifyParameters(const std::shared_ptr<const UML::Co
 	if (localFlags.contains(ConfigFlags::OPERATION_QUALIFY_PARAMETERS))
 		return true;
 	else
-		return m_operationQualifyParams;
+		return m_settings.m_operationQualifyParams;
 }
 
 bool UMLConfig::isNoDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -465,8 +414,8 @@ bool UMLConfig::isNoDrawFunction(const std::shared_ptr<const UML::CommonStructur
 	std::string	fullyQualifiedName(buildQualifiedName(element));
 
 	if (localFlags.contains(ConfigFlags::NO_DRAW_FUNCTION) ||
-	  std::find_if(m_noDrawFunctions.begin(), m_noDrawFunctions.end(),
-	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_noDrawFunctions.end())
+	  std::find_if(m_settings.m_noDrawFunctions.begin(), m_settings.m_noDrawFunctions.end(),
+	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_settings.m_noDrawFunctions.end())
 		return true;
 
 	return false;
@@ -474,8 +423,8 @@ bool UMLConfig::isNoDrawFunction(const std::shared_ptr<const UML::CommonStructur
 
 bool UMLConfig::isNoDrawFunction(const std::string & fullyQualifiedName) const
 {
-	if (std::find_if(m_noDrawFunctions.begin(), m_noDrawFunctions.end(),
-	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_noDrawFunctions.end())
+	if (std::find_if(m_settings.m_noDrawFunctions.begin(), m_settings.m_noDrawFunctions.end(),
+	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_settings.m_noDrawFunctions.end())
 		return true;
 
 	return false;
@@ -487,8 +436,8 @@ bool UMLConfig::isNoDescendFunction(const std::shared_ptr<const UML::CommonStruc
 	std::string	fullyQualifiedName(buildQualifiedName(element));
 
 	if (localFlags.contains(ConfigFlags::NO_DESCEND_FUNCTION) ||
-	  std::find_if(m_noDescendFunctions.begin(), m_noDescendFunctions.end(),
-	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_noDescendFunctions.end())
+	  std::find_if(m_settings.m_noDescendFunctions.begin(), m_settings.m_noDescendFunctions.end(),
+	    [& fullyQualifiedName] (auto & n) { return fullyQualifiedName.starts_with(n); }) != m_settings.m_noDescendFunctions.end())
 		return true;
 
 	return false;
@@ -498,7 +447,7 @@ void UMLConfig::setMaxDescent(const std::string & newMax)
 {
 	try
 	{
-		m_maxDescent	= std::stoul(newMax);
+		m_settings.m_maxDescent	= std::stoul(newMax);
 	}
 	catch (const std::exception & e)
 	{
@@ -513,7 +462,7 @@ bool UMLConfig::isPublicOnly(const std::shared_ptr<const UML::CommonStructure::N
 	if (localFlags.contains(ConfigFlags::PUBLIC_ONLY))
 		return true;
 	else
-		return m_publicOnly;
+		return m_settings.m_publicOnly;
 }
 
 bool UMLConfig::isPublicOnlyAbstractness(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -522,7 +471,7 @@ bool UMLConfig::isPublicOnlyAbstractness(const std::shared_ptr<const UML::Common
 	if (localFlags.contains(ConfigFlags::PUBLIC_ONLY_ABSTRACTNESS))
 		return true;
 	else
-		return m_publicOnlyAbstractness;
+		return m_settings.m_publicOnlyAbstractness;
 }
 
 bool UMLConfig::isNoOperationBlock(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -530,7 +479,7 @@ bool UMLConfig::isNoOperationBlock(const std::shared_ptr<const UML::CommonStruct
 {
 	std::string	fullyQualifiedName(buildQualifiedName(element));
 
-	if (localFlags.contains(ConfigFlags::NO_OPERATION_BLOCK) || m_noOperationBlock.contains(fullyQualifiedName))
+	if (localFlags.contains(ConfigFlags::NO_OPERATION_BLOCK) || m_settings.m_noOperationBlock.contains(fullyQualifiedName))
 		return true;
 
 	return false;
@@ -541,7 +490,7 @@ bool UMLConfig::isNoAttributeBlock(const std::shared_ptr<const UML::CommonStruct
 {
 	std::string	fullyQualifiedName(buildQualifiedName(element));
 
-	if (localFlags.contains(ConfigFlags::NO_ATTRIBUTE_BLOCK) || m_noAttributeBlock.contains(fullyQualifiedName))
+	if (localFlags.contains(ConfigFlags::NO_ATTRIBUTE_BLOCK) || m_settings.m_noAttributeBlock.contains(fullyQualifiedName))
 		return true;
 
 	return false;

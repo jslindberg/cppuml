@@ -179,7 +179,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasI
 		substitution->setSubstitutingClassifier(newClass);
 		newClass->addSubstitution(substitution);
 		initializeClassOwnership(newClass, aliasRecord->nameParts, treeParser);
-		appendLocationCommentOnce(newClass, treeParser->getContext()->getFullLoc(declaration->getBeginLoc()), "");
+		appendLocationCommentOnce(treeParser->config(), newClass, treeParser->getContext()->getFullLoc(declaration->getBeginLoc()), "");
 	}
 
 	mergeTypedefComment(aliasRecord, declaration, treeParser);
@@ -330,7 +330,7 @@ std::shared_ptr<UML::CommonStructure::Type>
 
 	if (treeParser && tsType && tsType->getAsCXXRecordDecl())
 	{
-		instantiationRecord = treeParser->findClass(getRecordIdentity(tsType->getAsCXXRecordDecl()));
+		instantiationRecord = treeParser->findClass(getRecordIdentity(treeParser->recordOrdinals(), tsType->getAsCXXRecordDecl()));
 		instantiationRecord->suppressExport = true;
 
 		if (instantiationRecord->node)
@@ -360,7 +360,7 @@ std::shared_ptr<UML::CommonStructure::Type>
 	binding->setSignature(baseTemplateClassifier->getOwnedTemplateSignature());
 
 	if (tsType->getAsCXXRecordDecl())
-		(void )appendLocationCommentOnce(instantiation,
+		(void )appendLocationCommentOnce(treeParser->config(), instantiation,
 		  treeParser->getContext()->getFullLoc(tsType->getAsCXXRecordDecl()->getBeginLoc()),
 		  " [Realization]");
 
@@ -772,7 +772,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		assert(baseClass && "Record/class/struct type has no CXXRecordDecl.");
 
-		fullyQualifiedName	= getRecordIdentity(baseClass);
+		fullyQualifiedName	= getRecordIdentity(treeParser->recordOrdinals(), baseClass);
 
 		LLVM_DEBUG({llvm::dbgs() << "Descending class/record/union/struct " << fullyQualifiedName;});
 
@@ -849,7 +849,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 	{
 		const clang::EnumType *	enumType(baseType->castAs<clang::EnumType>());
 		// The integer representation is not the declared type of an enum-valued field or parameter.
-		fullyQualifiedName	= getEnumIdentity(enumType->getDecl());
+		fullyQualifiedName	= getEnumIdentity(treeParser->recordOrdinals(), enumType->getDecl());
 		umlType			= std::make_shared<UML::SimpleClassifiers::DataType>();
 		umlType->setName(fullyQualifiedName);
 	}
@@ -920,7 +920,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 
 		const clang::CXXRecordDecl *	baseClass(icnType->getDecl());
 
-		fullyQualifiedName	= getRecordIdentity(baseClass);
+		fullyQualifiedName	= getRecordIdentity(treeParser->recordOrdinals(), baseClass);
 
 		std::shared_ptr<ClassRecord> existingRecord(treeParser->findClass(fullyQualifiedName));
 
@@ -1036,7 +1036,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 		const clang::ClassTemplateDecl *templateClassDecl(dynamic_cast<const clang::ClassTemplateDecl *>(templateDecl));
 		const clang::CXXRecordDecl *	templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 		const std::string
-		  fullyQualifiedName(templateClass ? getRecordIdentity(templateClass) : "UNNAMED");
+		  fullyQualifiedName(templateClass ? getRecordIdentity(treeParser->recordOrdinals(), templateClass) : "UNNAMED");
 		std::shared_ptr<ClassRecord>	rootRecord(treeParser->findClass(fullyQualifiedName));
 
 		//
@@ -1094,7 +1094,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 			const clang::CXXRecordDecl *
 			 templateClass(templateClassDecl ? templateClassDecl->getTemplatedDecl() : nullptr);
 			const std::string
-			  fullyQualifiedName(templateClass ? getRecordIdentity(templateClass) : "UNNAMED");
+			  fullyQualifiedName(templateClass ? getRecordIdentity(treeParser->recordOrdinals(), templateClass) : "UNNAMED");
 			std::shared_ptr<ClassRecord>	rootRecord(treeParser->findClass(fullyQualifiedName));
 
 			LLVM_DEBUG({llvm::dbgs() << "\t\t\t\tTemplate from name " << fullyQualifiedName;});

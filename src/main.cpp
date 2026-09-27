@@ -331,9 +331,8 @@ static llvm::cl::list<std::string>	noAttributeBlock("no-attribute-block",
 //
 // Interprets arguments of the form -<key>=<value>
 //
-static bool processCPPUMLArguments(void)
+static bool processCPPUMLArguments(UMLConfig & configuration)
 {
-	UMLConfig		configuration;
 	const std::string	delim(", ");
 
 	auto splitOnEqual([] (const std::string & inString, std::string & leftString, std::string & rightString)
@@ -504,25 +503,6 @@ static bool processCPPUMLArguments(void)
 	return true;
 }
 
-//
-// It's truly maddening that there is no way to pass data to the ASTVisitor or to retrieve data from the ASTVIsitor, either
-// while it is running or after it is completed, than to misuse a global variable or Singleton.
-//
-static TreeParserVisitor *	m_visitor(nullptr);
-
-namespace TreeParser
-{
-	void setGlobalVisitor(TreeParserVisitor * visitor)
-	{
-		m_visitor	= visitor;
-	}
-
-	TreeParserVisitor * getGlobalVisitor(void)
-	{
-		return m_visitor;
-	}
-}
-
 int main(int argc, const char **argv)
 {
 	int		i(0);
@@ -542,18 +522,15 @@ int main(int argc, const char **argv)
 		return 1;
 	}
 
-	processCPPUMLArguments();
+	processCPPUMLArguments(configuration);
 
 	clang::tooling::ClangTool		tool(clangOptions->getCompilations(), clangOptions->getSourcePathList());
-	std::unique_ptr<clang::tooling::FrontendActionFactory>
-						factory(clang::tooling::newFrontendActionFactory<TreeParserAction>());
-	TreeParserVisitor			visitor;
-	TreeParser::setGlobalVisitor(&visitor);
+	TreeParserVisitor visitor(configuration);
+	TreeParserActionFactory factory(visitor);
 	configureToolInvocationForPlatform(tool);
 
-	int					result(tool.run(factory.get()));
+	int					result(tool.run(&factory));
 
-	TreeParser::setGlobalVisitor(nullptr);
 	visitor.resolveGeneralizations();
 	PlantUMLExporter	exporter(configuration, visitor.getNamespaces(), visitor.getClasses());
 	exporter.writeUML();

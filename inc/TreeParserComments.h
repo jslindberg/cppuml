@@ -58,6 +58,7 @@ namespace clang
 }
 
 class TreeParserVisitor;
+class UMLConfig;
 
 //
 // Comment Parsing
@@ -71,7 +72,7 @@ class TreeParserVisitor;
 //
 namespace TreeParserComments
 {
-	bool	appendLocationCommentOnce(std::shared_ptr<UML::CommonStructure::Element> element,
+	bool	appendLocationCommentOnce(const UMLConfig & config, std::shared_ptr<UML::CommonStructure::Element> element,
 		  const clang::FullSourceLoc & fullLocation, const std::string & label);
 
 	//
@@ -93,7 +94,7 @@ namespace TreeParserComments
 	// appropriate Element later in addHeaderComment.  If the elision flag is set then the parts of
 	// the comment containing directives to this program will be removed.
 	//
-	void	recordComment(const std::string & filename,
+	void	recordComment(UMLConfig & config, const std::string & filename,
 		  unsigned startLineNumber,
 		  unsigned startColumnNumber,
 		  unsigned endLineNumber,
@@ -104,7 +105,7 @@ namespace TreeParserComments
 	// Use the fullLocation of element to find comments related to the element.  Create a single Comment to
 	// hold all such comments and attach it to the element.
 	//
-	void	addHeaderComment(std::shared_ptr<UML::CommonStructure::Element> element,
+	void	addHeaderComment(UMLConfig & config, std::shared_ptr<UML::CommonStructure::Element> element,
 		  const clang::FullSourceLoc & fullLocation);
 
 	//

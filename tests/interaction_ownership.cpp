@@ -165,7 +165,7 @@ public:
 
 int main()
 {
-	auto ast = clang::tooling::buildASTFromCode(R"cpp(
+	const std::string source = R"cpp(
 struct Target { void ping(); bool condition(); };
 void exercise(Target *p) {
   p->ping();
@@ -178,13 +178,20 @@ void exercise(Target *p) {
   try { p->ping(); } catch (...) { p->ping(); }
   delete p;
 }
-)cpp");
+)cpp";
+	UMLConfig factoryConfig;
+	TreeParserVisitor factoryParser(factoryConfig);
+	TreeParserActionFactory factory(factoryParser);
+	require(clang::tooling::runToolOnCode(factory.create(), source), "Factory analysis failed");
+	require(factoryParser.getContext() == nullptr, "Factory retained AST context");
+	auto ast = clang::tooling::buildASTFromCode(source);
 	require(bool(ast), "Cannot build test AST");
 	FindStatements find;
 	find.TraverseDecl(ast->getASTContext().getTranslationUnitDecl());
 	require(find.deletion && find.function, "Missing test AST nodes");
 	auto location = ast->getASTContext().getFullLoc(find.deletion->getBeginLoc());
-	TreeParserVisitor parser;
+	UMLConfig configuration;
+	TreeParserVisitor parser(configuration);
 	parser.setContext(&ast->getASTContext());
 	parser.setPreprocessor(&ast->getPreprocessor());
 	parser.setDiagnosticsEngine(&ast->getDiagnostics());
@@ -198,7 +205,7 @@ void exercise(Target *p) {
 	auto receiver = endpoint->getLifeline()[0];
 	auto operation = std::make_shared<OperationImpl>();
 	operation->setName("ping");
-	auto call = TreeParserStatement::appendFunctionCall(root, operation, receiver, location, SYNCHCALL);
+	auto call = TreeParserStatement::appendFunctionCall(configuration, root, operation, receiver, location, SYNCHCALL);
 	auto combined = std::make_shared<CombinedFragment>();
 	combined->setInteractionOperator(ALT);
 	appendFragment(root, combined);
@@ -206,12 +213,12 @@ void exercise(Target *p) {
 	auto second = std::make_shared<InteractionOperandImpl>();
 	initializeOperand(combined, first);
 	initializeOperand(combined, second); // Empty alternative requires no synthetic events.
-	auto nestedCall = TreeParserStatement::appendFunctionCall(first, operation, receiver, location, SYNCHCALL);
+	auto nestedCall = TreeParserStatement::appendFunctionCall(configuration, first, operation, receiver, location, SYNCHCALL);
 	auto loopBody = TreeParserStatement::buildBlockStatement(LOOP, first, "repeat");
 	TreeParserStatement::buildCXXDeleteExpr(nullptr, nullptr, loopBody, find.deletion, &parser);
 	auto generalBody = TreeParserStatement::buildBlockStatement(SEQ, root, "try");
 	TreeParserStatement::buildBlockStatement(ALT, generalBody, "catch");
-	auto finalCall = TreeParserStatement::appendFunctionCall(root, operation, receiver, location, REPLY);
+	auto finalCall = TreeParserStatement::appendFunctionCall(configuration, root, operation, receiver, location, REPLY);
 	const auto &fragments = root->getFragment();
 	require(fragments.size() == 9 && fragments[2] == std::dynamic_pointer_cast<MessageOccurrenceSpecification>(call->getSendEvent()) && fragments[3] == std::dynamic_pointer_cast<MessageOccurrenceSpecification>(call->getReceiveEvent()) &&
 	  fragments[4] == combined && fragments[7] == std::dynamic_pointer_cast<MessageOccurrenceSpecification>(finalCall->getReceiveEvent()), "Wrong ordered operation fragments");
@@ -224,7 +231,7 @@ void exercise(Target *p) {
 
 	auto otherFunction = std::make_shared<OperationImpl>();
 	auto otherRoot = buildFunctionFoundation(owningClass, otherFunction);
-	TreeParserStatement::appendFunctionCall(otherRoot, operation, receiver, location, CREATEMESSAGE);
+	TreeParserStatement::appendFunctionCall(configuration, otherRoot, operation, receiver, location, CREATEMESSAGE);
 	checkOperation(otherRoot);
 	require(getExecutionLifeline(root) != getExecutionLifeline(otherRoot), "Operation lifelines merged");
 	require(receiver->getInteraction() == endpoint && receiver->getOwner() == endpoint &&

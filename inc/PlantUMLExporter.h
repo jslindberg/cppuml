@@ -39,6 +39,12 @@ public:
 	  const std::vector<std::shared_ptr<UML::CommonStructure::Namespace>> & namespaces,
 	  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes);
 
+	~PlantUMLExporter() override { m_letters.clear(); }
+	PlantUMLExporter(const PlantUMLExporter &) = delete;
+	PlantUMLExporter & operator=(const PlantUMLExporter &) = delete;
+	PlantUMLExporter(PlantUMLExporter &&) = delete;
+	PlantUMLExporter & operator=(PlantUMLExporter &&) = delete;
+
 	//
 	// Write each configured PlantUML diagram to its destination.
 	//

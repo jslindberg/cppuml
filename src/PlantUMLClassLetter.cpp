@@ -234,7 +234,7 @@ void PlantUMLClassLetter::writeUML(void) const
 	std::set<std::string>							writtenGeneralizations;
 	std::set<std::string>							writtenAssociations;
 	std::set<std::string>							writtenNested;
-	umlString << PlantUMLHelpers::openDiagram();
+	umlString << PlantUMLHelpers::openDiagram(m_context.config);
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : m_context.classes)
 	{

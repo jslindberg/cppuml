@@ -26,6 +26,9 @@
 #define TREEPARSER_H
 
 #include <TreeParserTypes.h>
+#include <UMLConfig.h>
+#include <NameIdentity.h>
+#include <clang/Tooling/Tooling.h>
 
 #include <string>
 #include <vector>
@@ -91,6 +94,8 @@ class StereotypeFriend;
 class TreeParserVisitor : public clang::RecursiveASTVisitor<TreeParserVisitor>
 {
 private:
+	UMLConfig & m_config;
+	mutable LocalRecordOrdinalState m_recordOrdinals;
 	NamespaceList											m_namespaces;
 	ClassList											m_classList;
 	unsigned											anonymousClassCount = 0;
@@ -111,9 +116,9 @@ private:
 	std::multimap<std::string,
 	  std::pair<std::shared_ptr<ClassImpl>, std::shared_ptr<UML::Packages::Stereotype>>>		m_pendingFriends;
 
-	clang::ASTContext *										m_context;
-	clang::Preprocessor *										m_preprocessor;
-	clang::DiagnosticsEngine *									m_diagnosticsEngine;
+	clang::ASTContext *										m_context = nullptr;
+	clang::Preprocessor *										m_preprocessor = nullptr;
+	clang::DiagnosticsEngine *									m_diagnosticsEngine = nullptr;
 	unsigned											m_warningDiagnostic;
 	unsigned											m_errorDiagnostic;
 
@@ -131,7 +136,10 @@ private:
 	void							indexNamespaceRecord(std::shared_ptr<NamespaceRecord> namespaceRecord);
 	void							indexClassRecord(std::shared_ptr<ClassRecord> classRecord);
 public:
-	explicit TreeParserVisitor(void);
+	explicit TreeParserVisitor(UMLConfig & config);
+	UMLConfig & config() const { return m_config; }
+	void endTranslationUnit();
+	LocalRecordOrdinalState & recordOrdinals() const { return m_recordOrdinals; }
 
 	//
 	// Preserve the ASTContext used to initialize this AST Visitor.  Also serves as a flag of the Visitor's active status.
@@ -339,24 +347,26 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-namespace TreeParser
-{
-	extern void			setGlobalVisitor(TreeParserVisitor * visitor);
-	extern TreeParserVisitor *	getGlobalVisitor(void);
-}
-
 class TreeParserAction : public clang::ASTFrontendAction
 {
+	TreeParserVisitor & m_visitor;
 public:
-	virtual std::unique_ptr<clang::ASTConsumer> CreateASTConsumer(clang::CompilerInstance & compiler, llvm::StringRef inFile)
+	explicit TreeParserAction(TreeParserVisitor & visitor) : m_visitor(visitor) {}
+	void EndSourceFileAction() override { m_visitor.endTranslationUnit(); }
+	std::unique_ptr<clang::ASTConsumer> CreateASTConsumer(clang::CompilerInstance & compiler, llvm::StringRef) override
 	{
-		assert(TreeParser::getGlobalVisitor() && "No TreeParserVisitor provided to TreeParserAction.");
-
-		return std::make_unique<TreeParserConsumer>(TreeParser::getGlobalVisitor(),
-		  &compiler.getASTContext(),
-		  &compiler.getPreprocessor(),
-		  &compiler.getDiagnostics());
+		return std::make_unique<TreeParserConsumer>(&m_visitor, &compiler.getASTContext(),
+		  &compiler.getPreprocessor(), &compiler.getDiagnostics());
 	}
+};
+
+class TreeParserActionFactory : public clang::tooling::FrontendActionFactory
+{
+	TreeParserVisitor & m_visitor;
+public:
+	explicit TreeParserActionFactory(TreeParserVisitor & visitor) : m_visitor(visitor) {}
+	std::unique_ptr<clang::FrontendAction> create() override
+	{ return std::make_unique<TreeParserAction>(m_visitor); }
 };
 
 #endif // TREEPARSER_H

@@ -27,6 +27,7 @@
 
 #include <functional>
 #include <memory>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -52,6 +53,13 @@ namespace clang
 	class RecordDecl;
 }
 
+// Parser-only declaration keys: owned by a visitor and cleared at each translation-unit boundary.
+struct LocalRecordOrdinalState
+{
+	std::map<std::string, unsigned> nextOrdinalByContext;
+	std::map<const clang::RecordDecl *, unsigned> assignedOrdinalByDecl;
+};
+
 using TypeIdentityResolver = std::function<std::string(const clang::QualType &)>;
 
 //
@@ -73,12 +81,12 @@ extern std::string getPseudoQualifiedName(const clang::NamedDecl * decl);
 //
 // Preserve enum scope and typedef names, with a source-location fallback for unnamed enums.
 //
-extern std::string getEnumIdentity(const clang::EnumDecl * decl);
+extern std::string getEnumIdentity(LocalRecordOrdinalState & state, const clang::EnumDecl * decl);
 //
 // Build a stable identity key for a clang record declaration, including synthetic names for unnamed
 // and function-local records.
 //
-extern std::string getRecordIdentity(const clang::RecordDecl * decl);
+extern std::string getRecordIdentity(LocalRecordOrdinalState & state, const clang::RecordDecl * decl);
 //
 // Build a pseudo-qualified name for a clang function declaration including signature owner context.
 //

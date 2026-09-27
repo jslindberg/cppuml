@@ -160,6 +160,7 @@ class OperationImpl;
 class InteractionImpl;
 class MessageImpl;
 class TreeParserVisitor;
+class UMLConfig;
 
 //
 // Statement Parsing
@@ -179,7 +180,7 @@ namespace TreeParserStatement
 	//
 	// Append a call and its endpoints to the current ordered statement scope.
 	//
-	std::shared_ptr<MessageImpl>		appendFunctionCall(std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
+	std::shared_ptr<MessageImpl>		appendFunctionCall(const UMLConfig & config, std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
 								  std::shared_ptr<OperationImpl> operation,
 								  std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
 								  const clang::FullSourceLoc & callLocation,

@@ -56,20 +56,6 @@
 
 namespace
 {
-struct QualifiedNameCacheEntry
-{
-	std::string	value;
-	std::string	localName;
-	const UML::CommonStructure::NamedElement * owner;
-	std::string	ownerQualifiedName;
-};
-
-struct LocalRecordOrdinalState
-{
-	std::map<std::string, unsigned>				nextOrdinalByContext;
-	std::map<const clang::RecordDecl *, unsigned>	assignedOrdinalByDecl;
-};
-
 std::string normalizeNameComponent(const std::string & rawName)
 {
 	std::string	cleanName;
@@ -245,7 +231,7 @@ const clang::RecordDecl * getIdentityDecl(const clang::RecordDecl * decl)
 	return llvm::dyn_cast<clang::RecordDecl>(decl->getCanonicalDecl());
 }
 
-std::string buildRecordLeafName(const clang::RecordDecl * decl);
+std::string buildRecordLeafName(LocalRecordOrdinalState & state, const clang::RecordDecl * decl);
 
 std::string buildContextPath(const clang::DeclContext * context, bool includeFunctions)
 {
@@ -286,7 +272,7 @@ std::string buildContextPath(const clang::DeclContext * context, bool includeFun
 	return fullName;
 }
 
-std::string buildIdentityContextPath(const clang::DeclContext * context)
+std::string buildIdentityContextPath(LocalRecordOrdinalState & state, const clang::DeclContext * context)
 {
 	std::vector<std::string> parts;
 
@@ -296,7 +282,7 @@ std::string buildIdentityContextPath(const clang::DeclContext * context)
 		{
 			const clang::RecordDecl * identityDecl(getIdentityDecl(recordDecl));
 			const clang::RecordDecl * resolvedDecl(identityDecl ? identityDecl : recordDecl);
-			std::string name(buildRecordLeafName(resolvedDecl));
+			std::string name(buildRecordLeafName(state, resolvedDecl));
 
 			if (const auto * specialization =
 			  llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(resolvedDecl))
@@ -378,9 +364,8 @@ unsigned getStableLocalRecordOrdinal(const clang::RecordDecl * decl)
 	return 0;
 }
 
-unsigned getFallbackLocalRecordOrdinal(const clang::RecordDecl * decl, const std::string & syntheticKind)
+unsigned getFallbackLocalRecordOrdinal(LocalRecordOrdinalState & state, const clang::RecordDecl * decl, const std::string & syntheticKind)
 {
-	static LocalRecordOrdinalState	state;
 	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
 
 	if (!identityDecl)
@@ -391,7 +376,7 @@ unsigned getFallbackLocalRecordOrdinal(const clang::RecordDecl * decl, const std
 
 	std::stringstream	contextKey;
 
-	contextKey << buildIdentityContextPath(identityDecl->getDeclContext()) << syntheticKind;
+	contextKey << buildIdentityContextPath(state, identityDecl->getDeclContext()) << syntheticKind;
 
 	const unsigned ordinal(++state.nextOrdinalByContext[contextKey.str()]);
 
@@ -399,7 +384,7 @@ unsigned getFallbackLocalRecordOrdinal(const clang::RecordDecl * decl, const std
 	return ordinal;
 }
 
-std::string buildStableLocalRecordSuffix(const clang::RecordDecl * decl)
+std::string buildStableLocalRecordSuffix(LocalRecordOrdinalState & state, const clang::RecordDecl * decl)
 {
 	unsigned ordinal(getStableLocalRecordOrdinal(decl));
 
@@ -413,13 +398,13 @@ std::string buildStableLocalRecordSuffix(const clang::RecordDecl * decl)
 		  "lambda" :
 		  "local_record");
 
-		ordinal = getFallbackLocalRecordOrdinal(resolvedDecl, syntheticKind);
+		ordinal = getFallbackLocalRecordOrdinal(state, resolvedDecl, syntheticKind);
 	}
 
 	return std::string("_") + std::to_string(ordinal);
 }
 
-std::string buildRecordLeafName(const clang::RecordDecl * decl)
+std::string buildRecordLeafName(LocalRecordOrdinalState & state, const clang::RecordDecl * decl)
 {
 	if (!decl)
 		return std::string();
@@ -428,7 +413,7 @@ std::string buildRecordLeafName(const clang::RecordDecl * decl)
 	const clang::RecordDecl *	resolvedDecl(identityDecl ? identityDecl : decl);
 	std::string			name(resolvedDecl->getNameAsString());
 	const bool			localRecord(isFunctionLocalRecord(resolvedDecl));
-	const std::string		stableLocalSuffix(buildStableLocalRecordSuffix(resolvedDecl));
+	const std::string		stableLocalSuffix(buildStableLocalRecordSuffix(state, resolvedDecl));
 
 	if (const auto * cxxDecl = llvm::dyn_cast<clang::CXXRecordDecl>(resolvedDecl);
 	  cxxDecl && cxxDecl->isLambda())
@@ -441,33 +426,6 @@ std::string buildRecordLeafName(const clang::RecordDecl * decl)
 		return resolvedDecl->getTypedefNameForAnonDecl()->getNameAsString();
 
 	return "<anonymous_record" + stableLocalSuffix + ">";
-}
-
-QualifiedNameCacheEntry buildCacheEntry(const std::shared_ptr<const UML::CommonStructure::NamedElement> & element,
-  const std::string & value)
-{
-	std::shared_ptr<const UML::CommonStructure::NamedElement> owner(getNamedOwner(element));
-
-	return {
-		value,
-		element ? element->getName() : "",
-		owner.get(),
-		hasNamedOwner(owner) ? buildQualifiedName(owner) : ""
-	};
-}
-
-bool cacheEntryMatches(const QualifiedNameCacheEntry & cacheEntry,
-  const std::shared_ptr<const UML::CommonStructure::NamedElement> & element)
-{
-	if (!element)
-		return false;
-
-	std::shared_ptr<const UML::CommonStructure::NamedElement> owner(getNamedOwner(element));
-	const std::string ownerQualifiedName(hasNamedOwner(owner) ? buildQualifiedName(owner) : "");
-
-	return cacheEntry.localName == element->getName() &&
-	  cacheEntry.owner == owner.get() &&
-	  cacheEntry.ownerQualifiedName == ownerQualifiedName;
 }
 
 void appendQualifiedName(std::stringstream & stream,
@@ -553,20 +511,13 @@ std::string buildOperationQualifierIdentity(const UML::Classification::Operation
 std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
 {
 	static const std::string	colons("::");
-	static std::map<const UML::CommonStructure::NamedElement *, QualifiedNameCacheEntry> cache;
 
 	if (!element)
 		return std::string();
 
-	auto cachedValue(cache.find(element.get()));
-
-	if (cachedValue != cache.end() && cacheEntryMatches(cachedValue->second, element))
-		return cachedValue->second.value;
-
 	std::stringstream	stream;
 
 	appendQualifiedName(stream, element, colons);
-	cache[element.get()] = buildCacheEntry(element, stream.str());
 
 	return stream.str();
 }
@@ -574,15 +525,9 @@ std::string buildQualifiedName(const std::shared_ptr<const UML::CommonStructure:
 std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedElement> element)
 {
 	static const std::string	underscore("_");
-	static std::map<const UML::CommonStructure::NamedElement *, QualifiedNameCacheEntry> cache;
 
 	if (!element)
 		return std::string();
-
-	auto cachedValue(cache.find(element.get()));
-
-	if (cachedValue != cache.end() && cacheEntryMatches(cachedValue->second, element))
-		return cachedValue->second.value;
 
 	std::stringstream	stream;
 
@@ -608,8 +553,6 @@ std::string buildAlias(const std::shared_ptr<const UML::CommonStructure::NamedEl
 
 	for (const std::string::value_type c : rawAlias)
 		modString += ((std::isalnum(static_cast<unsigned char>(c)) || c == '_') ? c : '_');
-
-	cache[element.get()] = buildCacheEntry(element, modString);
 
 	return modString;
 }
@@ -646,7 +589,7 @@ std::string getPseudoQualifiedName(const clang::NamedDecl * decl)
 	return fullName;
 }
 
-std::string getEnumIdentity(const clang::EnumDecl * decl)
+std::string getEnumIdentity(LocalRecordOrdinalState & state, const clang::EnumDecl * decl)
 {
 	if (!decl)
 		return std::string();
@@ -668,19 +611,19 @@ std::string getEnumIdentity(const clang::EnumDecl * decl)
 		}
 	}
 
-	return buildIdentityContextPath(decl->getDeclContext()) + name;
+	return buildIdentityContextPath(state, decl->getDeclContext()) + name;
 }
 
-std::string getRecordIdentity(const clang::RecordDecl * decl)
+std::string getRecordIdentity(LocalRecordOrdinalState & state, const clang::RecordDecl * decl)
 {
 	if (!decl)
 		return std::string();
 
 	const clang::RecordDecl *	identityDecl(getIdentityDecl(decl));
 	const clang::RecordDecl *	resolvedDecl(identityDecl ? identityDecl : decl);
-	std::string			fullName(buildIdentityContextPath(resolvedDecl->getDeclContext()));
+	std::string			fullName(buildIdentityContextPath(state, resolvedDecl->getDeclContext()));
 
-	fullName += buildRecordLeafName(resolvedDecl);
+	fullName += buildRecordLeafName(state, resolvedDecl);
 
 	if (const clang::ClassTemplateSpecializationDecl * specialization =
 	  llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(resolvedDecl))

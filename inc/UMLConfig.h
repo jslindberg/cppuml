@@ -1,6 +1,6 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 // Program:  PlantUML-Generation Plugin
-// File:     Configuration Monostate object
+// File:     Instance-owned configuration
 //           See the man page for the description of each of the configuration
 //           parameters.
 // Date:     15 July 2023
@@ -35,6 +35,8 @@
 #include <memory>
 #include <type_traits>
 #include <utility>
+#include <limits>
+#include <stdexcept>
 
 #include <TreeParserTypes.h>
 
@@ -98,65 +100,76 @@ enum class GenVisFlags
 	NUM_TYPES
 };
 
+// One analysis owns these model-derived values; settings copies start with a fresh context.
+struct UMLAnalysisContext
+{
+	std::map<SourceSpanKey, std::set<ConfigFlags>> localFlags;
+	std::map<std::shared_ptr<const UML::CommonStructure::Element>, SourceSpanKey> locations;
+	std::map<SourceSpanKey, std::string> comments;
+	std::map<SourceSpanKey, std::string> rawComments;
+};
+
 class UMLConfig
 {
 public:
 	typedef std::pair<std::string /* filename */, std::set<std::string> /*content*/>		DiagramDescription;
 private:
-	static std::set<std::string>									m_targetClasses;
-	static std::set<std::string>									m_targetFunctions;
-	static std::set<std::string>									m_excludeClasses;
-	static std::set<std::string>									m_noOperationBlock;
-	static std::set<std::string>									m_noAttributeBlock;
-	static std::set<DiagramTypes>									m_generatedTypes;
-	static std::vector<DiagramDescription>								m_classDiagrams;
-	static std::vector<DiagramDescription>								m_sequenceDiagrams;
-	static std::vector<DiagramDescription>								m_ancestorDiagrams;
-	static std::vector<DiagramDescription>								m_descendantDiagrams;
-	static std::vector<DiagramDescription>								m_parentChildDiagrams;
-	static std::string										m_commentFlag;
+	struct Settings
+	{
+		std::set<std::string>									m_targetClasses;
+		std::set<std::string>									m_targetFunctions;
+		std::set<std::string>									m_excludeClasses;
+		std::set<std::string>									m_noOperationBlock;
+		std::set<std::string>									m_noAttributeBlock;
+		std::set<DiagramTypes>									m_generatedTypes;
+		std::vector<DiagramDescription>								m_classDiagrams;
+		std::vector<DiagramDescription>								m_sequenceDiagrams;
+		std::vector<DiagramDescription>								m_ancestorDiagrams;
+		std::vector<DiagramDescription>								m_descendantDiagrams;
+		std::vector<DiagramDescription>								m_parentChildDiagrams;
+		std::string										m_commentFlag = "<>->";
+		bool											m_elisionFlag = false;
+		bool											m_writeComplexTypes = true;
+		bool											m_drawPackages = true;
+		bool											m_drawComments = false;
+		bool											m_drawLocationComments = false;
+		bool											m_drawCallLocationComments = false;
+		bool											m_drawBlockLocationComments = false;
+		bool											m_drawTypedefComments = false;
+		std::string										m_filename = "uml.txt";
+		bool											m_drawSTD = false;
+		bool											m_drawGNUCXX = false;
+		bool											m_suppressCommentFlags = false;
+		bool											m_canonicalizeLocations = false;
+		bool											m_fileOnlyLocations = false;
+		GenVisFlags										m_generalizationVisibility = GenVisFlags::NONPUBLIC;
+		bool											m_fullDefinitionLocation = false;
+		bool											m_omitLocationLine = false;
+		bool											m_qualifyExprCallees = false;
+		bool											m_simpleSequenceObjects = false;
+		bool											m_sequenceObjectTemplates = false;
+		std::string										m_utilityPseudoclass = "UtilityFunctions";
+		std::string										m_operatorPseudoclass = "OperatorOverload";
+		float											m_scale = 1.0;
+		bool											m_enableAutonumber = false;
+		bool											m_hideDependencies = false;
+		bool											m_operationTemplates = false;
+		bool											m_operationParameters = false;
+		bool											m_operationNames = false;
+		bool											m_operationQualifyParams = false;
+		bool											m_skipSTDObjects = false;
+		bool											m_noDrawCreate = false;
+		std::set<std::string>									m_noDrawFunctions;
+		std::set<std::string>									m_noDescendFunctions;
+		unsigned											m_maxDescent = std::numeric_limits<unsigned>::max();
+		std::set<std::string>									m_ignoredMacros;
+		bool											m_publicOnly = false;
+		bool											m_publicOnlyAbstractness = false;
+	};
+	Settings m_settings;
+	std::shared_ptr<UMLAnalysisContext> m_analysis;
 	static const std::array<std::string, static_cast<unsigned long int>(DiagramTypes::NUM_TYPES)>	m_dtNames;
 	static const std::array<std::string, static_cast<unsigned long int>(GenVisFlags::NUM_TYPES)>	m_gvNames;
-	static bool											m_elisionFlag;
-	static std::map<SourceSpanKey, std::set<ConfigFlags>>						m_localFlags;
-	static std::map<std::shared_ptr<const UML::CommonStructure::Element>, SourceSpanKey>		m_classLocations;
-	static bool											m_writeComplexTypes;
-	static bool											m_drawPackages;
-	static bool											m_drawComments;
-	static bool											m_drawLocationComments;
-	static bool											m_drawCallLocationComments;
-	static bool											m_drawBlockLocationComments;
-	static bool											m_drawTypedefComments;
-	static std::string										m_filename;
-	static bool											m_drawSTD;
-	static bool											m_drawGNUCXX;
-	static bool											m_suppressCommentFlags;
-	static bool											m_canonicalizeLocations;
-	static bool											m_fileOnlyLocations;
-	static GenVisFlags										m_generalizationVisibility;
-	static bool											m_fullDefinitionLocation;
-	static bool											m_omitLocationLine;
-	static bool											m_qualifyExprCallees;
-	static bool											m_simpleSequenceObjects;
-	static bool											m_sequenceObjectTemplates;
-	static std::string										m_utilityPseudoclass;
-	static std::string										m_operatorPseudoclass;
-	static float											m_scale;
-	static bool											m_enableAutonumber;
-	static bool											m_hideDependencies;
-	static bool											m_operationTemplates;
-	static bool											m_operationParameters;
-	static bool											m_operationNames;
-	static bool											m_operationQualifyParams;
-	static bool											m_skipSTDObjects;
-	static bool											m_noDrawCreate;
-	static std::set<std::string>									m_noDrawFunctions;
-	static std::set<std::string>									m_noDescendFunctions;
-	static unsigned											m_maxDescent;
-	static std::set<std::string>									m_ignoredMacros;
-	static bool											m_publicOnly;
-	static bool											m_publicOnlyAbstractness;
-
 	template <typename ENUM_TYPE, typename It>
 	ENUM_TYPE	convertEnum(const std::string & typeName, It begin, It end) const
 	{
@@ -176,10 +189,24 @@ private:
 			  unsigned endLineNumber,
 			  unsigned endColumnNumber);
 public:
-	UMLConfig(void)			{}
-	UMLConfig(const UMLConfig &)	= delete;
+	UMLConfig() : m_analysis(std::make_shared<UMLAnalysisContext>()) {}
+	UMLConfig(const UMLConfig & other) : m_settings(other.m_settings), m_analysis(std::make_shared<UMLAnalysisContext>()) {}
+	UMLConfig(const UMLConfig & settings, std::shared_ptr<UMLAnalysisContext> analysis)
+	  : m_settings(settings.m_settings), m_analysis(std::move(analysis))
+	{ if (!m_analysis) throw std::invalid_argument("An analysis context is required"); }
+	UMLConfig & operator=(const UMLConfig & other)
+	{
+		if (this != &other)
+		{
+			UMLConfig copy(other);
+			std::swap(m_settings, copy.m_settings);
+			m_analysis.swap(copy.m_analysis);
+		}
+		return *this;
+	}
+	std::shared_ptr<UMLAnalysisContext> analysisContext() const { return m_analysis; }
 
-	void	addDiagram(DiagramTypes newType)	{ if (newType != DiagramTypes::NUM_TYPES) m_generatedTypes.insert(newType);}
+	void	addDiagram(DiagramTypes newType)	{ if (newType != DiagramTypes::NUM_TYPES) m_settings.m_generatedTypes.insert(newType);}
 	bool	addDiagram(const std::string & newType)
 	{
 		DiagramTypes	nt(convertEnum<DiagramTypes>(newType, m_dtNames.begin(), m_dtNames.end()));
@@ -200,141 +227,143 @@ public:
 		  unsigned endColumnNumber,
 		  const std::string & comment);
 
-	std::set<ConfigFlags> &	getLocalFlags(const std::shared_ptr<const UML::CommonStructure::Element> element) const
+	const std::set<ConfigFlags> &	getLocalFlags(const std::shared_ptr<const UML::CommonStructure::Element> element) const
 	{
-		return m_localFlags[getLocation(element)];
+		static const std::set<ConfigFlags> empty;
+		auto flags = m_analysis->localFlags.find(getLocation(element));
+		return flags == m_analysis->localFlags.end() ? empty : flags->second;
 	}
 
 	//
 	// Change this to use contains(hasType) when C++-23 available.
 	//
-	bool	hasDiagram(DiagramTypes hasType) const	{ return m_generatedTypes.find(hasType) != m_generatedTypes.end(); }
+	bool	hasDiagram(DiagramTypes hasType) const	{ return m_settings.m_generatedTypes.find(hasType) != m_settings.m_generatedTypes.end(); }
 
-	void					addTargetClass(const std::string & newTarget)	{m_targetClasses.insert(newTarget);}
-	std::set<std::string>::const_iterator	beginTargetClasses(void) const			{ return m_targetClasses.begin(); }
-	std::set<std::string>::const_iterator	endTargetClasses(void) const			{ return m_targetClasses.end(); }
+	void					addTargetClass(const std::string & newTarget)	{m_settings.m_targetClasses.insert(newTarget);}
+	std::set<std::string>::const_iterator	beginTargetClasses(void) const			{ return m_settings.m_targetClasses.begin(); }
+	std::set<std::string>::const_iterator	endTargetClasses(void) const			{ return m_settings.m_targetClasses.end(); }
 
-	void				addTargetFunction(const std::string & newTarget) { m_targetFunctions.insert(newTarget); }
-	std::set<std::string>::const_iterator	beginTargetFunctions(void) const		{ return m_targetFunctions.begin();}
-	std::set<std::string>::const_iterator	endTargetFunctions(void) const			{ return m_targetFunctions.end(); }
+	void				addTargetFunction(const std::string & newTarget) { m_settings.m_targetFunctions.insert(newTarget); }
+	std::set<std::string>::const_iterator	beginTargetFunctions(void) const		{ return m_settings.m_targetFunctions.begin();}
+	std::set<std::string>::const_iterator	endTargetFunctions(void) const			{ return m_settings.m_targetFunctions.end(); }
 
-	void				addExcludeClass(const std::string & newExclude)	{ m_excludeClasses.insert(newExclude); }
-	std::set<std::string>::const_iterator	beginExcludeClasses(void) const			{ return m_excludeClasses.begin(); }
-	std::set<std::string>::const_iterator	endExcludeClasses(void) const			{ return m_excludeClasses.end(); }
+	void				addExcludeClass(const std::string & newExclude)	{ m_settings.m_excludeClasses.insert(newExclude); }
+	std::set<std::string>::const_iterator	beginExcludeClasses(void) const			{ return m_settings.m_excludeClasses.begin(); }
+	std::set<std::string>::const_iterator	endExcludeClasses(void) const			{ return m_settings.m_excludeClasses.end(); }
 
 	void				addClassDiagram(const std::string & filename, const std::set<std::string> & classes)
-					  { m_classDiagrams.push_back(std::make_pair(filename, classes)); }
-	const std::vector<DiagramDescription> &	getClassDiagrams(void) const			{ return m_classDiagrams; }
+					  { m_settings.m_classDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getClassDiagrams(void) const			{ return m_settings.m_classDiagrams; }
 
 	void				addSequenceDiagram(const std::string & filename, const std::set<std::string> & functions)
-					  { m_sequenceDiagrams.push_back(std::make_pair(filename, functions)); }
-	const std::vector<DiagramDescription> &	getSequenceDiagrams(void) const			{ return m_sequenceDiagrams; }
+					  { m_settings.m_sequenceDiagrams.push_back(std::make_pair(filename, functions)); }
+	const std::vector<DiagramDescription> &	getSequenceDiagrams(void) const			{ return m_settings.m_sequenceDiagrams; }
 
 	void				addAncestorDiagram(const std::string & filename, const std::set<std::string> & classes)
-					  { m_ancestorDiagrams.push_back(std::make_pair(filename, classes)); }
-	const std::vector<DiagramDescription> &	getAncestorDiagrams(void) const			{ return m_ancestorDiagrams; }
+					  { m_settings.m_ancestorDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getAncestorDiagrams(void) const			{ return m_settings.m_ancestorDiagrams; }
 
 	void				addDescendantDiagram(const std::string & filename, const std::set<std::string> & classes)
-					  { m_descendantDiagrams.push_back(std::make_pair(filename, classes)); }
-	const std::vector<DiagramDescription> &	getDescendantDiagrams(void) const		{ return m_descendantDiagrams; }
+					  { m_settings.m_descendantDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getDescendantDiagrams(void) const		{ return m_settings.m_descendantDiagrams; }
 
 	void				addParentChildDiagram(const std::string & filename, const std::set<std::string>& classes)
-					  { m_parentChildDiagrams.push_back(std::make_pair(filename, classes)); }
-	const std::vector<DiagramDescription> &	getParentChildDiagrams(void) const		{ return m_parentChildDiagrams; }
+					  { m_settings.m_parentChildDiagrams.push_back(std::make_pair(filename, classes)); }
+	const std::vector<DiagramDescription> &	getParentChildDiagrams(void) const		{ return m_settings.m_parentChildDiagrams; }
 
-	void				addNoOperationBlock(const std::string & c)		{ m_noOperationBlock.insert(c); }
-	void				addNoAttributeBlock(const std::string & c)		{ m_noAttributeBlock.insert(c); }
+	void				addNoOperationBlock(const std::string & c)		{ m_settings.m_noOperationBlock.insert(c); }
+	void				addNoAttributeBlock(const std::string & c)		{ m_settings.m_noAttributeBlock.insert(c); }
 
-	void				setOutputFilename(const std::string & filename)		{ m_filename = filename; }
-	const std::string &		getOutputFilename(void) const				{ return m_filename; }
+	void				setOutputFilename(const std::string & filename)		{ m_settings.m_filename = filename; }
+	const std::string &		getOutputFilename(void) const				{ return m_settings.m_filename; }
 
-	void				setCommentFlag(const std::string & newFlag)		{ m_commentFlag = newFlag; }
-	const std::string &		getCommentFlag(void) const				{ return m_commentFlag; }
+	void				setCommentFlag(const std::string & newFlag)		{ m_settings.m_commentFlag = newFlag; }
+	const std::string &		getCommentFlag(void) const				{ return m_settings.m_commentFlag; }
 
-	void				setElisionFlag(bool newFlag)				{ m_elisionFlag = newFlag; }
-	bool				getElisionFlag(void) const				{ return m_elisionFlag; }
+	void				setElisionFlag(bool newFlag)				{ m_settings.m_elisionFlag = newFlag; }
+	bool				getElisionFlag(void) const				{ return m_settings.m_elisionFlag; }
 
-	void				setWriteComplexTypes(bool newFlag)			{ m_writeComplexTypes = newFlag; }
-	void				clearWriteComplexTypes(void)				{ m_writeComplexTypes = false; }
+	void				setWriteComplexTypes(bool newFlag)			{ m_settings.m_writeComplexTypes = newFlag; }
+	void				clearWriteComplexTypes(void)				{ m_settings.m_writeComplexTypes = false; }
 
-	void				setDrawPackages(bool newFlag)				{ m_drawPackages = newFlag; }
-	void				clearDrawPackages(void)					{ m_drawPackages = false; }
+	void				setDrawPackages(bool newFlag)				{ m_settings.m_drawPackages = newFlag; }
+	void				clearDrawPackages(void)					{ m_settings.m_drawPackages = false; }
 
-	void				setDrawComments(bool newFlag)				{ m_drawComments = newFlag; }
-	void				clearDrawComments(void)					{ m_drawComments = false; }
+	void				setDrawComments(bool newFlag)				{ m_settings.m_drawComments = newFlag; }
+	void				clearDrawComments(void)					{ m_settings.m_drawComments = false; }
 
-	void				setDrawLocationComments(bool newFlag)			{ m_drawLocationComments = newFlag; }
-	void				clearDrawLocationComments(void)				{ m_drawLocationComments = false; }
+	void				setDrawLocationComments(bool newFlag)			{ m_settings.m_drawLocationComments = newFlag; }
+	void				clearDrawLocationComments(void)				{ m_settings.m_drawLocationComments = false; }
 
-	void				setDrawCallLocationComments(bool newFlag)	{ m_drawCallLocationComments = newFlag; }
-	void				clearDrawCallLocationComments(void)		{ m_drawCallLocationComments = false; }
+	void				setDrawCallLocationComments(bool newFlag)	{ m_settings.m_drawCallLocationComments = newFlag; }
+	void				clearDrawCallLocationComments(void)		{ m_settings.m_drawCallLocationComments = false; }
 
-	void				setDrawBlockLocationComments(bool newFlag)	{ m_drawBlockLocationComments = newFlag; }
-	void				clearDrawBlockLocationComments(void)		{ m_drawBlockLocationComments = false; }
+	void				setDrawBlockLocationComments(bool newFlag)	{ m_settings.m_drawBlockLocationComments = newFlag; }
+	void				clearDrawBlockLocationComments(void)		{ m_settings.m_drawBlockLocationComments = false; }
 
-	void				setDrawTypedefComments(bool newFlag)			{ m_drawTypedefComments = newFlag; }
-	void				clearDrawTypedefComments(void)				{ m_drawTypedefComments = false; }
+	void				setDrawTypedefComments(bool newFlag)			{ m_settings.m_drawTypedefComments = newFlag; }
+	void				clearDrawTypedefComments(void)				{ m_settings.m_drawTypedefComments = false; }
 
-	void				setCommentFlagSuppression(void)				{ m_suppressCommentFlags = true; }
-	void				clearCommentFlagSuppression(void)			{ m_suppressCommentFlags = false; }
+	void				setCommentFlagSuppression(void)				{ m_settings.m_suppressCommentFlags = true; }
+	void				clearCommentFlagSuppression(void)			{ m_settings.m_suppressCommentFlags = false; }
 
-	void				setCanonicalLocations(bool newFlag)			{ m_canonicalizeLocations = newFlag; }
-	void				clearCanonicalLocations(void)				{ m_canonicalizeLocations = false; }
+	void				setCanonicalLocations(bool newFlag)			{ m_settings.m_canonicalizeLocations = newFlag; }
+	void				clearCanonicalLocations(void)				{ m_settings.m_canonicalizeLocations = false; }
 
-	void				setFileOnlyLocations(bool newFlag)			{ m_fileOnlyLocations = newFlag; }
-	void				clearFileOnlyLocations(void)				{ m_fileOnlyLocations = false; }
+	void				setFileOnlyLocations(bool newFlag)			{ m_settings.m_fileOnlyLocations = newFlag; }
+	void				clearFileOnlyLocations(void)				{ m_settings.m_fileOnlyLocations = false; }
 
 	void				setGeneralizationVisibility(const std::string & vis);
 	void				setGeneralizationVisibility(GenVisFlags newVis)
-					  { if (newVis != GenVisFlags::NUM_TYPES) m_generalizationVisibility = newVis; }
+					  { if (newVis != GenVisFlags::NUM_TYPES) m_settings.m_generalizationVisibility = newVis; }
 
-	void				setFullDefinitionLocation(bool newFlag)			{ m_fullDefinitionLocation=newFlag; }
-	void				clearFullDefinitionLocation(void)			{ m_fullDefinitionLocation = false; }
+	void				setFullDefinitionLocation(bool newFlag)			{ m_settings.m_fullDefinitionLocation=newFlag; }
+	void				clearFullDefinitionLocation(void)			{ m_settings.m_fullDefinitionLocation = false; }
 
-	void				setOmitLocationLine(bool newFlag)			{ m_omitLocationLine = newFlag; }
-	void				clearOmitLocationLine(void)				{ m_omitLocationLine = false; }
+	void				setOmitLocationLine(bool newFlag)			{ m_settings.m_omitLocationLine = newFlag; }
+	void				clearOmitLocationLine(void)				{ m_settings.m_omitLocationLine = false; }
 
-	void				setQualifyExprCallees(bool newFlag)			{ m_qualifyExprCallees = newFlag; }
-	void				clearQualifyExprCallees(void)				{ m_qualifyExprCallees = false; }
+	void				setQualifyExprCallees(bool newFlag)			{ m_settings.m_qualifyExprCallees = newFlag; }
+	void				clearQualifyExprCallees(void)				{ m_settings.m_qualifyExprCallees = false; }
 
-	void				setSimpleSequenceObjects(bool newFlag)			{ m_simpleSequenceObjects = newFlag; }
-	void				clearSimpleSequenceObjects(void)			{ m_simpleSequenceObjects = false; }
+	void				setSimpleSequenceObjects(bool newFlag)			{ m_settings.m_simpleSequenceObjects = newFlag; }
+	void				clearSimpleSequenceObjects(void)			{ m_settings.m_simpleSequenceObjects = false; }
 
-	void				setSequenceObjectTemplates(bool newFlag)		{ m_sequenceObjectTemplates=newFlag;}
-	void				clearSequenceObjectTemplates(void)			{ m_sequenceObjectTemplates =false;}
+	void				setSequenceObjectTemplates(bool newFlag)		{ m_settings.m_sequenceObjectTemplates=newFlag;}
+	void				clearSequenceObjectTemplates(void)			{ m_settings.m_sequenceObjectTemplates =false;}
 
-	void				setUtilityPseudoclass(const std::string & c)		{ m_utilityPseudoclass = c; }
-	const std::string &		getUtilityPseudoclass(void) const			{ return m_utilityPseudoclass; }
+	void				setUtilityPseudoclass(const std::string & c)		{ m_settings.m_utilityPseudoclass = c; }
+	const std::string &		getUtilityPseudoclass(void) const			{ return m_settings.m_utilityPseudoclass; }
 
-	void				setOperatorPseudoclass(const std::string & c)		{ m_operatorPseudoclass = c; }
-	const std::string &		getOperatorPseudoclass(void) const			{ return m_operatorPseudoclass; }
+	void				setOperatorPseudoclass(const std::string & c)		{ m_settings.m_operatorPseudoclass = c; }
+	const std::string &		getOperatorPseudoclass(void) const			{ return m_settings.m_operatorPseudoclass; }
 
 	void				setScale(const std::string & s);
-	float				getScale(void) const					{ return m_scale; }
+	float				getScale(void) const					{ return m_settings.m_scale; }
 
-	void				setEnableAutonumber(bool newFlag)			{ m_enableAutonumber = newFlag; }
-	void				clearEnableAutonumber(void)				{ m_enableAutonumber = false; }
+	void				setEnableAutonumber(bool newFlag)			{ m_settings.m_enableAutonumber = newFlag; }
+	void				clearEnableAutonumber(void)				{ m_settings.m_enableAutonumber = false; }
 
-	void				setHideDependencies(bool newFlag)			{ m_hideDependencies = newFlag; }
-	void				clearHideDependencies(void)				{ m_hideDependencies = false; }
+	void				setHideDependencies(bool newFlag)			{ m_settings.m_hideDependencies = newFlag; }
+	void				clearHideDependencies(void)				{ m_settings.m_hideDependencies = false; }
 
-	void				setOperationTemplates(bool newFlag)			{ m_operationTemplates = newFlag; }
-	void				clearOperationTemplates(void)				{ m_operationTemplates = false; }
+	void				setOperationTemplates(bool newFlag)			{ m_settings.m_operationTemplates = newFlag; }
+	void				clearOperationTemplates(void)				{ m_settings.m_operationTemplates = false; }
 
-	void				setOperationParameters(bool newFlag)			{ m_operationParameters = newFlag; }
-	void				clearOperationParameters(void)				{ m_operationParameters = false; }
+	void				setOperationParameters(bool newFlag)			{ m_settings.m_operationParameters = newFlag; }
+	void				clearOperationParameters(void)				{ m_settings.m_operationParameters = false; }
 
-	void				setOperationNames(bool newFlag)				{ m_operationNames = newFlag; }
-	void				clearOperationNames(void)				{ m_operationNames = false; }
+	void				setOperationNames(bool newFlag)				{ m_settings.m_operationNames = newFlag; }
+	void				clearOperationNames(void)				{ m_settings.m_operationNames = false; }
 
-	void				setOperationQualifyParameters(bool newFlag)		{ m_operationQualifyParams=newFlag; }
-	void				clearOperationQualifyParameters(void)			{ m_operationQualifyParams = false;}
+	void				setOperationQualifyParameters(bool newFlag)		{ m_settings.m_operationQualifyParams=newFlag; }
+	void				clearOperationQualifyParameters(void)			{ m_settings.m_operationQualifyParams = false;}
 
-	void				setSkipSTDObjects(bool newFlag)				{ m_skipSTDObjects = newFlag; }
-	void				clearSkipSTDObjects(void)				{ m_skipSTDObjects = false; }
+	void				setSkipSTDObjects(bool newFlag)				{ m_settings.m_skipSTDObjects = newFlag; }
+	void				clearSkipSTDObjects(void)				{ m_settings.m_skipSTDObjects = false; }
 
-	void				setNoDrawCreate(bool newFlag)				{ m_noDrawCreate = newFlag; }
-	void				clearNoDrawCreate(void)				{ m_noDrawCreate = false; }
+	void				setNoDrawCreate(bool newFlag)				{ m_settings.m_noDrawCreate = newFlag; }
+	void				clearNoDrawCreate(void)				{ m_settings.m_noDrawCreate = false; }
 
 	void				recordLocation
 					  (std::shared_ptr<UML::CommonStructure::Element> element,
@@ -342,34 +371,34 @@ public:
 					  const clang::FullSourceLoc & endLocation);
 	SourceSpanKey			getLocation(const std::shared_ptr<const UML::CommonStructure::Element> element) const;
 
-	void				setDrawSTD(bool newFlag)				{ m_drawSTD = newFlag; }
-	bool				getDrawSTD(void) const					{ return m_drawSTD; }
+	void				setDrawSTD(bool newFlag)				{ m_settings.m_drawSTD = newFlag; }
+	bool				getDrawSTD(void) const					{ return m_settings.m_drawSTD; }
 
-	void				setDrawGNUCXX(bool newFlag)				{ m_drawGNUCXX = newFlag; }
-	bool				getDrawGNUCXX(void) const				{ return m_drawGNUCXX; }
+	void				setDrawGNUCXX(bool newFlag)				{ m_settings.m_drawGNUCXX = newFlag; }
+	bool				getDrawGNUCXX(void) const				{ return m_settings.m_drawGNUCXX; }
 
 	void					addNoDrawFunction(const std::string & newTarget)
-											{ m_noDrawFunctions.insert(newTarget); }
-	std::set<std::string>::const_iterator	beginNoDrawFunctions(void) const		{ return m_noDrawFunctions.begin();}
-	std::set<std::string>::const_iterator	endNoDrawFunctions(void) const			{ return m_noDrawFunctions.end(); }
+											{ m_settings.m_noDrawFunctions.insert(newTarget); }
+	std::set<std::string>::const_iterator	beginNoDrawFunctions(void) const		{ return m_settings.m_noDrawFunctions.begin();}
+	std::set<std::string>::const_iterator	endNoDrawFunctions(void) const			{ return m_settings.m_noDrawFunctions.end(); }
 
 	void					addNoDescendFunction(const std::string & newTarget)
-											{ m_noDescendFunctions.insert(newTarget); }
-	std::set<std::string>::const_iterator	beginNoDescendFunctions(void) const	{ return m_noDescendFunctions.begin();}
-	std::set<std::string>::const_iterator	endNoDescendFunctions(void) const	{ return m_noDescendFunctions.end(); }
+											{ m_settings.m_noDescendFunctions.insert(newTarget); }
+	std::set<std::string>::const_iterator	beginNoDescendFunctions(void) const	{ return m_settings.m_noDescendFunctions.begin();}
+	std::set<std::string>::const_iterator	endNoDescendFunctions(void) const	{ return m_settings.m_noDescendFunctions.end(); }
 
 	void					addIgnoredMacro(const std::string & newMacro)
-											{ m_ignoredMacros.insert(newMacro); }
-	std::set<std::string>::const_iterator	beginIgnoredMacros(void) const		{ return m_ignoredMacros.begin(); }
-	std::set<std::string>::const_iterator	endIgnoredMacros(void) const		{ return m_ignoredMacros.end(); }
+											{ m_settings.m_ignoredMacros.insert(newMacro); }
+	std::set<std::string>::const_iterator	beginIgnoredMacros(void) const		{ return m_settings.m_ignoredMacros.begin(); }
+	std::set<std::string>::const_iterator	endIgnoredMacros(void) const		{ return m_settings.m_ignoredMacros.end(); }
 
 	void				setMaxDescent(const std::string & newMax);
-	unsigned			getMaxDescent(void) const			{ return m_maxDescent; }
+	unsigned			getMaxDescent(void) const			{ return m_settings.m_maxDescent; }
 
-	void				setPublicOnly(bool newFlag)			{ m_publicOnly = newFlag; }
-	void				clearPublicOnly(void)				{ m_publicOnly = false; }
-	void				setPublicOnlyAbstractness(bool newFlag)		{ m_publicOnlyAbstractness = newFlag; }
-	void				clearPublicOnlyAbstractness(void)		{ m_publicOnlyAbstractness = false; }
+	void				setPublicOnly(bool newFlag)			{ m_settings.m_publicOnly = newFlag; }
+	void				clearPublicOnly(void)				{ m_settings.m_publicOnly = false; }
+	void				setPublicOnlyAbstractness(bool newFlag)		{ m_settings.m_publicOnlyAbstractness = newFlag; }
+	void				clearPublicOnlyAbstractness(void)		{ m_settings.m_publicOnlyAbstractness = false; }
 
 	//
 	// The functions below take a localFlags argument so that the calling function can control when the
@@ -404,16 +433,16 @@ public:
 	bool		isDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<std::string> & targetFunctions,
 			  const std::set<ConfigFlags> & localFlags) const;
-	bool		isCanonicalLocations(void) const	{ return m_canonicalizeLocations; }
-	bool		isFileOnlyLocations(void) const		{ return m_fileOnlyLocations; }
+	bool		isCanonicalLocations(void) const	{ return m_settings.m_canonicalizeLocations; }
+	bool		isFileOnlyLocations(void) const		{ return m_settings.m_fileOnlyLocations; }
 	GenVisFlags	isGeneralizationVisibility(const std::set<ConfigFlags> & localFlags) const;
-	bool		isFullDefinitionLocation(void) const	{ return m_fullDefinitionLocation; }
-	bool		isOmitLocationLine(void) const		{ return m_omitLocationLine; }
-	bool		isQualifyExprCallees(void) const	{ return m_qualifyExprCallees; }
-	bool		isSimpleSequenceObjects(void) const	{ return m_simpleSequenceObjects; }
-	bool		isSequenceObjectTemplates(void) const	{ return m_sequenceObjectTemplates; }
-	bool		isEnableAutonumber(void) const		{ return m_enableAutonumber; }
-	bool		isHideDependencies(void) const		{ return m_hideDependencies; }
+	bool		isFullDefinitionLocation(void) const	{ return m_settings.m_fullDefinitionLocation; }
+	bool		isOmitLocationLine(void) const		{ return m_settings.m_omitLocationLine; }
+	bool		isQualifyExprCallees(void) const	{ return m_settings.m_qualifyExprCallees; }
+	bool		isSimpleSequenceObjects(void) const	{ return m_settings.m_simpleSequenceObjects; }
+	bool		isSequenceObjectTemplates(void) const	{ return m_settings.m_sequenceObjectTemplates; }
+	bool		isEnableAutonumber(void) const		{ return m_settings.m_enableAutonumber; }
+	bool		isHideDependencies(void) const		{ return m_settings.m_hideDependencies; }
 	bool		isOperationTemplates(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isOperationParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
@@ -422,8 +451,8 @@ public:
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isOperationQualifyParameters(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
-	bool		isSkipSTDObjects(void) const		{ return m_skipSTDObjects; }
-	bool		isNoDrawCreate(void) const		{ return m_noDrawCreate; }
+	bool		isSkipSTDObjects(void) const		{ return m_settings.m_skipSTDObjects; }
+	bool		isNoDrawCreate(void) const		{ return m_settings.m_noDrawCreate; }
 	bool		isNoDrawFunction(const std::shared_ptr<const UML::CommonStructure::NamedElement> element,
 			  const std::set<ConfigFlags> & localFlags) const;
 	bool		isNoDrawFunction(const std::string & fullyQualifiedName) const;

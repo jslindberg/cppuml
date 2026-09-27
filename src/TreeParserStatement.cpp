@@ -270,8 +270,8 @@ bool ignoreMacroContent(clang::SourceRange sourceRange, TreeParserVisitor * tree
 		if (treeParser->isMacroCached(name))
 			return true;
 
-		for (std::set<std::string>::const_iterator m = UMLConfig().beginIgnoredMacros();
-		  m != UMLConfig().endIgnoredMacros();
+		for (std::set<std::string>::const_iterator m = treeParser->config().beginIgnoredMacros();
+		  m != treeParser->config().endIgnoredMacros();
 		  m++)
 			if (name.contains(*m))
 			{
@@ -526,7 +526,7 @@ bool isVirtualPointerCall(const clang::CXXMemberCallExpr * memberCallExpr)
 	return objectArgument && objectArgument->IgnoreParenImpCasts()->getType()->isPointerType();
 }
 
-std::shared_ptr<MessageImpl> appendFunctionCall(std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
+std::shared_ptr<MessageImpl> appendFunctionCall(const UMLConfig & config, std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
   std::shared_ptr<OperationImpl> operation,
   std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
   const clang::FullSourceLoc & callLocation,
@@ -557,7 +557,7 @@ std::shared_ptr<MessageImpl> appendFunctionCall(std::shared_ptr<UML::Interaction
 	message->setReceiveEvent(receiver);
 	message->setSignature(operation);
 
-	(void )appendLocationCommentOnce(message, callLocation, "");
+	(void )appendLocationCommentOnce(config, message, callLocation, "");
 
 	return message;
 }
@@ -810,7 +810,7 @@ void buildIfStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 		operand->setGuard(caseConstraint);
 
 		buildStatement(owningClass, function, operand, ifStatement->getThen(), treeParser);
-		(void )appendLocationCommentOnce(operand, treeParser->getContext()->getFullLoc(ifStatement->getBeginLoc()), "");
+		(void )appendLocationCommentOnce(treeParser->config(), operand, treeParser->getContext()->getFullLoc(ifStatement->getBeginLoc()), "");
 	}
 
 	if (ifStatement->getElse())
@@ -841,7 +841,7 @@ void buildIfStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 			operand->setGuard(caseConstraint);
 
 			buildStatement(owningClass, function, operand, ifStatement->getElse(), treeParser);
-			(void )appendLocationCommentOnce(operand,
+			(void )appendLocationCommentOnce(treeParser->config(), operand,
 			  treeParser->getContext()->getFullLoc(ifStatement->getElse()->getBeginLoc()), "");
 		}
 	}
@@ -898,7 +898,7 @@ void buildSwitchStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningCl
 		}
 
 		buildSwitchCase(owningClass, function, operand, switchCaseStatement, treeParser);
-		(void )appendLocationCommentOnce(operand, treeParser->getContext()->getFullLoc(switchCaseStatement->getBeginLoc()),
+		(void )appendLocationCommentOnce(treeParser->config(), operand, treeParser->getContext()->getFullLoc(switchCaseStatement->getBeginLoc()),
 		  "");
 	}
 }
@@ -938,7 +938,7 @@ void buildWhileStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningCla
 	operand->setGuard(caseConstraint);
 
 	buildStatement(owningClass, function, operand, whileStatement->getBody(), treeParser);
-	(void )appendLocationCommentOnce(operand, treeParser->getContext()->getFullLoc(whileStatement->getBeginLoc()), "");
+	(void )appendLocationCommentOnce(treeParser->config(), operand, treeParser->getContext()->getFullLoc(whileStatement->getBeginLoc()), "");
 }
 
 void buildDoStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -976,7 +976,7 @@ void buildDoStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
 	operand->setGuard(caseConstraint);
 
 	buildStatement(owningClass, function, operand, doStatement->getBody(), treeParser);
-	(void )appendLocationCommentOnce(operand, treeParser->getContext()->getFullLoc(doStatement->getBeginLoc()), "");
+	(void )appendLocationCommentOnce(treeParser->config(), operand, treeParser->getContext()->getFullLoc(doStatement->getBeginLoc()), "");
 }
 
 void buildForStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -1014,7 +1014,7 @@ void buildForStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass
 
 	buildStatement(owningClass, function, operand, forStatement->getBody(), treeParser);
 	buildExpression(owningClass, function, operand, forStatement->getInc(), treeParser);
-	(void )appendLocationCommentOnce(operand, treeParser->getContext()->getFullLoc(forStatement->getBeginLoc()), "");
+	(void )appendLocationCommentOnce(treeParser->config(), operand, treeParser->getContext()->getFullLoc(forStatement->getBeginLoc()), "");
 }
 
 void buildCXXForRangeStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -1049,7 +1049,7 @@ void buildCXXForRangeStmt(std::shared_ptr<UML::StructuredClassifiers::Class> own
 	operand->setGuard(caseConstraint);
 
 	buildStatement(owningClass, function, operand, cxxForRangeStatement->getBody(), treeParser);
-	(void )appendLocationCommentOnce(operand, treeParser->getContext()->getFullLoc(cxxForRangeStatement->getBeginLoc()), "");
+	(void )appendLocationCommentOnce(treeParser->config(), operand, treeParser->getContext()->getFullLoc(cxxForRangeStatement->getBeginLoc()), "");
 }
 
 void buildGotoStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
@@ -1107,7 +1107,7 @@ void buildReturnStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningCl
 	returnStmt->setName("<return>");
 	returnStmt->setClassKW(endpointRecord->interaction);
 	endpointRecord->interaction->addOwnedOperation(returnStmt);
-	appendFunctionCall(fragment, returnStmt, otherLifeline, treeParser->getContext()->getFullLoc(returnStatement->getBeginLoc()),
+	appendFunctionCall(treeParser->config(), fragment, returnStmt, otherLifeline, treeParser->getContext()->getFullLoc(returnStatement->getBeginLoc()),
 	  UML::Interactions::REPLY);
 }
 
@@ -1465,7 +1465,7 @@ void buildCXXConstructExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ow
 								  constructor,
 								  treeParser));
 
-		appendFunctionCall(fragment, op, otherLifeline,
+		appendFunctionCall(treeParser->config(), fragment, op, otherLifeline,
 		  treeParser->getContext()->getFullLoc(cxxConstructExpr->getBeginLoc()), UML::Interactions::CREATEMESSAGE);
 	}
 }
@@ -2588,7 +2588,7 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 		dummyClass->addOwnedOperation(op);
 	}
 
-	std::shared_ptr<MessageImpl>	message(appendFunctionCall(fragment, op, otherLifeline,
+	std::shared_ptr<MessageImpl>	message(appendFunctionCall(treeParser->config(), fragment, op, otherLifeline,
 	  treeParser->getContext()->getFullLoc(callExpr->getBeginLoc()), UML::Interactions::SYNCHCALL));
 
 	if (isVirtualPointerCall(clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr)))
@@ -2649,7 +2649,7 @@ std::stringstream & buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Cl
 	}
 	else
 	{
-		if (UMLConfig().isQualifyExprCallees())
+		if (treeParser->config().isQualifyExprCallees())
 			if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
 			{
 				auto dummyClass(std::make_shared<ClassImpl>());

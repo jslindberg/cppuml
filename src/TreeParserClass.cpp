@@ -97,7 +97,7 @@ std::shared_ptr<ClassImpl> ensureClassFromDecl(const clang::CXXRecordDecl * decl
 	if (!declaration)
 		return std::shared_ptr<ClassImpl>();
 
-	std::string			fullyQualifiedName(getRecordIdentity(declaration));
+	std::string			fullyQualifiedName(getRecordIdentity(treeParser->recordOrdinals(), declaration));
 	std::shared_ptr<ClassRecord>	classRecord(treeParser->findClass(fullyQualifiedName));
 
 	if (!classRecord->node)
@@ -680,7 +680,7 @@ const std::string getTypeQualifiedName(const clang::TemplateSpecializationType *
 		//
 		// This string needs to be copied for some reason.  It doesn't persist, even though the object returning it does(?).
 		//
-		return getRecordIdentity(templateClass);
+		return getRecordIdentity(treeParser->recordOrdinals(), templateClass);
 	}
 }
 
@@ -717,7 +717,7 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 			  canonicalType->isStructureType())
 			{
 				clang::CXXRecordDecl *	decl(canonicalType->getAsCXXRecordDecl());
-				return std::make_tuple(getRecordIdentity(decl), decl);
+				return std::make_tuple(getRecordIdentity(recordOrdinals(), decl), decl);
 			}
 			else if (canonicalType->getTypeClass() == clang::Type::TemplateSpecialization)
 			{
@@ -729,7 +729,7 @@ std::tuple<const std::string, clang::CXXRecordDecl *>
 				clang::CXXRecordDecl *	templateClass(templateClassDecl ?
 				  templateClassDecl->getTemplatedDecl() : nullptr);
 
-				return std::make_tuple(getRecordIdentity(templateClass), templateClass);
+				return std::make_tuple(getRecordIdentity(recordOrdinals(), templateClass), templateClass);
 			}
 			else
 				return std::make_tuple(std::string("Undeclared typedef ") + nnSpec->getAsType()->getTypeClassName(),

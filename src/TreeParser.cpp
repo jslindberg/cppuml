@@ -80,7 +80,7 @@ using namespace TreeParserOperation;
 using namespace TreeParserStatement;
 using namespace TreeParserType;
 
-TreeParserVisitor::TreeParserVisitor(void)
+TreeParserVisitor::TreeParserVisitor(UMLConfig & config) : m_config(config)
 {
 	//
 	// Ensure that the global namespace is the first one in the list of namespaces.
@@ -390,7 +390,7 @@ std::shared_ptr<UML::Packages::Package>
 		newPackage->setNestingPackage(parentNamespace);
 		newPackage->setOwner(parentNamespace);
 		parentNamespace->addNestedPackage(newPackage);
-		(void )appendLocationCommentOnce(newPackage, location, "");
+		(void )appendLocationCommentOnce(m_config, newPackage, location, "");
 
 		parentNamespace	= newPackage;
 	}
@@ -462,7 +462,7 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 	if (const std::map<unsigned, clang::RawComment *> * rcl =
 	  localContext.Comments.getCommentsInFile(m_context->getFullLoc(declaration->getBeginLoc()).getFileID()))
 	{
-		UMLConfig	config;
+		UMLConfig & config(m_config);
 
 		m_commentedFiles.insert(m_context->getFullLoc(declaration->getBeginLoc()).getFileID());
 
@@ -496,7 +496,7 @@ void TreeParserVisitor::extractConfigurationFromComments(clang::Decl * declarati
 					  "):  " << rc->getRawText(localContext.getSourceManager()).str();});
 
 					recordComment
-					  (fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
+					  (m_config, fullLocation.getFileEntryRef() ? fullLocation.getFileEntryRef()->getName().str():"<unspecified>",
 					  fullLocation.getSpellingLineNumber(),
 					  fullLocation.getSpellingColumnNumber(),
 					  endLocation.getSpellingLineNumber(),
@@ -566,7 +566,7 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 	if (existingPackage)
 	{
 		if (!declaration->isNested())
-			(void )appendLocationCommentOnce(existingPackage, fullLocation, "");
+			(void )appendLocationCommentOnce(m_config, existingPackage, fullLocation, "");
 
 		return true;
 	}
@@ -588,7 +588,7 @@ bool TreeParserVisitor::VisitNamespaceDecl(clang::NamespaceDecl * declaration)
 	std::shared_ptr<UML::Packages::Package>	newPackage(ensureNamespaceChain(nameParts, fullLocation));
 
 	assert(newPackage && newPackage->getName() == name && "Containing namespace not found.");
-	(void )appendLocationCommentOnce(newPackage, fullLocation, "");
+	(void )appendLocationCommentOnce(m_config, newPackage, fullLocation, "");
 
 	// put the newClass stuff from collectClassesAndNS in the VisitCXXRecordDecl function
 
@@ -695,7 +695,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	extractConfigurationFromComments(declaration);
 
 	std::string	name(declaration->getNameAsString());
-	std::string			fullyQualifiedName(getRecordIdentity(declaration));
+	std::string			fullyQualifiedName(getRecordIdentity(recordOrdinals(), declaration));
 
 	if (name.empty())
 	{
@@ -751,28 +751,28 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 		// declarations.  Reset this location in the full initialization below if we do find the full
 		// definition.
 		//
-		if (UMLConfig().getLocation(newClass).filename.empty())
-			UMLConfig().recordLocation(newClass, beginLocation, endLocation);
+		if (m_config.getLocation(newClass).filename.empty())
+			m_config.recordLocation(newClass, beginLocation, endLocation);
 	}
 	else
 		newClass	= classRecord->node;
 
-	(void )appendLocationCommentOnce(newClass, m_context->getFullLoc(declaration->getBeginLoc()),
+	(void )appendLocationCommentOnce(m_config, newClass, m_context->getFullLoc(declaration->getBeginLoc()),
 	  declaration->isCompleteDefinition() ? " [Full]" : "");
 
 	if (const clang::ClassTemplateSpecializationDecl * specializationDecl =
 	  clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(declaration))
 		if (const clang::ClassTemplateDecl * specializedTemplate = specializationDecl->getSpecializedTemplate())
 		{
-			std::shared_ptr<ClassRecord> rootTemplateRecord(findClass(getRecordIdentity(specializedTemplate->getTemplatedDecl())));
+			std::shared_ptr<ClassRecord> rootTemplateRecord(findClass(getRecordIdentity(recordOrdinals(), specializedTemplate->getTemplatedDecl())));
 
 			if (rootTemplateRecord->node && rootTemplateRecord->node != newClass)
-				(void )appendLocationCommentOnce(rootTemplateRecord->node,
+				(void )appendLocationCommentOnce(m_config, rootTemplateRecord->node,
 				  m_context->getFullLoc(declaration->getBeginLoc()),
 				  declaration->isCompleteDefinition() ? " [Full]" : "");
 		}
 
-	addHeaderComment(newClass, m_context->getFullLoc(declaration->getBeginLoc()));
+	addHeaderComment(m_config, newClass, m_context->getFullLoc(declaration->getBeginLoc()));
 	initializeClassOwnership(newClass, classRecord->nameParts, this);
 
 	if (!declaration->isCompleteDefinition() || classRecord->fullyInitialized)
@@ -781,7 +781,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	if (declaration->isUnion())
 		newClass->addStereotype(std::make_shared<StereotypeUnion>());
 
-	UMLConfig().recordLocation(newClass, beginLocation, endLocation);
+	m_config.recordLocation(newClass, beginLocation, endLocation);
 	addGeneralizations(newClass, declaration, this);
 	addTemplateParameters(newClass, declaration->getDescribedClassTemplate(), this);
 	addPendingFriends(classRecord);
@@ -977,7 +977,7 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 	{
 		std::string			signatureKey(buildFunctionDeclSignatureKey(*functionDecl, this));
 		clang::CXXRecordDecl *		parentClassDecl(methodDecl->getParent());
-		std::string			fullyQualifiedName(getRecordIdentity(parentClassDecl));
+		std::string			fullyQualifiedName(getRecordIdentity(recordOrdinals(), parentClassDecl));
 		std::shared_ptr<ClassRecord>	parentClass(findClass(fullyQualifiedName));
 
 		if (!parentClass->node)
@@ -1096,3 +1096,16 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+void TreeParserVisitor::endTranslationUnit()
+{
+	m_operationsByCanonicalDecl.clear();
+	m_recordOrdinals = {};
+	m_commentedFiles.clear();
+	m_cachedIgnoredMacros.clear();
+	m_config.analysisContext()->comments.clear();
+	m_config.analysisContext()->rawComments.clear();
+	m_context = nullptr;
+	m_preprocessor = nullptr;
+	m_diagnosticsEngine = nullptr;
+}
