@@ -55,10 +55,6 @@ namespace CommonStructure // Another comment
 class Abstraction :
   public virtual Dependency
 {
-template <typename T> class Temp2 { T t; int u; };
-int a;
-double b;
-char c;
 protected:
 	mutable std::shared_ptr<UML::Values::OpaqueExpression>	_mapping;
 	///
