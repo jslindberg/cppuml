@@ -525,8 +525,9 @@ int main(int argc, const char **argv)
 	processCPPUMLArguments(configuration);
 
 	clang::tooling::ClangTool		tool(clangOptions->getCompilations(), clangOptions->getSourcePathList());
-	TreeParserVisitor visitor(configuration);
-	TreeParserActionFactory factory(visitor);
+	TreeParserVisitor			visitor(configuration);
+	TreeParserActionFactory			factory(visitor);
+
 	configureToolInvocationForPlatform(tool);
 
 	int					result(tool.run(&factory));

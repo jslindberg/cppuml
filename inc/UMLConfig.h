@@ -243,11 +243,11 @@ public:
 	std::set<std::string>::const_iterator	beginTargetClasses(void) const			{ return m_settings.m_targetClasses.begin(); }
 	std::set<std::string>::const_iterator	endTargetClasses(void) const			{ return m_settings.m_targetClasses.end(); }
 
-	void				addTargetFunction(const std::string & newTarget) { m_settings.m_targetFunctions.insert(newTarget); }
+	void				addTargetFunction(const std::string & newTarget)	{ m_settings.m_targetFunctions.insert(newTarget); }
 	std::set<std::string>::const_iterator	beginTargetFunctions(void) const		{ return m_settings.m_targetFunctions.begin();}
 	std::set<std::string>::const_iterator	endTargetFunctions(void) const			{ return m_settings.m_targetFunctions.end(); }
 
-	void				addExcludeClass(const std::string & newExclude)	{ m_settings.m_excludeClasses.insert(newExclude); }
+	void				addExcludeClass(const std::string & newExclude)		{ m_settings.m_excludeClasses.insert(newExclude); }
 	std::set<std::string>::const_iterator	beginExcludeClasses(void) const			{ return m_settings.m_excludeClasses.begin(); }
 	std::set<std::string>::const_iterator	endExcludeClasses(void) const			{ return m_settings.m_excludeClasses.end(); }
 
@@ -295,11 +295,11 @@ public:
 	void				setDrawLocationComments(bool newFlag)			{ m_settings.m_drawLocationComments = newFlag; }
 	void				clearDrawLocationComments(void)				{ m_settings.m_drawLocationComments = false; }
 
-	void				setDrawCallLocationComments(bool newFlag)	{ m_settings.m_drawCallLocationComments = newFlag; }
-	void				clearDrawCallLocationComments(void)		{ m_settings.m_drawCallLocationComments = false; }
+	void				setDrawCallLocationComments(bool newFlag)		{ m_settings.m_drawCallLocationComments = newFlag; }
+	void				clearDrawCallLocationComments(void)			{ m_settings.m_drawCallLocationComments = false; }
 
-	void				setDrawBlockLocationComments(bool newFlag)	{ m_settings.m_drawBlockLocationComments = newFlag; }
-	void				clearDrawBlockLocationComments(void)		{ m_settings.m_drawBlockLocationComments = false; }
+	void				setDrawBlockLocationComments(bool newFlag)		{ m_settings.m_drawBlockLocationComments = newFlag; }
+	void				clearDrawBlockLocationComments(void)			{ m_settings.m_drawBlockLocationComments = false; }
 
 	void				setDrawTypedefComments(bool newFlag)			{ m_settings.m_drawTypedefComments = newFlag; }
 	void				clearDrawTypedefComments(void)				{ m_settings.m_drawTypedefComments = false; }
@@ -363,7 +363,7 @@ public:
 	void				clearSkipSTDObjects(void)				{ m_settings.m_skipSTDObjects = false; }
 
 	void				setNoDrawCreate(bool newFlag)				{ m_settings.m_noDrawCreate = newFlag; }
-	void				clearNoDrawCreate(void)				{ m_settings.m_noDrawCreate = false; }
+	void				clearNoDrawCreate(void)					{ m_settings.m_noDrawCreate = false; }
 
 	void				recordLocation
 					  (std::shared_ptr<UML::CommonStructure::Element> element,
@@ -383,22 +383,22 @@ public:
 	std::set<std::string>::const_iterator	endNoDrawFunctions(void) const			{ return m_settings.m_noDrawFunctions.end(); }
 
 	void					addNoDescendFunction(const std::string & newTarget)
-											{ m_settings.m_noDescendFunctions.insert(newTarget); }
-	std::set<std::string>::const_iterator	beginNoDescendFunctions(void) const	{ return m_settings.m_noDescendFunctions.begin();}
-	std::set<std::string>::const_iterator	endNoDescendFunctions(void) const	{ return m_settings.m_noDescendFunctions.end(); }
+												{ m_settings.m_noDescendFunctions.insert(newTarget); }
+	std::set<std::string>::const_iterator	beginNoDescendFunctions(void) const		{ return m_settings.m_noDescendFunctions.begin();}
+	std::set<std::string>::const_iterator	endNoDescendFunctions(void) const		{ return m_settings.m_noDescendFunctions.end(); }
 
 	void					addIgnoredMacro(const std::string & newMacro)
-											{ m_settings.m_ignoredMacros.insert(newMacro); }
-	std::set<std::string>::const_iterator	beginIgnoredMacros(void) const		{ return m_settings.m_ignoredMacros.begin(); }
-	std::set<std::string>::const_iterator	endIgnoredMacros(void) const		{ return m_settings.m_ignoredMacros.end(); }
+												{ m_settings.m_ignoredMacros.insert(newMacro); }
+	std::set<std::string>::const_iterator	beginIgnoredMacros(void) const			{ return m_settings.m_ignoredMacros.begin(); }
+	std::set<std::string>::const_iterator	endIgnoredMacros(void) const			{ return m_settings.m_ignoredMacros.end(); }
 
 	void				setMaxDescent(const std::string & newMax);
-	unsigned			getMaxDescent(void) const			{ return m_settings.m_maxDescent; }
+	unsigned			getMaxDescent(void) const				{ return m_settings.m_maxDescent; }
 
-	void				setPublicOnly(bool newFlag)			{ m_settings.m_publicOnly = newFlag; }
-	void				clearPublicOnly(void)				{ m_settings.m_publicOnly = false; }
-	void				setPublicOnlyAbstractness(bool newFlag)		{ m_settings.m_publicOnlyAbstractness = newFlag; }
-	void				clearPublicOnlyAbstractness(void)		{ m_settings.m_publicOnlyAbstractness = false; }
+	void				setPublicOnly(bool newFlag)				{ m_settings.m_publicOnly = newFlag; }
+	void				clearPublicOnly(void)					{ m_settings.m_publicOnly = false; }
+	void				setPublicOnlyAbstractness(bool newFlag)			{ m_settings.m_publicOnlyAbstractness = newFlag; }
+	void				clearPublicOnlyAbstractness(void)			{ m_settings.m_publicOnlyAbstractness = false; }
 
 	//
 	// The functions below take a localFlags argument so that the calling function can control when the

@@ -349,7 +349,7 @@ private:
 
 class TreeParserAction : public clang::ASTFrontendAction
 {
-	TreeParserVisitor & m_visitor;
+	TreeParserVisitor &	m_visitor;
 public:
 	explicit TreeParserAction(TreeParserVisitor & visitor) : m_visitor(visitor) {}
 	void EndSourceFileAction() override { m_visitor.endTranslationUnit(); }
@@ -362,7 +362,7 @@ public:
 
 class TreeParserActionFactory : public clang::tooling::FrontendActionFactory
 {
-	TreeParserVisitor & m_visitor;
+	TreeParserVisitor &	m_visitor;
 public:
 	explicit TreeParserActionFactory(TreeParserVisitor & visitor) : m_visitor(visitor) {}
 	std::unique_ptr<clang::FrontendAction> create() override
