@@ -81,6 +81,18 @@ before setting a plain default. Parser code uses `setDefaultValue()` directly.
 The exporter continues to support ordinary `ValueSpecification` defaults and
 plain inherited default strings.
 
+Plain textual values use `LiteralStringImpl`, derived from the metamodel's
+`LiteralString`. It uses inherited `_value` storage and overrides `stringValue()`
+and numeric/boolean conversions to preserve application behavior. Multiplicity
+text (including symbolic bounds and `*`) and fixed guard labels therefore keep
+their existing exporter behavior without metamodel or exporter changes.
+
+Numeric values use `LiteralIntegerImpl`, derived from the metamodel's
+`LiteralInteger`. It uses inherited `_value` storage and overrides `stringValue()`
+and numeric/boolean conversions to preserve application behavior. Multiplicity
+text (including symbolic bounds and `*`) and fixed guard labels therefore keep
+their existing exporter behavior without metamodel or exporter changes.
+
 Existing type objects and nested template bindings remain associated with their
 owners. Neither intermediate default fields nor expression actual names select a
 configuration-dependent string during extraction. `getTemplateBindingString`,

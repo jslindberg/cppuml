@@ -34,6 +34,8 @@
 #include <Generalization.h>
 #include <Interaction.h>
 #include <InteractionOperand.h>
+#include <LiteralInteger.h>
+#include <LiteralString.h>
 #include <Message.h>
 #include <Operation.h>
 #include <Package.h>
@@ -212,18 +214,17 @@ public:
 	using UML::Interactions::Message::setMessageKind;
 };
 
-class StringValueSpecification : public virtual UML::Values::ValueSpecification
+// Use inherited literal storage while preserving application conversion behavior.
+class LiteralStringImpl : public virtual UML::Values::LiteralString
 {
-private:
-	std::string	m_value;
 public:
-	StringValueSpecification(const std::string & value) : m_value(value)	{}
+	LiteralStringImpl(const std::string & value)	{ setValue(value); }
 
 	virtual bool	booleanValue(void)
 	{
 		try
 		{
-			return std::stod(m_value) != 0.0;
+			return std::stod(_value) != 0.0;
 		}
 		catch (...)
 		{
@@ -235,7 +236,7 @@ public:
 	{
 		try
 		{
-			return std::stol(m_value);
+			return std::stol(_value);
 		}
 		catch (...)
 		{
@@ -247,7 +248,7 @@ public:
 	{
 		try
 		{
-			return std::stod(m_value);
+			return std::stod(_value);
 		}
 		catch (...)
 		{
@@ -255,19 +256,17 @@ public:
 		}
 	}
 
-	virtual std::string	stringValue(void)				{ return m_value; }
+	virtual std::string	stringValue(void)				{ return _value; }
 };
-class IntegerValueSpecification : public virtual UML::Values::ValueSpecification
+class LiteralIntegerImpl : public virtual UML::Values::LiteralInteger
 {
-private:
-	unsigned long	m_value;
 public:
-	IntegerValueSpecification(unsigned long value) : m_value(value)	{}
+	LiteralIntegerImpl(unsigned long value)				{ setValue(value); }
 
-	virtual bool		booleanValue(void)			{ return m_value != 0; }
-	virtual long		integerValue(void)			{ return static_cast<long>(m_value); }
-	virtual double		realValue(void)				{ return static_cast<double>(m_value); }
-	virtual std::string	stringValue(void)			{ return std::to_string(m_value); }
+	virtual bool		booleanValue(void)			{ return _value != 0; }
+	virtual long		integerValue(void)			{ return static_cast<long>(_value); }
+	virtual double		realValue(void)				{ return static_cast<double>(_value); }
+	virtual std::string	stringValue(void)			{ return std::to_string(_value); }
 };
 
 #endif // UMLIMPLEMENTATIONS_H

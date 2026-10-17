@@ -532,25 +532,25 @@ void addAttributes(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 		{
 			if (cardinality == "*")
 			{
-				attribute->setLowerValue(std::make_shared<IntegerValueSpecification>(0));
-				attribute->setUpperValue(std::make_shared<StringValueSpecification>("*"));
+				attribute->setLowerValue(std::make_shared<LiteralIntegerImpl>(0));
+				attribute->setUpperValue(std::make_shared<LiteralStringImpl>("*"));
 			}
 			else if (isNumericCardinality)
 			{
 				const unsigned long exactExtent(std::strtoul(cardinality.c_str(), nullptr, 10));
-				attribute->setLowerValue(std::make_shared<IntegerValueSpecification>(exactExtent));
-				attribute->setUpperValue(std::make_shared<IntegerValueSpecification>(exactExtent));
+				attribute->setLowerValue(std::make_shared<LiteralIntegerImpl>(exactExtent));
+				attribute->setUpperValue(std::make_shared<LiteralIntegerImpl>(exactExtent));
 			}
 			else
 			{
-				attribute->setLowerValue(std::make_shared<StringValueSpecification>(cardinality));
-				attribute->setUpperValue(std::make_shared<StringValueSpecification>(cardinality));
+				attribute->setLowerValue(std::make_shared<LiteralStringImpl>(cardinality));
+				attribute->setUpperValue(std::make_shared<LiteralStringImpl>(cardinality));
 			}
 		}
 		else
 		{
-			attribute->setLowerValue(std::make_shared<IntegerValueSpecification>(1));
-			attribute->setUpperValue(std::make_shared<IntegerValueSpecification>(1));
+			attribute->setLowerValue(std::make_shared<LiteralIntegerImpl>(1));
+			attribute->setUpperValue(std::make_shared<LiteralIntegerImpl>(1));
 		}
 	}
 }

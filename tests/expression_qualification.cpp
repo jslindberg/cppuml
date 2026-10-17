@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iostream>
 #include <functional>
+#include <cmath>
 #include <map>
 #include <set>
 #include <cstdlib>
@@ -73,10 +74,24 @@ static void checkNotation()
 	require(owned->stringValue() == "!(call())" &&
 	  owned->selectForm(ExpressionNotation::ReceiverQualified) == "!(Receiver::call())", "Composition/lifetime failed");
 	UMLConfig config;
-	auto ordinary = std::make_shared<StringValueSpecification>("ordinary");
+	auto ordinary = std::make_shared<LiteralStringImpl>("ordinary");
 	require(PlantUMLHelpers::expressionText(config, ordinary) == "ordinary", "Ordinary value changed");
 	config.setQualifyExprCallees(true);
 	require(PlantUMLHelpers::expressionText(config, ordinary) == "ordinary", "Ordinary value qualification changed");
+	std::shared_ptr<UML::Values::LiteralString> literal = ordinary;
+	require(literal->getValue() == "ordinary", "Literal constructor did not initialize inherited storage");
+	literal->setValue("12.5");
+	require(literal->stringValue() == "12.5" && literal->integerValue() == 12 &&
+	  literal->realValue() == 12.5 && literal->booleanValue(), "Literal mutation/conversion compatibility failed");
+	literal->setValue("4 * N");
+	require(literal->stringValue() == "4 * N" && literal->integerValue() == 4, "Symbolic multiplicity compatibility failed");
+	literal->setValue("*");
+	auto attribute = std::make_shared<AttributeImpl>();
+	attribute->setUpperValue(literal);
+	require(attribute->getUpper() == std::numeric_limits<unsigned long>::max(), "Unlimited multiplicity changed");
+	literal->clearValue();
+	require(literal->stringValue().empty() && literal->integerValue() == 0 && !literal->booleanValue() &&
+	  std::isnan(literal->realValue()), "Cleared/invalid literal conversion compatibility failed");
 	auto parameter = std::make_shared<ParameterImpl>();
 	parameter->setDefaultValue(owned);
 	require(parameter->getDefaultKW() == "!(call())", "Parameter compatibility getter lost notation");

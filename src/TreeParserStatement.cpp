@@ -891,7 +891,7 @@ void buildSwitchStmt(std::shared_ptr<UML::StructuredClassifiers::Class> owningCl
 		}
 		else if (clang::isa<clang::DefaultStmt>(switchCaseStatement))
 		{
-			std::shared_ptr<StringValueSpecification>	caseValue(new StringValueSpecification("default"));
+			std::shared_ptr<LiteralStringImpl>	caseValue(new LiteralStringImpl("default"));
 
 			caseConstraint->setSpecification(caseValue);
 		}
@@ -3157,7 +3157,7 @@ void buildArrayInitLoopExpr(std::shared_ptr<UML::StructuredClassifiers::Class> o
 
 	std::string							cString(llvmString.begin(), llvmString.end());
 	std::shared_ptr<UML::Interactions::InteractionConstraint>	caseConstraint(new UML::Interactions::InteractionConstraint);
-	std::shared_ptr<StringValueSpecification>			caseValue(new StringValueSpecification(cString));
+	std::shared_ptr<LiteralStringImpl>				caseValue(new LiteralStringImpl(cString));
 
 	caseConstraint->setSpecification(caseValue);
 
