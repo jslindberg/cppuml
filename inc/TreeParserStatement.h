@@ -26,6 +26,7 @@
 #define TREEPARSERSTATEMENT_H
 
 #include <InteractionsEnumerations.h>
+#include "ExpressionNotation.h"
 
 #include <memory>
 #include <sstream>
@@ -191,7 +192,7 @@ namespace TreeParserStatement
 	//
 	std::shared_ptr<UML::Interactions::InteractionOperand>	buildBlockStatement(UML::Interactions::InteractionOperatorKind interactionOperator,
 								  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
-								  const std::string & constraintString);
+								  const ExpressionText & constraintText);
 
 	//
 	// Get the text of the provided literal expression.  This will be some type of string or numeric representation.
@@ -216,9 +217,9 @@ namespace TreeParserStatement
 								  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 								  const clang::Expr * expression,
 								  TreeParserVisitor * treeParser);
-	std::stringstream &			buildExpression
+	ExpressionText &			buildExpression
 								  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-								  std::stringstream & sstream,
+								  ExpressionText & sstream,
 								  const clang::Expr * expression,
 								  TreeParserVisitor * treeParser);
 
@@ -361,9 +362,9 @@ void					buildCXXRewrittenBinaryOperator
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXRewrittenBinaryOperator * cxxRewrittenBinaryOperator,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXRewrittenBinaryOperator
+ExpressionText &			buildCXXRewrittenBinaryOperator
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXRewrittenBinaryOperator * cxxRewrittenBinaryOperator,
 							  TreeParserVisitor * treeParser);
 void					buildCXXBoolLiteralExpr
@@ -372,9 +373,9 @@ void					buildCXXBoolLiteralExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXBoolLiteralExpr * cxxBoolLiteralExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXBoolLiteralExpr
+ExpressionText &			buildCXXBoolLiteralExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXBoolLiteralExpr * cxxBoolLiteralExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXNullPtrLiteralExpr
@@ -383,9 +384,9 @@ void					buildCXXNullPtrLiteralExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXNullPtrLiteralExpr * cxxNullPtrLiteralExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXNullPtrLiteralExpr
+ExpressionText &			buildCXXNullPtrLiteralExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXNullPtrLiteralExpr * cxxNullPtrLiteralExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXStdInitializerListExpr
@@ -394,9 +395,9 @@ void					buildCXXStdInitializerListExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXStdInitializerListExpr * cxxStdInitializerListExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXStdInitializerListExpr
+ExpressionText &			buildCXXStdInitializerListExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXStdInitializerListExpr * cxxStdInitializerListExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXTypeidExpr
@@ -405,9 +406,9 @@ void					buildCXXTypeidExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXTypeidExpr * cxxTypeidExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXTypeidExpr
+ExpressionText &			buildCXXTypeidExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXTypeidExpr * cxxTypeidExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXThisExpr
@@ -416,9 +417,9 @@ void					buildCXXThisExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXThisExpr * cxxThisExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXThisExpr
+ExpressionText &			buildCXXThisExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXThisExpr * cxxThisExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXThrowExpr
@@ -427,9 +428,9 @@ void					buildCXXThrowExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXThrowExpr * cxxThrowExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXThrowExpr
+ExpressionText &			buildCXXThrowExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXThrowExpr * cxxThrowExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXDefaultArgExpr
@@ -438,9 +439,9 @@ void					buildCXXDefaultArgExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXDefaultArgExpr * cxxDefaultArgExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXDefaultArgExpr
+ExpressionText &			buildCXXDefaultArgExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXDefaultArgExpr * cxxDefaultArgExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXDefaultInitExpr
@@ -449,9 +450,9 @@ void					buildCXXDefaultInitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXDefaultInitExpr * cxxDefaultInitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXDefaultInitExpr
+ExpressionText &			buildCXXDefaultInitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXDefaultInitExpr * cxxDefaultInitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXBindTemporaryExpr
@@ -460,9 +461,9 @@ void					buildCXXBindTemporaryExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXBindTemporaryExpr * cxxBindTemporaryExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXBindTemporaryExpr
+ExpressionText &			buildCXXBindTemporaryExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXBindTemporaryExpr * cxxBindTemporaryExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXConstructExpr
@@ -471,9 +472,9 @@ void					buildCXXConstructExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXConstructExpr * cxxConstructExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXConstructExpr
+ExpressionText &			buildCXXConstructExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXConstructExpr * cxxConstructExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXInheritedCtorInitExpr
@@ -482,9 +483,9 @@ void					buildCXXInheritedCtorInitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXInheritedCtorInitExpr * cxxInheritedCtorInitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXInheritedCtorInitExpr
+ExpressionText &			buildCXXInheritedCtorInitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXInheritedCtorInitExpr * cxxInheritedCtorInitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildLambdaExpr
@@ -493,9 +494,9 @@ void					buildLambdaExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::LambdaExpr * lambdaExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildLambdaExpr
+ExpressionText &			buildLambdaExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::LambdaExpr * lambdaExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXScalarValueInitExpr
@@ -504,9 +505,9 @@ void					buildCXXScalarValueInitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXScalarValueInitExpr * cxxScalarValueInitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXScalarValueInitExpr
+ExpressionText &			buildCXXScalarValueInitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXScalarValueInitExpr * cxxScalarValueInitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXNewExpr
@@ -515,9 +516,9 @@ void					buildCXXNewExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXNewExpr * cxxNewExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXNewExpr
+ExpressionText &			buildCXXNewExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXNewExpr * cxxNewExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXDeleteExpr
@@ -526,9 +527,9 @@ void					buildCXXDeleteExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXDeleteExpr * cxxDeleteExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXDeleteExpr
+ExpressionText &			buildCXXDeleteExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXDeleteExpr * cxxDeleteExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXPseudoDestructorExpr
@@ -537,9 +538,9 @@ void					buildCXXPseudoDestructorExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXPseudoDestructorExpr * cxxPseudoDestructorExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXPseudoDestructorExpr
+ExpressionText &			buildCXXPseudoDestructorExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXPseudoDestructorExpr * cxxPseudoDestructorExpr,
 							  TreeParserVisitor * treeParser);
 void					buildTypeTraitExpr
@@ -548,9 +549,9 @@ void					buildTypeTraitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::TypeTraitExpr * typeTraitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildTypeTraitExpr
+ExpressionText &			buildTypeTraitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::TypeTraitExpr * typeTraitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildArrayTypeTraitExpr
@@ -559,9 +560,9 @@ void					buildArrayTypeTraitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ArrayTypeTraitExpr * arrayTypeTraitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildArrayTypeTraitExpr
+ExpressionText &			buildArrayTypeTraitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ArrayTypeTraitExpr * arrayTypeTraitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildExpressionTraitExpr
@@ -570,9 +571,9 @@ void					buildExpressionTraitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ExpressionTraitExpr * expressionTraitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildExpressionTraitExpr
+ExpressionText &			buildExpressionTraitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ExpressionTraitExpr * expressionTraitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildOverloadExpr
@@ -581,9 +582,9 @@ void					buildOverloadExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::OverloadExpr * overloadExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildOverloadExpr
+ExpressionText &			buildOverloadExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::OverloadExpr * overloadExpr,
 							  TreeParserVisitor * treeParser);
 void					buildDependentScopeDeclRefExpr
@@ -592,9 +593,9 @@ void					buildDependentScopeDeclRefExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::DependentScopeDeclRefExpr * dependentScopeDeclRefExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildDependentScopeDeclRefExpr
+ExpressionText &			buildDependentScopeDeclRefExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::DependentScopeDeclRefExpr * dependentScopeDeclRefExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXUnresolvedConstructExpr
@@ -603,9 +604,9 @@ void					buildCXXUnresolvedConstructExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXUnresolvedConstructExpr * cxxUnresolvedConstructExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXUnresolvedConstructExpr
+ExpressionText &			buildCXXUnresolvedConstructExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXUnresolvedConstructExpr * cxxUnresolvedConstructExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXDependentScopeMemberExpr
@@ -614,9 +615,9 @@ void					buildCXXDependentScopeMemberExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXDependentScopeMemberExpr * cxxDependentScopeMemberExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXDependentScopeMemberExpr
+ExpressionText &			buildCXXDependentScopeMemberExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXDependentScopeMemberExpr * cxxDependentScopeMemberExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXNoexceptExpr
@@ -625,9 +626,9 @@ void					buildCXXNoexceptExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXNoexceptExpr * cxxNoexceptExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXNoexceptExpr
+ExpressionText &			buildCXXNoexceptExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXNoexceptExpr * cxxNoexceptExpr,
 							  TreeParserVisitor * treeParser);
 void					buildPackExpansionExpr
@@ -636,9 +637,9 @@ void					buildPackExpansionExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::PackExpansionExpr * packExpansionExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildPackExpansionExpr
+ExpressionText &			buildPackExpansionExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::PackExpansionExpr * packExpansionExpr,
 							  TreeParserVisitor * treeParser);
 void					buildSizeOfPackExpr
@@ -647,9 +648,9 @@ void					buildSizeOfPackExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::SizeOfPackExpr * sizeOfPackExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildSizeOfPackExpr
+ExpressionText &			buildSizeOfPackExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::SizeOfPackExpr * sizeOfPackExpr,
 							  TreeParserVisitor * treeParser);
 void					buildSubstNonTypeTemplateParmExpr
@@ -658,9 +659,9 @@ void					buildSubstNonTypeTemplateParmExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::SubstNonTypeTemplateParmExpr * substNonTypeTemplateParmExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildSubstNonTypeTemplateParmExpr
+ExpressionText &			buildSubstNonTypeTemplateParmExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::SubstNonTypeTemplateParmExpr * substNonTypeTemplateParmExpr,
 							  TreeParserVisitor * treeParser);
 void					buildSubstNonTypeTemplateParmPackExpr
@@ -670,9 +671,9 @@ void					buildSubstNonTypeTemplateParmPackExpr
 							  const clang::SubstNonTypeTemplateParmPackExpr *
 							    substNonTypeTemplateParmPackExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildSubstNonTypeTemplateParmPackExpr
+ExpressionText &			buildSubstNonTypeTemplateParmPackExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::SubstNonTypeTemplateParmPackExpr *
 							    substNonTypeTemplateParmPackExpr,
 							    TreeParserVisitor * treeParser);
@@ -682,9 +683,9 @@ void					buildFunctionParmPackExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::FunctionParmPackExpr * functionParmPackExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildFunctionParmPackExpr
+ExpressionText &			buildFunctionParmPackExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::FunctionParmPackExpr * functionParmPackExpr,
 							  TreeParserVisitor * treeParser);
 void					buildMaterializeTemporaryExpr
@@ -693,9 +694,9 @@ void					buildMaterializeTemporaryExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::MaterializeTemporaryExpr * materializeTemporaryExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildMaterializeTemporaryExpr
+ExpressionText &			buildMaterializeTemporaryExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::MaterializeTemporaryExpr * materializeTemporaryExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCXXFoldExpr
@@ -704,9 +705,9 @@ void					buildCXXFoldExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CXXFoldExpr * cxxFoldExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCXXFoldExpr
+ExpressionText &			buildCXXFoldExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CXXFoldExpr * cxxFoldExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCoroutineSuspendExpr
@@ -715,9 +716,9 @@ void					buildCoroutineSuspendExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CoroutineSuspendExpr * coroutineSuspendExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCoroutineSuspendExpr
+ExpressionText &			buildCoroutineSuspendExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CoroutineSuspendExpr * coroutineSuspendExpr,
 							  TreeParserVisitor * treeParser);
 void					buildDependentCoawaitExpr
@@ -726,9 +727,9 @@ void					buildDependentCoawaitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::DependentCoawaitExpr * dependentCoawaitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildDependentCoawaitExpr
+ExpressionText &			buildDependentCoawaitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::DependentCoawaitExpr * dependentCoawaitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildFullExpr
@@ -737,9 +738,9 @@ void					buildFullExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::FullExpr * fullExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildFullExpr
+ExpressionText &			buildFullExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::FullExpr * fullExpr,
 							  TreeParserVisitor * treeParser);
 void					buildOpaqueValueExpr
@@ -748,9 +749,9 @@ void					buildOpaqueValueExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::OpaqueValueExpr * opaqueValueExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildOpaqueValueExpr
+ExpressionText &			buildOpaqueValueExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::OpaqueValueExpr * opaqueValueExpr,
 							  TreeParserVisitor * treeParser);
 void					buildDeclRefExpr
@@ -759,9 +760,9 @@ void					buildDeclRefExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::DeclRefExpr * declRefExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildDeclRefExpr
+ExpressionText &			buildDeclRefExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::DeclRefExpr * declRefExpr,
 							  TreeParserVisitor * treeParser);
 void					buildIntegerLiteral
@@ -770,9 +771,9 @@ void					buildIntegerLiteral
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::IntegerLiteral * integerLiteral,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildIntegerLiteral
+ExpressionText &			buildIntegerLiteral
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::IntegerLiteral * integerLiteral,
 							  TreeParserVisitor * treeParser);
 void					buildFixedPointLiteral
@@ -781,9 +782,9 @@ void					buildFixedPointLiteral
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::FixedPointLiteral * fixedPointLiteral,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildFixedPointLiteral
+ExpressionText &			buildFixedPointLiteral
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::FixedPointLiteral * fixedPointLiteral,
 							  TreeParserVisitor * treeParser);
 void					buildCharacterLiteral
@@ -792,9 +793,9 @@ void					buildCharacterLiteral
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CharacterLiteral * characterLiteral,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCharacterLiteral
+ExpressionText &			buildCharacterLiteral
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CharacterLiteral * characterLiteral,
 							  TreeParserVisitor * treeParser);
 void					buildFloatingLiteral
@@ -803,9 +804,9 @@ void					buildFloatingLiteral
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::FloatingLiteral * floatingLiteral,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildFloatingLiteral
+ExpressionText &			buildFloatingLiteral
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::FloatingLiteral * floatingLiteral,
 							  TreeParserVisitor * treeParser);
 void					buildImaginaryLiteral
@@ -814,9 +815,9 @@ void					buildImaginaryLiteral
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ImaginaryLiteral * imaginaryLiteral,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildImaginaryLiteral
+ExpressionText &			buildImaginaryLiteral
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ImaginaryLiteral * imaginaryLiteral,
 							  TreeParserVisitor * treeParser);
 void					buildStringLiteral
@@ -825,9 +826,9 @@ void					buildStringLiteral
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::StringLiteral * stringLiteral,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildStringLiteral
+ExpressionText &			buildStringLiteral
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::StringLiteral * stringLiteral,
 							  TreeParserVisitor * treeParser);
 void					buildPredefinedExpr
@@ -836,9 +837,9 @@ void					buildPredefinedExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::PredefinedExpr * predefinedExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildPredefinedExpr
+ExpressionText &			buildPredefinedExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::PredefinedExpr * predefinedExpr,
 							  TreeParserVisitor * treeParser);
 void					buildParenExpr
@@ -847,9 +848,9 @@ void					buildParenExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ParenExpr * parenExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildParenExpr
+ExpressionText &			buildParenExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ParenExpr * parenExpr,
 							  TreeParserVisitor * treeParser);
 void					buildUnaryOperator
@@ -858,9 +859,9 @@ void					buildUnaryOperator
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::UnaryOperator * unaryOperator,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildUnaryOperator
+ExpressionText &			buildUnaryOperator
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::UnaryOperator * unaryOperator,
 							  TreeParserVisitor * treeParser);
 void					buildOffsetOfExpr
@@ -869,9 +870,9 @@ void					buildOffsetOfExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::OffsetOfExpr * offsetOfExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildOffsetOfExpr
+ExpressionText &			buildOffsetOfExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::OffsetOfExpr * offsetOfExpr,
 							  TreeParserVisitor * treeParser);
 void					buildUnaryExprOrTypeTraitExpr
@@ -880,9 +881,9 @@ void					buildUnaryExprOrTypeTraitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::UnaryExprOrTypeTraitExpr * unaryExprOrTypeTraitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildUnaryExprOrTypeTraitExpr
+ExpressionText &			buildUnaryExprOrTypeTraitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::UnaryExprOrTypeTraitExpr * unaryExprOrTypeTraitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildArraySubscriptExpr
@@ -891,9 +892,9 @@ void					buildArraySubscriptExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ArraySubscriptExpr * arraySubscriptExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildArraySubscriptExpr
+ExpressionText &			buildArraySubscriptExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ArraySubscriptExpr * arraySubscriptExpr,
 							  TreeParserVisitor * treeParser);
 void					buildMatrixSubscriptExpr
@@ -902,9 +903,9 @@ void					buildMatrixSubscriptExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::MatrixSubscriptExpr * matrixSubscriptExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildMatrixSubscriptExpr
+ExpressionText &			buildMatrixSubscriptExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::MatrixSubscriptExpr * matrixSubscriptExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCallExpr
@@ -913,9 +914,9 @@ void					buildCallExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CallExpr * callExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCallExpr
+ExpressionText &			buildCallExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CallExpr * callExpr,
 							  TreeParserVisitor * treeParser);
 void					buildMemberExpr
@@ -924,9 +925,9 @@ void					buildMemberExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::MemberExpr * memberExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildMemberExpr
+ExpressionText &			buildMemberExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::MemberExpr * memberExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCompoundLiteralExpr
@@ -935,9 +936,9 @@ void					buildCompoundLiteralExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CompoundLiteralExpr * compoundLiteralExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCompoundLiteralExpr
+ExpressionText &			buildCompoundLiteralExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CompoundLiteralExpr * compoundLiteralExpr,
 							  TreeParserVisitor * treeParser);
 void					buildCastExpr
@@ -946,9 +947,9 @@ void					buildCastExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::CastExpr * castExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildCastExpr
+ExpressionText &			buildCastExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::CastExpr * castExpr,
 							  TreeParserVisitor * treeParser);
 void					buildBinaryOperator
@@ -957,9 +958,9 @@ void					buildBinaryOperator
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::BinaryOperator * binaryOperator,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildBinaryOperator
+ExpressionText &			buildBinaryOperator
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::BinaryOperator * binaryOperator,
 							  TreeParserVisitor * treeParser);
 void					buildConditionalOperator
@@ -968,9 +969,9 @@ void					buildConditionalOperator
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ConditionalOperator * conditionalOperator,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildConditionalOperator
+ExpressionText &			buildConditionalOperator
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ConditionalOperator * conditionalOperator,
 							  TreeParserVisitor * treeParser);
 void					buildBinaryConditionalOperator
@@ -979,9 +980,9 @@ void					buildBinaryConditionalOperator
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::BinaryConditionalOperator * binaryConditionalOperator,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildBinaryConditionalOperator
+ExpressionText &			buildBinaryConditionalOperator
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::BinaryConditionalOperator * binaryConditionalOperator,
 							  TreeParserVisitor * treeParser);
 void					buildAddrLabelExpr
@@ -990,9 +991,9 @@ void					buildAddrLabelExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::AddrLabelExpr * addrLabelExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildAddrLabelExpr
+ExpressionText &			buildAddrLabelExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::AddrLabelExpr * addrLabelExpr,
 							  TreeParserVisitor * treeParser);
 void					buildStmtExpr
@@ -1001,9 +1002,9 @@ void					buildStmtExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::StmtExpr * stmtExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildStmtExpr
+ExpressionText &			buildStmtExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::StmtExpr * stmtExpr,
 							  TreeParserVisitor * treeParser);
 void					buildShuffleVectorExpr
@@ -1012,9 +1013,9 @@ void					buildShuffleVectorExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ShuffleVectorExpr * shuffleVectorExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildShuffleVectorExpr
+ExpressionText &			buildShuffleVectorExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ShuffleVectorExpr * shuffleVectorExpr,
 							  TreeParserVisitor * treeParser);
 void					buildConvertVectorExpr
@@ -1023,9 +1024,9 @@ void					buildConvertVectorExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ConvertVectorExpr * convertVectorExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildConvertVectorExpr
+ExpressionText &			buildConvertVectorExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ConvertVectorExpr * convertVectorExpr,
 							  TreeParserVisitor * treeParser);
 void					buildChooseExpr
@@ -1034,9 +1035,9 @@ void					buildChooseExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ChooseExpr * chooseExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildChooseExpr
+ExpressionText &			buildChooseExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ChooseExpr * chooseExpr,
 							  TreeParserVisitor * treeParser);
 void					buildGNUNullExpr
@@ -1045,9 +1046,9 @@ void					buildGNUNullExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::GNUNullExpr * gNUNullExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildGNUNullExpr
+ExpressionText &			buildGNUNullExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::GNUNullExpr * gNUNullExpr,
 							  TreeParserVisitor * treeParser);
 void					buildVAArgExpr
@@ -1056,9 +1057,9 @@ void					buildVAArgExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::VAArgExpr * vAArgExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildVAArgExpr
+ExpressionText &			buildVAArgExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::VAArgExpr * vAArgExpr,
 							  TreeParserVisitor * treeParser);
 void					buildSourceLocExpr
@@ -1067,9 +1068,9 @@ void					buildSourceLocExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::SourceLocExpr * sourceLocExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildSourceLocExpr
+ExpressionText &			buildSourceLocExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::SourceLocExpr * sourceLocExpr,
 							  TreeParserVisitor * treeParser);
 void					buildInitListExpr
@@ -1078,9 +1079,9 @@ void					buildInitListExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::InitListExpr * initListExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildInitListExpr
+ExpressionText &			buildInitListExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::InitListExpr * initListExpr,
 							  TreeParserVisitor * treeParser);
 void					buildDesignatedInitExpr
@@ -1089,9 +1090,9 @@ void					buildDesignatedInitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::DesignatedInitExpr * designatedInitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildDesignatedInitExpr
+ExpressionText &			buildDesignatedInitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::DesignatedInitExpr * designatedInitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildNoInitExpr
@@ -1100,9 +1101,9 @@ void					buildNoInitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::NoInitExpr * noInitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildNoInitExpr
+ExpressionText &			buildNoInitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::NoInitExpr * noInitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildDesignatedInitUpdateExpr
@@ -1111,9 +1112,9 @@ void					buildDesignatedInitUpdateExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::DesignatedInitUpdateExpr * designatedInitUpdateExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildDesignatedInitUpdateExpr
+ExpressionText &			buildDesignatedInitUpdateExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::DesignatedInitUpdateExpr * designatedInitUpdateExpr,
 							  TreeParserVisitor * treeParser);
 void					buildArrayInitLoopExpr
@@ -1122,9 +1123,9 @@ void					buildArrayInitLoopExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ArrayInitLoopExpr * arrayInitLoopExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildArrayInitLoopExpr
+ExpressionText &			buildArrayInitLoopExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ArrayInitLoopExpr * arrayInitLoopExpr,
 							  TreeParserVisitor * treeParser);
 void					buildArrayInitIndexExpr
@@ -1133,9 +1134,9 @@ void					buildArrayInitIndexExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ArrayInitIndexExpr * arrayInitIndexExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildArrayInitIndexExpr
+ExpressionText &			buildArrayInitIndexExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ArrayInitIndexExpr * arrayInitIndexExpr,
 							  TreeParserVisitor * treeParser);
 void					buildImplicitValueInitExpr
@@ -1144,9 +1145,9 @@ void					buildImplicitValueInitExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ImplicitValueInitExpr * implicitValueInitExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildImplicitValueInitExpr
+ExpressionText &			buildImplicitValueInitExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ImplicitValueInitExpr * implicitValueInitExpr,
 							  TreeParserVisitor * treeParser);
 void					buildParenListExpr
@@ -1155,9 +1156,9 @@ void					buildParenListExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ParenListExpr * parenListExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildParenListExpr
+ExpressionText &			buildParenListExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ParenListExpr * parenListExpr,
 							  TreeParserVisitor * treeParser);
 void					buildGenericSelectionExpr
@@ -1166,9 +1167,9 @@ void					buildGenericSelectionExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::GenericSelectionExpr * genericSelectionExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildGenericSelectionExpr
+ExpressionText &			buildGenericSelectionExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::GenericSelectionExpr * genericSelectionExpr,
 							  TreeParserVisitor * treeParser);
 void					buildExtVectorElementExpr
@@ -1177,9 +1178,9 @@ void					buildExtVectorElementExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::ExtVectorElementExpr * extVectorElementExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildExtVectorElementExpr
+ExpressionText &			buildExtVectorElementExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::ExtVectorElementExpr * extVectorElementExpr,
 							  TreeParserVisitor * treeParser);
 void					buildBlockExpr
@@ -1188,9 +1189,9 @@ void					buildBlockExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::BlockExpr * blockExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildBlockExpr
+ExpressionText &			buildBlockExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::BlockExpr * blockExpr,
 							  TreeParserVisitor * treeParser);
 void					buildAsTypeExpr
@@ -1199,9 +1200,9 @@ void					buildAsTypeExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::AsTypeExpr * asTypeExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildAsTypeExpr
+ExpressionText &			buildAsTypeExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::AsTypeExpr * asTypeExpr,
 							  TreeParserVisitor * treeParser);
 void					buildPseudoObjectExpr
@@ -1210,9 +1211,9 @@ void					buildPseudoObjectExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::PseudoObjectExpr * pseudoObjectExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildPseudoObjectExpr
+ExpressionText &			buildPseudoObjectExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::PseudoObjectExpr * pseudoObjectExpr,
 							  TreeParserVisitor * treeParser);
 void					buildAtomicExpr
@@ -1221,9 +1222,9 @@ void					buildAtomicExpr
 							  std::shared_ptr<UML::Interactions::InteractionFragment> fragment,
 							  const clang::AtomicExpr * atomicExpr,
 							  TreeParserVisitor * treeParser);
-std::stringstream &			buildAtomicExpr
+ExpressionText &			buildAtomicExpr
 							  (std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,
-							  std::stringstream & sstream,
+							  ExpressionText & sstream,
 							  const clang::AtomicExpr * atomicExpr,
 							  TreeParserVisitor * treeParser);
 }

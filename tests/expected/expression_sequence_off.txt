@@ -1,0 +1,33 @@
+@startuml
+
+participant "expressions::Sample" as expressions_Sample
+
+participant "expressions::Receiver" as expressions_Receiver
+participant "expressions::ReceiverTemplate" as expressions_ReceiverTemplate
+
+' ---- Messages ==================================
+== expressions::Sample::run ==
+[-> expressions_Sample : run
+create expressions_Receiver
+expressions_Sample -> expressions_Receiver : Receiver(void) : void
+expressions_Sample <-- expressions_Receiver : Receiver
+create expressions_ReceiverTemplate
+expressions_Sample -> expressions_ReceiverTemplate : ReceiverTemplate(void) : void
+expressions_Sample <-- expressions_ReceiverTemplate : ReceiverTemplate
+alt value(value(2))
+else else
+end
+loop value(0)
+end
+loop value(0)
+end
+loop value(i)
+end
+alt default
+else 1
+end
+alt value(value(1)) && operator(receiver, 2)
+end
+[<-- expressions_Sample : run
+
+@enduml

@@ -1,0 +1,194 @@
+@startuml
+
+class AttributeImpl as "AttributeImpl"
+class AttributeImpl {
+	{field} -m_bitWidth : std::__1::shared_ptr<_Tp : ExpressionNotation>
+--
+	{method} +AttributeImpl(_ : inout AttributeImpl) : void
+	{method} +AttributeImpl(_ : inout AttributeImpl) : void
+	{method} +AttributeImpl(void) : void
+	{method} +~AttributeImpl(void) : void
+	{method} +setBitWidth(width : in shared_ptr<_Tp : ExpressionNotation>) : void
+	{method} +getBitWidth(void) : shared_ptr<_Tp : ExpressionNotation> <<const>>
+	{method} +isAttribute(void) : bool <<const>>
+	{method} +getLower(void) : long <<const>>
+	{method} +getUpper(void) : unsigned long <<const>>
+	{method} +operator=(_ : inout AttributeImpl) : AttributeImpl
+	{method} +operator=(_ : inout AttributeImpl) : AttributeImpl
+}
+class UML_Classification_Property as "UML::Classification::Property"
+class UML_Classification_Property
+class UML_StructuredClassifiers_ConnectableElement as "UML::StructuredClassifiers::ConnectableElement"
+class UML_StructuredClassifiers_ConnectableElement
+class UML_CommonStructure_TypedElement as "UML::CommonStructure::TypedElement"
+class UML_CommonStructure_TypedElement
+class UML_CommonStructure_NamedElement as "UML::CommonStructure::NamedElement"
+class UML_CommonStructure_NamedElement
+class UML_CommonStructure_Element as "UML::CommonStructure::Element"
+class UML_CommonStructure_Element
+class UML_CommonStructure_ParameterableElement as "UML::CommonStructure::ParameterableElement"
+class UML_CommonStructure_ParameterableElement
+class UML_Deployments_DeploymentTarget as "UML::Deployments::DeploymentTarget"
+class UML_Deployments_DeploymentTarget
+class UML_Classification_StructuralFeature as "UML::Classification::StructuralFeature"
+class UML_Classification_StructuralFeature
+class UML_CommonStructure_MultiplicityElement as "UML::CommonStructure::MultiplicityElement"
+class UML_CommonStructure_MultiplicityElement
+class UML_Classification_Feature as "UML::Classification::Feature"
+class UML_Classification_Feature
+class UML_Classification_RedefinableElement as "UML::Classification::RedefinableElement"
+class UML_Classification_RedefinableElement
+class ExpressionComment as "ExpressionComment"
+class ExpressionComment {
+	{field} -m_expression : std::__1::shared_ptr<_Tp : ExpressionNotation>
+--
+	{method} +ExpressionComment(expression : in shared_ptr<_Tp : ExpressionNotation>) : void
+	{method} +ExpressionComment(_ : inout ExpressionComment) : void
+	{method} +ExpressionComment(_ : inout ExpressionComment) : void
+	{method} +~ExpressionComment(void) : void
+	{method} +getExpression(void) : shared_ptr<_Tp : ExpressionNotation> <<const>>
+	{method} +getBody(void) : string <<const>>
+	{method} +operator=(_ : inout ExpressionComment) : ExpressionComment
+	{method} +operator=(_ : inout ExpressionComment) : ExpressionComment
+}
+class UML_CommonStructure_Comment as "UML::CommonStructure::Comment"
+class UML_CommonStructure_Comment
+class ExpressionNotation as "ExpressionNotation"
+class ExpressionNotation {
+--
+	{method} +ExpressionNotation(void) : void
+	{method} +ExpressionNotation(plain : in string, qualified : in string) : void
+	{method} +ExpressionNotation(_ : inout ExpressionNotation) : void
+	{method} +ExpressionNotation(_ : inout ExpressionNotation) : void
+	{method} +~ExpressionNotation(void) : void
+	{method} +setForm(language : in string_view, text : in string) : void
+	{method} +findForm(language : in string_view) : string <<const>>
+	{method} +selectForm(language : in string_view) : string <<const>>
+	{method} +removeForm(language : in string_view) : void
+	{method} +clearForms(void) : void
+	{method} +stringValue(void) : string
+	{method} +addBody(_ : in string) : void
+	{method} +removeBody(_ : in string) : void
+	{method} +clearBody(void) : void
+	{method} +addLanguage(_ : in string) : void
+	{method} +removeLanguage(_ : in string) : void
+	{method} +clearLanguage(void) : void
+	{method} -rejectUnpairedMutation(void) : void
+	{method} +operator=(_ : inout ExpressionNotation) : ExpressionNotation
+	{method} +operator=(_ : inout ExpressionNotation) : ExpressionNotation
+}
+class UML_Values_OpaqueExpression as "UML::Values::OpaqueExpression"
+class UML_Values_OpaqueExpression
+class UML_Values_ValueSpecification as "UML::Values::ValueSpecification"
+class UML_Values_ValueSpecification
+class UML_CommonStructure_PackageableElement as "UML::CommonStructure::PackageableElement"
+class UML_CommonStructure_PackageableElement
+class ExpressionText as "ExpressionText"
+class ExpressionText {
+	{field} -m_plain : std::__1::stringstream
+	{field} -m_qualified : std::__1::stringstream
+--
+	{method} +ExpressionText(void) : void
+	{method} +ExpressionText(text : in signed char) : void
+	{method} +ExpressionText(text : in string) : void
+	{method} +ExpressionText(_ : inout ExpressionText) : void
+	{method} +ExpressionText(_ : inout ExpressionText) : void
+	{method} +operator<<(text : inout ExpressionText) : ExpressionText
+	{method} +appendReceiver(receiver : in string) : void
+	{method} +retain(void) : shared_ptr<_Tp : ExpressionNotation> <<const>>
+	{method} +operator=(_ : inout ExpressionText) : ExpressionText
+	{method} +operator=(_ : inout ExpressionText) : ExpressionText
+}
+class ExpressionType as "ExpressionType"
+class ExpressionType {
+	{field} -m_expression : std::__1::shared_ptr<_Tp : ExpressionNotation>
+--
+	{method} +ExpressionType(expression : in shared_ptr<_Tp : ExpressionNotation>) : void
+	{method} +ExpressionType(_ : inout ExpressionType) : void
+	{method} +ExpressionType(_ : inout ExpressionType) : void
+	{method} +~ExpressionType(void) : void
+	{method} +getExpression(void) : shared_ptr<_Tp : ExpressionNotation> <<const>>
+	{method} +getName(void) : string <<const>>
+	{method} +operator=(_ : inout ExpressionType) : ExpressionType
+	{method} +operator=(_ : inout ExpressionType) : ExpressionType
+}
+class UML_SimpleClassifiers_DataType as "UML::SimpleClassifiers::DataType"
+class UML_SimpleClassifiers_DataType
+class UML_Classification_Classifier as "UML::Classification::Classifier"
+class UML_Classification_Classifier
+class UML_CommonStructure_Namespace as "UML::CommonStructure::Namespace"
+class UML_CommonStructure_Namespace
+class UML_CommonStructure_Type as "UML::CommonStructure::Type"
+class UML_CommonStructure_Type
+class UML_CommonStructure_TemplateableElement as "UML::CommonStructure::TemplateableElement"
+class UML_CommonStructure_TemplateableElement
+class ParameterImpl as "ParameterImpl"
+class ParameterImpl {
+	{field} -m_signatureIdentity : std::__1::string
+	{field} -m_matchingIdentity : std::__1::string
+--
+	{method} +ParameterImpl(_ : inout ParameterImpl) : void
+	{method} +ParameterImpl(_ : inout ParameterImpl) : void
+	{method} +~ParameterImpl(void) : void
+	{method} +setDefaultKW(text : in string) : void
+	{method} +getDefaultKW(void) : string <<const>>
+	{method} +setSignatureIdentity(signatureIdentity : in string) : void
+	{method} +getSignatureIdentity(void) : string <<const>>
+	{method} +setMatchingIdentity(matchingIdentity : in string) : void
+	{method} +getMatchingIdentity(void) : string <<const>>
+	{method} +operator=(_ : inout ParameterImpl) : ParameterImpl
+	{method} +operator=(_ : inout ParameterImpl) : ParameterImpl
+}
+class UML_Classification_Parameter as "UML::Classification::Parameter"
+class UML_Classification_Parameter
+
+' ---- Generalizations ===========================
+AttributeImpl .up.|> UML_Classification_Property : <<virtual>>
+ExpressionComment .up.|> UML_CommonStructure_Comment : <<virtual>>
+ExpressionNotation .up.|> UML_Values_OpaqueExpression : <<virtual>>
+ExpressionType .up.|> UML_SimpleClassifiers_DataType : <<virtual>>
+ParameterImpl .up.|> UML_Classification_Parameter : <<virtual>>
+UML_Classification_Classifier .up.|> UML_Classification_RedefinableElement : <<virtual>>
+UML_Classification_Classifier .up.|> UML_CommonStructure_Namespace : <<virtual>>
+UML_Classification_Classifier .up.|> UML_CommonStructure_TemplateableElement : <<virtual>>
+UML_Classification_Classifier .up.|> UML_CommonStructure_Type : <<virtual>>
+UML_Classification_Feature .up.|> UML_Classification_RedefinableElement : <<virtual>>
+UML_Classification_Parameter .up.|> UML_CommonStructure_MultiplicityElement : <<virtual>>
+UML_Classification_Parameter .up.|> UML_StructuredClassifiers_ConnectableElement : <<virtual>>
+UML_Classification_Property .up.|> UML_Classification_StructuralFeature : <<virtual>>
+UML_Classification_Property .up.|> UML_Deployments_DeploymentTarget : <<virtual>>
+UML_Classification_Property .up.|> UML_StructuredClassifiers_ConnectableElement : <<virtual>>
+UML_Classification_RedefinableElement .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_Classification_StructuralFeature .up.|> UML_Classification_Feature : <<virtual>>
+UML_Classification_StructuralFeature .up.|> UML_CommonStructure_MultiplicityElement : <<virtual>>
+UML_Classification_StructuralFeature .up.|> UML_CommonStructure_TypedElement : <<virtual>>
+UML_CommonStructure_Comment .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_CommonStructure_MultiplicityElement .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_CommonStructure_NamedElement .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_CommonStructure_Namespace .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_CommonStructure_PackageableElement .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_CommonStructure_PackageableElement .up.|> UML_CommonStructure_ParameterableElement : <<virtual>>
+UML_CommonStructure_ParameterableElement .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_CommonStructure_TemplateableElement .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_CommonStructure_Type .up.|> UML_CommonStructure_PackageableElement : <<virtual>>
+UML_CommonStructure_TypedElement .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_Deployments_DeploymentTarget .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_SimpleClassifiers_DataType .up.|> UML_Classification_Classifier : <<virtual>>
+UML_StructuredClassifiers_ConnectableElement .up.|> UML_CommonStructure_ParameterableElement : <<virtual>>
+UML_StructuredClassifiers_ConnectableElement .up.|> UML_CommonStructure_TypedElement : <<virtual>>
+UML_Values_OpaqueExpression .up.|> UML_Values_ValueSpecification : <<virtual>>
+UML_Values_ValueSpecification .up.|> UML_CommonStructure_PackageableElement : <<virtual>>
+UML_Values_ValueSpecification .up.|> UML_CommonStructure_TypedElement : <<virtual>>
+
+' ---- Associations ==============================
+AttributeImpl --> ExpressionNotation
+ExpressionComment --> ExpressionNotation
+ExpressionType --> ExpressionNotation
+
+' ---- Dependencies ==============================
+
+' ---- Nested Classifiers ========================
+
+' ---- Comments ==================================
+
+@enduml

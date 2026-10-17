@@ -496,12 +496,11 @@ void addAttributes(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 
 		if (attrDecl->isBitField())
 		{
-			std::stringstream	expression;
+			ExpressionText	expression;
 
-			expression << " : ";
 			buildExpression(newClass, expression, attrDecl->getBitWidth(), treeParser);
 
-			fieldType->setName(fieldType->getName() + expression.str());
+			attribute->setBitWidth(expression.retain());
 		}
 
 		attribute->setName(name);
@@ -515,10 +514,10 @@ void addAttributes(std::shared_ptr<ClassImpl> newClass, clang::CXXRecordDecl * d
 
 		if (attrDecl->hasInClassInitializer())
 		{
-			std::stringstream	expression;
+			ExpressionText	expression;
 
 			buildExpression(newClass, expression, attrDecl->getInClassInitializer(), treeParser);
-			attribute->setDefaultValue(std::make_shared<StringValueSpecification>(expression.str()));
+			attribute->setDefaultValue(expression.retain());
 		}
 
 		attribute->setVisibility(visibility);

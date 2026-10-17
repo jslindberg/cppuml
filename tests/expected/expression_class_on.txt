@@ -1,0 +1,52 @@
+@startuml
+
+class expressions_Dependent as "expressions::Dependent"
+class expressions_Dependent<T : typename>
+class expressions_Dependent {
+	{field} +sized : expressions::Sized<N : <unnamed_function>()>
+	{field} +nested : expressions::Sized<N : expressions::Receiver::value(sizeof(<unspecified>))>
+	{field} +dependent : int = <unnamed function>()
+}
+class expressions_Sized as "expressions::Sized"
+class expressions_Sized<N : int>
+class expressions_Sized__unnamed_function___ as "expressions::Sized"
+class expressions_Sized__unnamed_function___<N : int>
+class expressions_Sized_expressions__Receiver__value_sizeof__unspecified___ as "expressions::Sized"
+class expressions_Sized_expressions__Receiver__value_sizeof__unspecified___<N : int>
+class expressions_Sample as "expressions::Sample"
+class expressions_Sample {
+	{field} +width : unsigned_int_:_expressions::Receiver::value(3)
+	{field} +otherWidth : unsigned_int_:_2
+	{field} +ordinary : unsigned_int
+	{field} +initial : int = expressions::Receiver::value(expressions::Receiver::value(2))
+	{field} +aliasInitial : int = expressions::Receiver::value(1)
+	{field} +identical : int = 7
+--
+	{method} +defaults(n : in int = expressions::Receiver::value(expressions::Receiver::value(2))) : void
+	{method} +run(void) : void
+}
+class expressions_Receiver as "expressions::Receiver"
+class expressions_Receiver
+class expressions_ReceiverTemplate_int as "expressions::ReceiverTemplate"
+class expressions_ReceiverTemplate_int<T : typename>
+
+' ---- Generalizations ===========================
+expressions_Sized__unnamed_function___ .up.|> expressions_Sized
+expressions_Sized_expressions__Receiver__value_sizeof__unspecified___ .up.|> expressions_Sized
+
+' ---- Associations ==============================
+expressions_Dependent --> expressions_Sized
+expressions_Dependent --> expressions_Sized__unnamed_function___
+expressions_Dependent --> expressions_Sized_expressions__Receiver__value_sizeof__unspecified___
+expressions_Sample --> unsigned_int___2
+expressions_Sample --> unsigned_int___expressions__Receiver__value_3_
+
+' ---- Dependencies ==============================
+expressions_Sample ..> expressions_Receiver
+expressions_Sample ..> expressions_ReceiverTemplate_int
+
+' ---- Nested Classifiers ========================
+
+' ---- Comments ==================================
+
+@enduml

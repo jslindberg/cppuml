@@ -75,6 +75,11 @@ class TreeParserVisitor;
 //
 namespace TreeParserType
 {
+	//
+	// Receiver notation only: no model materialization or dependency registration.
+	//
+	std::string describeReceiverType(const clang::QualType & type, TreeParserVisitor * treeParser);
+
 	std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string, std::string>
 									buildType(const clang::QualType & qType,
 									  std::shared_ptr<UML::CommonStructure::Type> containerType,

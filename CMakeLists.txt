@@ -76,6 +76,14 @@ target_link_libraries(cppuml_core PUBLIC
 	)
 
 if(BUILD_TESTING)
+	find_package(Python3 REQUIRED COMPONENTS Interpreter)
+	add_test(NAME expression_cli_regression COMMAND ${Python3_EXECUTABLE}
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/test_expression_cli.py $<TARGET_FILE:${PROJECT_NAME}>
+		${CMAKE_CURRENT_BINARY_DIR}/expression-output)
+	add_executable(expression_qualification_test tests/expression_qualification.cpp)
+	target_link_libraries(expression_qualification_test PRIVATE cppuml_core)
+	target_compile_definitions(expression_qualification_test PRIVATE CPPUML_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+	add_test(NAME expression_qualification COMMAND expression_qualification_test)
 	add_executable(configuration_ownership_test tests/configuration_ownership.cpp)
 	target_link_libraries(configuration_ownership_test PRIVATE cppuml_core)
 	add_test(NAME configuration_ownership COMMAND configuration_ownership_test)

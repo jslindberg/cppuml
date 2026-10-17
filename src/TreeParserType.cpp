@@ -533,7 +533,7 @@ void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableEleme
 		break;
 	case clang::TemplateArgument::Expression:
 	{
-		std::stringstream	expressionText;
+		ExpressionText	expressionText;
 
 		std::shared_ptr<UML::StructuredClassifiers::Class>
 		  owningClass(std::dynamic_pointer_cast<UML::StructuredClassifiers::Class>(baseTemplate));
@@ -541,7 +541,16 @@ void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableEleme
 		if (arg.getAsExpr())
 			(void )buildExpression(owningClass, expressionText, arg.getAsExpr(), treeParser);
 
-		setValueActual(expressionText.str().empty() ? "<expr>" : expressionText.str());
+		auto expression = expressionText.retain();
+
+		if (expression->stringValue().empty())
+		{
+			expression->setForm(ExpressionNotation::Unqualified, "<expr>");
+			expression->setForm(ExpressionNotation::ReceiverQualified, "<expr>");
+		}
+		auto actual = std::make_shared<ExpressionType>(expression);
+		actual->setTemplateParameter(parameter->getFormal());
+		parameter->setOwnedActual(actual);
 		break;
 	}
 	case clang::TemplateArgument::Pack:
@@ -561,6 +570,37 @@ void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableEleme
 
 namespace TreeParserType
 {
+
+std::string describeReceiverType(const clang::QualType & type, TreeParserVisitor * treeParser)
+{
+	if (type.isNull())
+		return {};
+
+	//
+	// Match buildType's receiver description, including aliases and its existing
+	// template-base spelling. Do not materialize records/templates just for text.
+	//
+	if (const auto * alias = type->getAs<clang::TypedefType>())
+		return getPseudoQualifiedName(alias->getDecl());
+	if (const auto * paren = clang::dyn_cast<clang::ParenType>(type.getTypePtr()))
+		return describeReceiverType(paren->getInnerType(), treeParser);
+	if (const auto * elaborated = clang::dyn_cast<clang::ElaboratedType>(type.getTypePtr()))
+		return describeReceiverType(elaborated->getNamedType(), treeParser);
+	if (const auto * specialization = type->getAs<clang::TemplateSpecializationType>())
+	{
+		if (const auto * declaration = specialization->getTemplateName().getAsTemplateDecl())
+		{
+			if (const auto * alias = clang::dyn_cast<clang::TypeAliasTemplateDecl>(declaration))
+				return describeReceiverType(alias->getTemplatedDecl()->getUnderlyingType(), treeParser);
+			if (const auto * templ = clang::dyn_cast<clang::ClassTemplateDecl>(declaration))
+				return getRecordIdentity(treeParser->recordOrdinals(), templ->getTemplatedDecl());
+		}
+	}
+	if (const auto * record = type->getAsCXXRecordDecl())
+		return getRecordIdentity(treeParser->recordOrdinals(), record);
+	// No receiver fact is available. Leave the call's existing partial spelling.
+	return {};
+}
 
 std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* description */, std::string /* upper cardinality */>
   buildType(const clang::QualType & qType, std::shared_ptr<UML::CommonStructure::Type> containerType, TreeParserVisitor * treeParser)

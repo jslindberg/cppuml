@@ -27,6 +27,7 @@
 #ifndef UMLIMPLEMENTATIONS_H
 #define UMLIMPLEMENTATIONS_H
 
+#include "ExpressionNotation.h"
 #include <Class.h>
 #include <Classifier.h>
 #include <Dependency.h>
@@ -90,7 +91,11 @@ public:
 };
 class AttributeImpl : public virtual UML::Classification::Property
 {
+private:
+	std::shared_ptr<ExpressionNotation> m_bitWidth;
 public:
+	void setBitWidth(std::shared_ptr<ExpressionNotation> width) { m_bitWidth = std::move(width); }
+	const std::shared_ptr<ExpressionNotation> & getBitWidth() const { return m_bitWidth; }
 	virtual bool	isAttribute(void) const	{ return true; }
 	virtual long	getLower(void) const
 	{
@@ -158,7 +163,17 @@ private:
 	std::string	m_signatureIdentity;
 	std::string	m_matchingIdentity;
 public:
-	using UML::Classification::Parameter::setDefaultKW;
+	void setDefaultKW(const std::string & text) override
+	{
+		clearDefaultValue();
+		UML::Classification::Parameter::setDefaultKW(text);
+	}
+	const std::string & getDefaultKW() const override
+	{
+		if (auto expression = std::dynamic_pointer_cast<ExpressionNotation>(getDefaultValue()))
+			return expression->selectForm(ExpressionNotation::Unqualified);
+		return UML::Classification::Parameter::getDefaultKW();
+	}
 
 	void				setSignatureIdentity(const std::string & signatureIdentity)
 						{ m_signatureIdentity = signatureIdentity; }

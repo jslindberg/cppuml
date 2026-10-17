@@ -24,6 +24,7 @@
 // / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / / 
 
 #include "PlantUMLHelpers.h"
+#include "ExpressionNotation.h"
 #include "CPPStereotypes.h"
 #include "NameIdentity.h"
 #include "OperationIdentity.h"
@@ -111,7 +112,7 @@ static ClassDeclarationContext buildClassDeclarationContext(const UMLConfig & co
 {
 	ClassDeclarationContext	context;
 
-	context.alias = buildAlias(c);
+	context.alias = PlantUMLHelpers::exportAlias(config, c);
 
 	if (config.isDrawPackages(c, localFlags))
 	{
@@ -172,7 +173,7 @@ static void getTemplateParameterStrings(const std::shared_ptr<const UML::CommonS
 	}
 }
 
-static void getTemplateParameterBindingStrings(
+static void getTemplateParameterBindingStrings(const UMLConfig & config,
   const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templatedElement,
   std::vector<std::string> & parameterStrings)
 {
@@ -189,7 +190,7 @@ static void getTemplateParameterBindingStrings(
 			  std::dynamic_pointer_cast<UML::CommonStructure::Type>(tps->getOwnedActual()))
 			{
 				auto [subTypeString, subTypes] =
-				  PlantUMLHelpers::rebuildTypeString(ownedActualType, true, true, true);
+				  PlantUMLHelpers::rebuildTypeString(config, ownedActualType, true, true, true);
 				parameterStrings.emplace_back(subTypeString);
 			}
 			else
@@ -278,7 +279,101 @@ std::string PlantUMLHelpers::getStereotypeString
 	return "unknown";
 }
 
-std::string PlantUMLHelpers::buildOperationSignature(const std::shared_ptr<const UML::Classification::Operation> op,
+namespace
+{
+std::string_view expressionLanguage(const UMLConfig & config)
+{
+	return config.isQualifyExprCallees() ? ExpressionNotation::ReceiverQualified : ExpressionNotation::Unqualified;
+}
+}
+
+std::string PlantUMLHelpers::expressionText(const UMLConfig & config,
+  const std::shared_ptr<UML::Values::ValueSpecification> & value)
+{
+	if (!value) return {};
+	if (auto expression = std::dynamic_pointer_cast<const ExpressionNotation>(value))
+		return expression->selectForm(expressionLanguage(config));
+	return value->stringValue();
+}
+
+std::string PlantUMLHelpers::commentText(const UMLConfig & config,
+  const std::shared_ptr<const UML::CommonStructure::Comment> & comment)
+{
+	if (auto generated = std::dynamic_pointer_cast<const ExpressionComment>(comment))
+		return generated->getExpression()->selectForm(expressionLanguage(config));
+	return comment->getBody();
+}
+
+std::string PlantUMLHelpers::exportAlias(const UMLConfig & config,
+  const std::shared_ptr<const UML::CommonStructure::NamedElement> & element)
+{
+	if (!element)
+		return {};
+
+	//
+	// A read-only view lets the existing alias sanitizer handle the base name
+	// without its bindings. Recurse through actual associations explicitly so
+	// their selected notation affects display aliases, never semantic identities.
+	//
+
+	class AliasName : public UML::CommonStructure::NamedElement
+	{
+		std::shared_ptr<const UML::CommonStructure::NamedElement> m_element;
+		std::string m_name;
+	public:
+		AliasName(std::shared_ptr<const UML::CommonStructure::NamedElement> element, std::string name) :
+		  m_element(std::move(element)), m_name(std::move(name)) {}
+		const std::string & getName() const override { return m_name; }
+		std::shared_ptr<UML::CommonStructure::Element> getOwner() const override { return m_element->getOwner(); }
+	};
+
+	const auto expression = std::dynamic_pointer_cast<const ExpressionType>(element);
+	std::string alias(::buildAlias(std::make_shared<AliasName>(element,
+	  expression ? expressionText(config, expression->getExpression()) : element->getName())));
+
+	if (auto templated = std::dynamic_pointer_cast<const UML::CommonStructure::TemplateableElement>(element))
+		for (const auto & binding : templated->getTemplateBinding())
+			for (const auto & substitution : binding->getParameterSubstitution())
+				if (auto actual =
+				  std::dynamic_pointer_cast<const UML::CommonStructure::NamedElement>(substitution->getOwnedActual()))
+					alias += "_" + exportAlias(config, actual);
+
+	return alias;
+}
+
+const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
+  PlantUMLHelpers::rebuildAttributeTypeString(const UMLConfig & config,
+  const std::shared_ptr<const UML::Classification::Property> & attribute)
+{
+	auto type = attribute->getType();
+
+	if (!type)
+		return {{}, {}};
+
+	if (auto application = std::dynamic_pointer_cast<const AttributeImpl>(attribute); application && application->getBitWidth())
+	{
+		//
+		// Preserve the legacy type-name sanitization and relationship spelling at
+		// export time. The actual retained type is never renamed or mutated.
+		//
+
+		std::shared_ptr<UML::CommonStructure::Type> display;
+
+		if (std::dynamic_pointer_cast<UML::SimpleClassifiers::DataType>(type))
+			display = std::make_shared<UML::SimpleClassifiers::DataType>();
+		else
+			display = std::make_shared<ClassifierImpl>();
+
+		display->setName(type->getName() + " : " + expressionText(config, application->getBitWidth()));
+
+		return rebuildTypeString(config, display, true, true, true);
+	}
+
+	return rebuildTypeString(config, type, true, true, true);
+}
+
+std::string PlantUMLHelpers::buildOperationSignature(const UMLConfig & config,
+  const std::shared_ptr<const UML::Classification::Operation> op,
   std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & allTypeNames,
   bool includeClass,
   bool fullyQualifyClass,
@@ -296,7 +391,8 @@ std::string PlantUMLHelpers::buildOperationSignature(const std::shared_ptr<const
 		std::string								typeString;
 		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
-		std::tie(typeString, typeNames) = rebuildTypeString(op->getClassKW(), fullyQualifyClass, true, true);
+		std::tie(typeString, typeNames) = rebuildTypeString(config, op->getClassKW(), fullyQualifyClass, true, true);
+
 		allTypeNames.merge(typeNames);
 		signature << typeString << "::";
 	}
@@ -304,7 +400,7 @@ std::string PlantUMLHelpers::buildOperationSignature(const std::shared_ptr<const
 	signature << op->getName();
 
 	if (includeTemplates)
-		signature << getTemplateBindingString(op);
+		signature << getTemplateBindingString(config, op);
 
 	if (includeParameters)
 	{
@@ -320,7 +416,9 @@ std::string PlantUMLHelpers::buildOperationSignature(const std::shared_ptr<const
 				std::string								typeString;
 				std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
-				std::tie(typeString, typeNames) = rebuildTypeString(p->getType(), fullyQualifyParameterTypes, true, true);
+				std::tie(typeString, typeNames) =
+					rebuildTypeString(config, p->getType(), fullyQualifyParameterTypes, true, true);
+
 				returnAsParameter << typeString;
 				allTypeNames.merge(typeNames);
 				continue;
@@ -352,12 +450,19 @@ std::string PlantUMLHelpers::buildOperationSignature(const std::shared_ptr<const
 			std::string								typeString;
 			std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
-			std::tie(typeString, typeNames) = rebuildTypeString(p->getType(), fullyQualifyParameterTypes, true, true);
+			std::tie(typeString, typeNames) =
+				rebuildTypeString(config, p->getType(), fullyQualifyParameterTypes, true, true);
+
 			signature << typeString;
 			allTypeNames.merge(typeNames);
 
-			if (includeDefaults && !p->getDefaultKW().empty())
-				signature << " = " << flattenPlantUMLLineText(p->getDefaultKW());
+			if (includeDefaults)
+			{
+				const std::string value(p->getDefaultValue() ?
+				  expressionText(config, p->getDefaultValue()) : p->getDefaultKW());
+
+				if (!value.empty()) signature << " = " << flattenPlantUMLLineText(value);
+			}
 		}
 
 		if (firstParameter)
@@ -370,7 +475,9 @@ std::string PlantUMLHelpers::buildOperationSignature(const std::shared_ptr<const
 			std::string								typeString;
 			std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 
-			std::tie(typeString, typeNames) = rebuildTypeString(op->getType(), fullyQualifyParameterTypes, true, true);
+			std::tie(typeString, typeNames) =
+				rebuildTypeString(config, op->getType(), fullyQualifyParameterTypes, true, true);
+
 			signature << " : " << (typeString.empty() ? "void" : typeString);
 			allTypeNames.merge(typeNames);
 		}
@@ -418,11 +525,23 @@ const std::string PlantUMLHelpers::getVisibilityString(UML::CommonStructure::Vis
 }
 
 const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
-  PlantUMLHelpers::rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type,
+  PlantUMLHelpers::rebuildTypeString(const UMLConfig & config,
+  const std::shared_ptr<const UML::CommonStructure::Type> type,
   bool qualifyType,
   bool includeTemplates,
   bool useTemplateBinding)
 {
+	if (auto actual = std::dynamic_pointer_cast<const ExpressionType>(type))
+	{
+		//
+		// The old actual was a DataType name: preserve its sanitization.
+		//
+		auto display = std::make_shared<UML::SimpleClassifiers::DataType>();
+
+		display->setName(expressionText(config, actual->getExpression()));
+
+		return {qualifyType ? buildQualifiedName(display) : display->getName(), {type}};
+	}
 	std::stringstream							typeStream;
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	typeNames;
 	std::shared_ptr<const UML::Classification::Classifier>
@@ -465,7 +584,7 @@ const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::Co
 
 					if (ownedActualType)
 					{
-						auto [subTypeString, subTypes] = rebuildTypeString(ownedActualType, qualifyType, includeTemplates, useTemplateBinding);
+						auto [subTypeString, subTypes] = rebuildTypeString(config, ownedActualType, qualifyType, includeTemplates, useTemplateBinding);
 						typeStream << subTypeString;
 
 						if (!isBuiltInType(ownedActualType->getName()))
@@ -546,14 +665,14 @@ std::string PlantUMLHelpers::getTemplateString
 	return templateStream.str();
 }
 
-std::string PlantUMLHelpers::getTemplateBindingString
-  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement)
+std::string PlantUMLHelpers::getTemplateBindingString(const UMLConfig & config,
+  const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement)
 {
 	std::string			parameterSeparator("<");
 	std::stringstream		templateStream;
 	std::vector<std::string>	tps;
 
-	getTemplateParameterBindingStrings(templateElement, tps);
+	getTemplateParameterBindingStrings(config, templateElement, tps);
 
 	for (const std::string & p : tps)
 	{
@@ -646,7 +765,7 @@ std::tuple<std::string, std::string> PlantUMLHelpers::generateClass(const UMLCon
   std::stringstream & outClasses)
 {
 	ClassDeclarationContext	declaration(buildClassDeclarationContext(config, localFlags, c));
-	std::string templateString(getTemplateBindingString(c));
+	std::string templateString(getTemplateBindingString(config, c));
 
 	if (templateString.empty())
 		templateString = getTemplateString(c);
@@ -678,8 +797,8 @@ void PlantUMLHelpers::addAssociation(const UMLConfig & config,
 	if (!toClass || isSimpleDrawableType(toClass))
 		return;
 
-	std::string	fromAlias(buildAlias(fromClass));
-	std::string	alias(buildAlias(toClass));
+	std::string	fromAlias(PlantUMLHelpers::exportAlias(config, fromClass));
+	std::string	alias(PlantUMLHelpers::exportAlias(config, toClass));
 	std::string	writtenTest(fromAlias + " " + alias + " " + stereotypes);
 	bool		isFriendAssociation(association && hasFriendStereotype(*association));
 	bool		alreadyPresent(isFriendAssociation ? false : writtenAssociations.insert(writtenTest).second);
@@ -711,7 +830,7 @@ void PlantUMLHelpers::addAssociation(const UMLConfig & config,
 			else
 				typeString = classString;
 
-			std::string templateString(getTemplateBindingString(resolvedClass));
+			std::string templateString(getTemplateBindingString(config, resolvedClass));
 
 			if (templateString.empty())
 				templateString = getTemplateString(resolvedClass);

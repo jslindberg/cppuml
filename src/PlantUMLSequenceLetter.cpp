@@ -193,7 +193,7 @@ PlantUMLSequenceLetter::PlantUMLSequenceLetter(const UMLExportContext & context,
 
 		std::string qualifiedName(buildQualifiedName(c));
 		m_qualifiedNamesByClass[c.get()] = qualifiedName;
-		m_aliasesByClass[c.get()] = buildAlias(c);
+		m_aliasesByClass[c.get()] = PlantUMLHelpers::exportAlias(m_context.config, c);
 		m_classesByQualifiedName[qualifiedName] = c;
 	}
 }
@@ -272,7 +272,7 @@ void PlantUMLSequenceLetter::writeUML(void) const
 
 			if (m_context.config.isSequenceObjectTemplates())
 			{
-				std::string templateString(PlantUMLHelpers::getTemplateBindingString(c));
+				std::string templateString(PlantUMLHelpers::getTemplateBindingString(m_context.config, c));
 
 				if (templateString.empty())
 					templateString = PlantUMLHelpers::getTemplateString(c);
@@ -464,7 +464,8 @@ bool PlantUMLSequenceLetter::extractStatements(SequenceDiagram & diagram,
 					if (returnAlias.empty())
 						diagram.outMessages << " [<-- " << classAlias << " : " << returnOp << "\n";
 					else
-						diagram.outMessages << returnAlias << " <-- " << classAlias << " : " << returnOp << "\n";
+						diagram.outMessages
+						  << returnAlias << " <-- " << classAlias << " : " << returnOp << "\n";
 
 					const std::set<ConfigFlags> & localFlags(diagram.config.getLocalFlags(diagram.initialClass));
 
@@ -516,7 +517,8 @@ bool PlantUMLSequenceLetter::extractBlock(SequenceDiagram & diagram,
 		  classAlias, diagram.outMessages);
 		if (operand->getGuard() && operand->getGuard()->getSpecification())
 			diagram.outMessages << groupType << " " <<
-			  flattenPlantUMLLineText(operand->getGuard()->getSpecification()->stringValue()) << "\n";
+			  flattenPlantUMLLineText(PlantUMLHelpers::expressionText(m_context.config,
+			    operand->getGuard()->getSpecification())) << "\n";
 		else
 			diagram.outMessages << groupType << "\n";
 
@@ -604,7 +606,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		diagram.outMessages << classAlias << " -> " << resolvedReceiverAlias <<
 		  " : " <<
-		  PlantUMLHelpers::buildOperationSignature(resolvedOp, allTypeNames, false, false,
+		  PlantUMLHelpers::buildOperationSignature(m_context.config, resolvedOp, allTypeNames, false, false,
 		  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
 		  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
 		  diagram.config.isOperationNames(diagram.initialClass, localFlags),
@@ -649,11 +651,13 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 			diagram.trackClass(resolvedReceiver, resolvedReceiverName, fixedReceiverAlias);
 
 			std::stringstream nameStream;
-			nameStream << (m_context.config.isSimpleSequenceObjects() ? resolvedReceiver->getName() : resolvedReceiverName);
+			nameStream <<
+			  (m_context.config.isSimpleSequenceObjects() ? resolvedReceiver->getName() : resolvedReceiverName);
 
 			if (m_context.config.isSequenceObjectTemplates())
 			{
-				std::string templateString(PlantUMLHelpers::getTemplateBindingString(resolvedReceiver));
+				std::string
+				  templateString(PlantUMLHelpers::getTemplateBindingString(m_context.config, resolvedReceiver));
 
 				if (templateString.empty())
 					templateString = PlantUMLHelpers::getTemplateString(resolvedReceiver);
@@ -665,7 +669,8 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 			std::string separator;
 
 			if (!resolvedReceiver->getSubstitution().empty())
-				for (std::shared_ptr<UML::Classification::Substitution> substitution = resolvedReceiver->getSubstitution()[0];
+				for (std::shared_ptr<UML::Classification::Substitution> substitution =
+				    resolvedReceiver->getSubstitution()[0];
 				  substitution;
 				  substitution = substitution->getContract()->getSubstitution().empty() ?
 				    std::shared_ptr<UML::Classification::Substitution>() :
@@ -687,10 +692,13 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		for (const auto & [resolvedReceiver, resolvedOp] : dispatchTargets)
 		{
-			diagram.outMessages << groupType << " virtual call in " << m_qualifiedNamesByClass.at(resolvedReceiver.get()) << "\n";
+			diagram.outMessages
+			  << groupType << " virtual call in " << m_qualifiedNamesByClass.at(resolvedReceiver.get()) << "\n";
+
 			drawResolvedCall(resolvedReceiver, m_qualifiedNamesByClass.at(resolvedReceiver.get()),
 			  m_aliasesByClass.at(resolvedReceiver.get()),
 			  resolvedOp, std::exchange(firstTarget, false));
+
 			groupType = "else";
 		}
 
@@ -712,7 +720,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		diagram.outMessages << classAlias << " -> " << actualReceiverAlias <<
 		  " : " <<
-		  PlantUMLHelpers::buildOperationSignature(op, allTypeNames, false, false,
+		  PlantUMLHelpers::buildOperationSignature(m_context.config, op, allTypeNames, false, false,
 		  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
 		  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
 		  diagram.config.isOperationNames(diagram.initialClass, localFlags),
@@ -738,8 +746,8 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 				  !ifStackContains(diagram.recursionStack, fullName))
 				{
 					++diagram.descent;
-					explicitReturn = drawFunction(diagram, m_context.classes, actualReceiverName, actualReceiverAlias,
-					  classAlias, message->getSignature()->getName(), subOp, false);
+					explicitReturn = drawFunction(diagram, m_context.classes, actualReceiverName,
+					  actualReceiverAlias, classAlias, message->getSignature()->getName(), subOp, false);
 					--diagram.descent;
 					break;
 				}
@@ -759,11 +767,13 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 			if (isNew && !isSequenceClassDrawn(actualReceiverAlias, diagram))
 			{
 				std::stringstream nameStream;
-				nameStream << (m_context.config.isSimpleSequenceObjects() ? actualReceiver->getName() : actualReceiverName);
+				nameStream << (m_context.config.isSimpleSequenceObjects()
+				  ? actualReceiver->getName() : actualReceiverName);
 
 				if (m_context.config.isSequenceObjectTemplates())
 				{
-					std::string templateString(PlantUMLHelpers::getTemplateBindingString(actualReceiver));
+					std::string
+					  templateString(PlantUMLHelpers::getTemplateBindingString(m_context.config, actualReceiver));
 
 					if (templateString.empty())
 						templateString = PlantUMLHelpers::getTemplateString(actualReceiver);
@@ -834,9 +844,12 @@ void PlantUMLSequenceLetter::addSequenceComments
 		if (drawLocationComments && comment->getBody().starts_with(COMMENT_START))
 		{
 			if (classAlias.empty())
-				outMessages << "note right\n" << sanitizePlantUMLNoteBody(comment->getBody()) << "\nend note\n";
+				outMessages << "note right\n" <<
+				  sanitizePlantUMLNoteBody(PlantUMLHelpers::commentText(m_context.config, comment)) << "\nend note\n";
 			else
-				outMessages << "note over " << classAlias << "\n" << sanitizePlantUMLNoteBody(comment->getBody()) <<
+				outMessages << "note over " <<
+				  classAlias << "\n" <<
+				  sanitizePlantUMLNoteBody(PlantUMLHelpers::commentText(m_context.config, comment)) <<
 				  "\nend note\n";
 		}
 }
@@ -848,6 +861,6 @@ void PlantUMLSequenceLetter::addGotoComments
 {
 	for (const std::shared_ptr<const UML::CommonStructure::Comment> comment : comments)
 		if (!comment->getBody().starts_with("Goto:  "))
-			outMessages << "note over " << classAlias << "\n" << sanitizePlantUMLNoteBody(comment->getBody()) <<
-			  "\nend note\n";
+			outMessages << "note over " << classAlias << "\n" <<
+			  sanitizePlantUMLNoteBody(PlantUMLHelpers::commentText(m_context.config, comment)) << "\nend note\n";
 }

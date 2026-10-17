@@ -38,6 +38,7 @@
 
 namespace UML
 {
+	namespace Values { class ValueSpecification; }
 	namespace CommonStructure
 	{
 		class Comment;
@@ -64,6 +65,15 @@ namespace UML
 
 namespace PlantUMLHelpers
 {
+	std::string exportAlias(const UMLConfig & config,
+	  const std::shared_ptr<const UML::CommonStructure::NamedElement> & element);
+	std::string expressionText(const UMLConfig & config,
+	  const std::shared_ptr<UML::Values::ValueSpecification> & value);
+	std::string commentText(const UMLConfig & config,
+	  const std::shared_ptr<const UML::CommonStructure::Comment> & comment);
+	const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
+	  rebuildAttributeTypeString(const UMLConfig & config,
+	  const std::shared_ptr<const UML::Classification::Property> & attribute);
 	//
 	// Return the PlantUML directive that begins a diagram.
 	//
@@ -86,7 +96,8 @@ namespace PlantUMLHelpers
 	//
 	// Build a PlantUML operation signature string while collecting referenced types.
 	//
-	std::string		buildOperationSignature(const std::shared_ptr<const UML::Classification::Operation> op,
+	std::string		buildOperationSignature(const UMLConfig & config,
+				  const std::shared_ptr<const UML::Classification::Operation> op,
 				  std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> & allTypeNames,
 				  bool includeClass,
 				  bool fullyQualifyClass,
@@ -103,7 +114,8 @@ namespace PlantUMLHelpers
 	// Reconstruct a UML type as PlantUML text and return any referenced named elements.
 	//
 	const std::tuple<const std::string, const std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>>
-				rebuildTypeString(const std::shared_ptr<const UML::CommonStructure::Type> type,
+				rebuildTypeString(const UMLConfig & config,
+				  const std::shared_ptr<const UML::CommonStructure::Type> type,
 				  bool qualifyType,
 				  bool includeTemplates,
 				  bool useTemplateBinding);
@@ -116,7 +128,8 @@ namespace PlantUMLHelpers
 	// Build the template binding argument list string for a bound UML template.
 	//
 	std::string		getTemplateBindingString
-				  (const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement);
+				  (const UMLConfig & config,
+				  const std::shared_ptr<const UML::CommonStructure::TemplateableElement> templateElement);
 
 	//
 	// Emit attached UML comments as PlantUML note blocks for a class node.

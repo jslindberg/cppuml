@@ -112,3 +112,13 @@ not introduce a persistent session, incremental reparsing, or a guarantee that
 shared mutable models/contexts can be used concurrently. LLVM's CLI option
 registry remains confined to the executable; library callers configure
 `UMLConfig` directly.
+
+## Retained expression notation
+
+Expression extraction retains both complete unqualified and receiver-qualified
+notations in an application `OpaqueExpression` subclass. Only PlantUML export
+helpers read `qualify-expr-callees`; switching that setting requires a new exporter,
+not another Clang analysis. Bit-field widths belong to the attribute rather than
+its type name. Template expression actuals retain notation through type/signature
+rendering and export aliases. See [the implementation contract](expression-qualification.md)
+for APIs, fallback rules, compatibility details, migration coverage, and validation.

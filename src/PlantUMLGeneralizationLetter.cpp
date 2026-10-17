@@ -160,7 +160,7 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 				if (a->getType())
 				{
 					std::tie(typeString, ignoredTypes) =
-					  PlantUMLHelpers::rebuildTypeString(a->getType(), true, true, true);
+					  PlantUMLHelpers::rebuildAttributeTypeString(m_context.config, a);
 					typeString = " : " + typeString;
 				}
 
@@ -174,7 +174,7 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 				std::shared_ptr<UML::CommonStructure::NamedElement> emptyElement;
 				std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> allTypeNames;
 				operations += indent + "\t{method} " + PlantUMLHelpers::getVisibilityString(o->getVisibility()) +
-				  PlantUMLHelpers::buildOperationSignature(o, allTypeNames, false, false,
+				  PlantUMLHelpers::buildOperationSignature(m_context.config, o, allTypeNames, false, false,
 				  m_context.config.isOperationTemplates(emptyElement, localFlags),
 				  m_context.config.isOperationParameters(emptyElement, localFlags),
 				  m_context.config.isOperationNames(emptyElement, localFlags),
@@ -218,10 +218,10 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 		if (m_context.config.isDrawComments(c, localFlags) && drawnComments.insert(c).second)
 		{
 			PlantUMLHelpers::addClassComments(c->getOwnedComment(), m_context.config.isDrawLocationComments(c,
-			  localFlags), buildAlias(c), outComments);
-			PlantUMLHelpers::addTypedefComments(c, m_context.config.isDrawTypedefComments(c, localFlags), buildAlias(c),
-			  outComments);
-			PlantUMLHelpers::addStereotypeComments(c, buildAlias(c), outComments);
+			  localFlags), PlantUMLHelpers::exportAlias(m_context.config, c), outComments);
+			PlantUMLHelpers::addTypedefComments(c, m_context.config.isDrawTypedefComments(c, localFlags),
+			  PlantUMLHelpers::exportAlias(m_context.config, c), outComments);
+			PlantUMLHelpers::addStereotypeComments(c, PlantUMLHelpers::exportAlias(m_context.config, c), outComments);
 		}
 
 		if (m_context.config.isDrawPackages(c, localFlags))
@@ -235,7 +235,8 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 					drawnNamespaces.insert(package);
 
 					std::stringstream ownerName;
-					ownerName << "\"" << buildAlias(package) << "\"";
+
+					ownerName << "\"" << PlantUMLHelpers::exportAlias(m_context.config, package) << "\"";
 					PlantUMLHelpers::addClassComments(package->getOwnedComment(),
 					  m_context.config.isDrawLocationComments(package, localFlags), ownerName.str(), outComments);
 				}

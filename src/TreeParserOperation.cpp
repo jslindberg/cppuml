@@ -256,10 +256,10 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 
 			if (defaultValue)
 			{
-				std::stringstream	valueStream;
+				ExpressionText	valueStream;
 
 				buildExpression(parentClass, valueStream, defaultValue, treeParser);
-				p->setDefaultKW(valueStream.str());
+				p->setDefaultValue(valueStream.retain());
 			}
 
 			p->setOperation(op);

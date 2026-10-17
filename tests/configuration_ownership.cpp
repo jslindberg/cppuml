@@ -42,8 +42,9 @@ int main()
 	first.addIgnoredMacro("IGNORE_ME");
 	first.addTargetClass("Sample");
 	first.setOperationNames(true);
+	first.setQualifyExprCallees(true);
 	require(second.getScale() == 1.0f && second.getUtilityPseudoclass() == "UtilityFunctions" &&
-	  second.beginIgnoredMacros() == second.endIgnoredMacros(), "Settings interfere");
+	  second.beginIgnoredMacros() == second.endIgnoredMacros() && !second.isQualifyExprCallees(), "Settings interfere");
 	TreeParserVisitor a(first);
 	parse(a, "// <>-> draw comments\nstruct Sample { void ping(); };\n", "same.cpp");
 	auto original = findClass(a, "Sample");
@@ -55,7 +56,7 @@ int main()
 	UMLConfig copied(first);
 	require(copied.getScale() == .5f && copied.getUtilityPseudoclass() == "Helpers" &&
 	  *copied.beginIgnoredMacros() == "IGNORE_ME" && *copied.beginTargetClasses() == "Sample" &&
-	  copied.isOperationNames(nullptr, {}), "Copy lost options");
+	  copied.isOperationNames(nullptr, {}) && copied.isQualifyExprCallees(), "Copy lost options");
 	require(copied.analysisContext() != first.analysisContext() && copied.analysisContext()->locations.empty() &&
 	  copied.analysisContext()->localFlags.empty(), "Copy retained metadata");
 	second = first;
