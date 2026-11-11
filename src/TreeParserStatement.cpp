@@ -63,6 +63,22 @@ using namespace TreeParserType;
 
 namespace
 {
+	std::string sequenceReceiverName(const clang::CXXRecordDecl * record, TreeParserVisitor * treeParser)
+	{
+		// Anonymous and function-local records need the same stable identity used by the class model.
+		if (record)
+		{
+			if (record->getName().empty())
+				return getRecordIdentity(treeParser->recordOrdinals(), record);
+			for (auto context = record->getDeclContext(); context; context = context->getParent())
+				if (context->isFunctionOrMethod())
+					return getRecordIdentity(treeParser->recordOrdinals(), record);
+		}
+
+		// Preserve the existing template-pattern lookup for ordinary named receivers.
+		return getPseudoQualifiedName(record);
+	}
+
 	template <typename ENUM_TYPE>
 	struct EnumStringSpec
 	{
@@ -1460,7 +1476,7 @@ void buildCXXConstructExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ow
 	if (calledClass)
 	{
 		std::shared_ptr<DummyEndpointRecord>		endpointRecord(treeParser->findDummyClass(calledClass,
-								  getPseudoQualifiedName(calledClass)));
+								  sequenceReceiverName(calledClass, treeParser)));
 		std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(endpointRecord->interaction->getLifeline()[0]);
 		std::shared_ptr<OperationImpl>			op(buildOperation(getConstructorName(constructor),
 								  std::shared_ptr<UML::CommonStructure::Type>(),
@@ -1619,7 +1635,7 @@ void buildCXXDeleteExpr(std::shared_ptr<UML::StructuredClassifiers::Class> ownin
 	}
 
 	std::shared_ptr<DummyEndpointRecord>		endpointRecord(treeParser->findDummyClass(destroyedClass,
-							  getPseudoQualifiedName(destroyedClass)));
+							  sequenceReceiverName(destroyedClass, treeParser)));
 	std::shared_ptr<UML::Interactions::Lifeline>	otherLifeline(endpointRecord->interaction->getLifeline()[0]);
 
 	ownInteractionOccurrence(fragment, receiver, otherLifeline);
@@ -2474,7 +2490,7 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 
 	if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
 		endpointRecord	= treeParser->findDummyClass(memberExpr->getRecordDecl(),
-		  getPseudoQualifiedName(memberExpr->getRecordDecl()));
+		  sequenceReceiverName(memberExpr->getRecordDecl(), treeParser));
 	else if (const clang::CXXOperatorCallExpr * operatorExpr = clang::dyn_cast<clang::CXXOperatorCallExpr>(callExpr))
 	{
 		if (operatorExpr->getDirectCallee())
@@ -2482,7 +2498,7 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 			if (const clang::CXXMethodDecl* methodDecl =
 			  clang::dyn_cast<clang::CXXMethodDecl>(operatorExpr->getDirectCallee()))
 				endpointRecord	= treeParser->findDummyClass(methodDecl->getParent(),
-				  getPseudoQualifiedName(methodDecl->getParent()));
+					  sequenceReceiverName(methodDecl->getParent(), treeParser));
 			else
 				endpointRecord	= treeParser->findDummyClass(nullptr, OPERATOR_CLASS_LABEL);
 		}

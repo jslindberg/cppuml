@@ -30,6 +30,7 @@
 #include "PlantUMLHelpers.h"
 #include "UMLConfig.h"
 #include "UMLExporter.h"
+#include "UMLImplementations.h"
 #include "UtilityFunctions.h"
 
 #include <Behavior.h>
@@ -55,6 +56,7 @@
 #include <llvm/Support/raw_ostream.h>		// for raw_ostream, dbgs
 
 #include <cassert>
+#include <cctype>
 #include <fstream>
 #include <iostream>
 #include <utility>
@@ -93,10 +95,19 @@ static bool isVirtualPointerDispatchMessage(const std::shared_ptr<UML::Interacti
 	return false;
 }
 
+static std::string sequenceOperationSignatureKey(const UML::Classification::Operation & op)
+{
+	if (const auto * implementation = dynamic_cast<const OperationImpl *>(&op);
+	  implementation && !implementation->getTemplatePatternSignatureKey().empty())
+		return implementation->getTemplatePatternSignatureKey();
+
+	return buildOperationSignatureKey(op);
+}
+
 static bool operationsMatch(const std::shared_ptr<const UML::Classification::Operation> & lhs,
   const std::shared_ptr<const UML::Classification::Operation> & rhs)
 {
-	return lhs && rhs && buildOperationSignatureKey(*lhs) == buildOperationSignatureKey(*rhs);
+	return lhs && rhs && sequenceOperationSignatureKey(*lhs) == sequenceOperationSignatureKey(*rhs);
 }
 
 static bool classDerivesFrom(const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate,
@@ -241,8 +252,8 @@ void PlantUMLSequenceLetter::writeUML(void) const
 
 	for (const std::shared_ptr<const UML::StructuredClassifiers::Class> c : classesToDraw)
 	{
-		std::string className(m_qualifiedNamesByClass.at(c.get()));
-		std::string classAlias(m_aliasesByClass.at(c.get()));
+		std::string className(qualifiedNameForClass(c));
+		std::string classAlias(aliasForClass(c));
 		bool anyFunctionsDrawn(false);
 
 		diagram.initialClass = c;
@@ -366,9 +377,33 @@ const std::string PlantUMLSequenceLetter::buildAliasFromName(const std::string &
 			firstColon = !firstColon;
 		}
 		else
-			alias << c;
+			alias << ((std::isalnum(static_cast<unsigned char>(c)) || c == '_') ? c : '_');
 
 	return alias.str();
+}
+
+std::string PlantUMLSequenceLetter::qualifiedNameForClass(
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> & c) const
+{
+	if (auto found = m_qualifiedNamesByClass.find(c.get()); found != m_qualifiedNamesByClass.end())
+		return found->second;
+
+	return buildQualifiedName(c);
+}
+
+std::string PlantUMLSequenceLetter::aliasForClass(
+  const std::shared_ptr<const UML::StructuredClassifiers::Class> & c) const
+{
+	if (auto found = m_aliasesByClass.find(c.get()); found != m_aliasesByClass.end())
+		return found->second;
+
+	return PlantUMLHelpers::exportAlias(m_context.config, c);
+}
+
+std::string PlantUMLSequenceLetter::buildRecursionKey(const std::string & className,
+  const std::shared_ptr<const UML::Classification::Operation> & op) const
+{
+	return buildQualifiedFunctionIdentifier(className, op) + "|" + sequenceOperationSignatureKey(*op);
 }
 
 bool PlantUMLSequenceLetter::drawFunction(SequenceDiagram & diagram,
@@ -403,7 +438,7 @@ bool PlantUMLSequenceLetter::drawFunction(SequenceDiagram & diagram,
 	if (!beSpec)
 		return explicitReturn;
 
-	diagram.recursionStack.emplace_back(buildQualifiedFunctionIdentifier(className, op));
+	diagram.recursionStack.emplace_back(buildRecursionKey(className, op));
 
 	const auto &fragments = interaction->getFragment();
 	bool hasStatements = std::any_of(fragments.begin(), fragments.end(), [](const auto &fragment)
@@ -558,7 +593,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 		return;
 
 	std::string actualReceiverAlias(actualReceiver ?
-	  m_aliasesByClass.at(actualReceiver.get()) :
+	  aliasForClass(actualReceiver) :
 	  buildAliasFromName(actualReceiverName));
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> allTypeNames;
 	std::shared_ptr<const UML::Classification::Operation> op
@@ -573,7 +608,7 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 	if (actualReceiver)
 	{
 		for (const std::shared_ptr<const UML::Classification::Operation> subOp : actualReceiver->getOwnedOperation())
-			if (subOp->getName() == op->getName())
+			if (operationsMatch(subOp, op))
 			{
 				op = subOp;
 				break;
@@ -623,9 +658,9 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		if (diagram.descent <= diagram.config.getMaxDescent() &&
 		  !diagram.config.isNoDescendFunction(resolvedOp, funcLocalFlags) &&
-		  !diagram.config.isNoDescendFunction(resolvedReceiver, localFlags))
+		  !diagram.config.isNoDescendFunction(resolvedReceiver, classLocalFlags))
 		{
-			std::string fullName(buildQualifiedFunctionIdentifier(resolvedReceiverName, resolvedOp));
+			std::string fullName(buildRecursionKey(resolvedReceiverName, resolvedOp));
 
 			if (!ifStackContains(diagram.recursionStack, fullName))
 			{
@@ -693,10 +728,10 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 		for (const auto & [resolvedReceiver, resolvedOp] : dispatchTargets)
 		{
 			diagram.outMessages
-			  << groupType << " virtual call in " << m_qualifiedNamesByClass.at(resolvedReceiver.get()) << "\n";
+			  << groupType << " virtual call in " << qualifiedNameForClass(resolvedReceiver) << "\n";
 
-			drawResolvedCall(resolvedReceiver, m_qualifiedNamesByClass.at(resolvedReceiver.get()),
-			  m_aliasesByClass.at(resolvedReceiver.get()),
+			drawResolvedCall(resolvedReceiver, qualifiedNameForClass(resolvedReceiver),
+			  aliasForClass(resolvedReceiver),
 			  resolvedOp, std::exchange(firstTarget, false));
 
 			groupType = "else";
@@ -737,12 +772,12 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 		if (actualReceiver &&
 		  diagram.descent <= diagram.config.getMaxDescent() &&
 		  !diagram.config.isNoDescendFunction(op, funcLocalFlags) &&
-		  !diagram.config.isNoDescendFunction(actualReceiver, localFlags))
+		  !diagram.config.isNoDescendFunction(actualReceiver, classLocalFlags))
 			for (const std::shared_ptr<const UML::Classification::Operation> subOp : actualReceiver->getOwnedOperation())
 			{
-				std::string fullName(buildQualifiedFunctionIdentifier(actualReceiverName, subOp));
+				std::string fullName(buildRecursionKey(actualReceiverName, subOp));
 
-				if (subOp->getName() == message->getSignature()->getName() &&
+				if (operationsMatch(subOp, op) &&
 				  !ifStackContains(diagram.recursionStack, fullName))
 				{
 					++diagram.descent;

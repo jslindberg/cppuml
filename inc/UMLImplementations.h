@@ -138,6 +138,7 @@ private:
 	bool			m_isVariadic = false;
 	OperationRefQualifier	m_refQualifier = OperationRefQualifier::None;
 	std::string		m_constraintIdentity;
+	std::string		m_templatePatternSignatureKey;
 public:
 	using UML::CommonStructure::Element::setOwner;
 	using UML::Classification::Operation::setType;
@@ -158,6 +159,9 @@ public:
 	void				setConstraintIdentity(const std::string & constraintIdentity)
 						{ m_constraintIdentity = constraintIdentity; }
 	const std::string &		getConstraintIdentity(void) const		{ return m_constraintIdentity; }
+	void				setTemplatePatternSignatureKey(const std::string & key)
+						{ m_templatePatternSignatureKey = key; }
+	const std::string &		getTemplatePatternSignatureKey(void) const	{ return m_templatePatternSignatureKey; }
 };
 class ParameterImpl : public virtual UML::Classification::Parameter
 {

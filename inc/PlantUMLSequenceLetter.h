@@ -137,6 +137,11 @@ private:
 	// Build a stable PlantUML alias from a qualified participant name.
 	//
 	const std::string	buildAliasFromName(const std::string & name) const;
+	// Referenced operation owners can exist outside the exported class collection.
+	std::string		qualifiedNameForClass(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c) const;
+	std::string		aliasForClass(const std::shared_ptr<const UML::StructuredClassifiers::Class> & c) const;
+	std::string		buildRecursionKey(const std::string & className,
+				  const std::shared_ptr<const UML::Classification::Operation> & op) const;
 	//
 	// Draw one function activation and recursively expand its message flow when permitted.
 	//

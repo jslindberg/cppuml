@@ -93,6 +93,9 @@ if(BUILD_TESTING)
 	add_executable(sequence_receiver_alias_test tests/sequence_receiver_alias.cpp)
 	target_link_libraries(sequence_receiver_alias_test PRIVATE cppuml_core)
 	add_test(NAME sequence_receiver_alias COMMAND sequence_receiver_alias_test)
+	add_test(NAME sequence_receivers_cli COMMAND ${Python3_EXECUTABLE}
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/test_sequence_receivers.py $<TARGET_FILE:${PROJECT_NAME}>
+		${CMAKE_CURRENT_BINARY_DIR}/sequence-receiver-output)
 	add_test(
 		NAME cppuml_fixture_regression
 		COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_diagrams.sh

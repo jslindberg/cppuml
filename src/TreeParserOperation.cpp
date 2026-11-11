@@ -217,6 +217,10 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 		op->addStereotype(std::make_shared<StereotypeVariadic>());
 
 	op->setConstraintIdentity(buildFunctionConstraintIdentity(*functionDecl));
+	// Retain the selected template pattern so sequence expansion can match its modeled body.
+	if (const clang::FunctionDecl * pattern = functionDecl->getTemplateInstantiationPattern();
+	  pattern && pattern != functionDecl)
+		op->setTemplatePatternSignatureKey(buildFunctionDeclSignatureKey(*pattern, treeParser));
 
 	if (resultType)
 	{

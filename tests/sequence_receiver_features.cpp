@@ -1,0 +1,88 @@
+// Copyright (C) 2026 Jon S. Lindberg
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+namespace receivers
+{
+struct Overloaded
+{
+	void integer_path() {}
+	void double_path() {}
+	void work(int) { integer_path(); work(1.5); }
+	void work(double) { double_path(); }
+};
+
+struct OverloadCaller
+{
+	void run(Overloaded &worker) { worker.work(1.5); worker.work(1); }
+};
+
+struct VirtualBase
+{
+	void wrong_base() {}
+	void right_base() {}
+	virtual void work(int) { wrong_base(); }
+	virtual void work(double) { right_base(); }
+};
+
+struct VirtualDerived : VirtualBase
+{
+	void wrong_derived() {}
+	void right_derived() {}
+	void work(int) override { wrong_derived(); }
+	void work(double) override { right_derived(); }
+};
+
+struct VirtualCaller
+{
+	void run(VirtualBase *worker) { worker->work(1.5); }
+};
+
+// <>->no descend function
+struct Closed
+{
+	void hidden_direct() {}
+	void hidden_virtual() {}
+	void work() { hidden_direct(); }
+	virtual void dispatch() { hidden_virtual(); }
+};
+
+struct Open : Closed
+{
+	void visible_virtual() {}
+	void dispatch() override { visible_virtual(); }
+};
+
+struct DescentCaller
+{
+	void run(Closed &direct, Closed *dynamic) { direct.work(); dynamic->dispatch(); }
+};
+
+struct Lambdas
+{
+	void run()
+	{
+		auto first = [] {};
+		auto second = [] {};
+		first(); second(); first();
+		struct Local
+		{
+			Local() {}
+			void touch() {}
+			~Local() {}
+		};
+		auto *local = new Local;
+		local->touch();
+		delete local;
+	}
+};
+
+void value_template_path() {}
+void pointer_template_path() {}
+template<class T> void choose(T) { value_template_path(); }
+template<class T> void choose(T *) { pointer_template_path(); }
+
+struct TemplateCaller
+{
+	void run(int *value) { choose(value); choose(1); }
+};
+}
