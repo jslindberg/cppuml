@@ -86,3 +86,59 @@ struct TemplateCaller
 	void run(int *value) { choose(value); choose(1); }
 };
 }
+
+// Minimal library stand-ins keep namespace filtering tests independent of installed STL headers.
+namespace receivers
+{
+int argument();
+void library_body_marker();
+}
+
+namespace std
+{
+struct Number { void member(); };
+int free_call(int) { receivers::library_body_marker(); return 0; }
+int operator+(const Number &, const Number &);
+inline namespace __1
+{
+struct InlineNumber { void member(); };
+int inline_call(int) { receivers::library_body_marker(); return 0; }
+int operator-(const InlineNumber &, const InlineNumber &);
+}
+}
+
+namespace stdx
+{
+struct Number {};
+int free_call();
+int operator+(const Number &, const Number &);
+}
+
+namespace receivers
+{
+struct MixedPseudoCaller
+{
+	void run(std::Number &a, std::Number &b, std::InlineNumber &c, std::InlineNumber &d,
+	  stdx::Number &userA, stdx::Number &userB)
+	{
+		std::free_call(argument());
+		std::inline_call(0);
+		a + b;
+		c - d;
+		std::operator+(a, b); // An explicitly called non-member operator uses the utility endpoint.
+		a.member();
+		c.member();
+		stdx::free_call();
+		userA + userB;
+	}
+};
+
+struct StandardOnlyCaller
+{
+	void run(std::Number &a, std::Number &b)
+	{
+		std::free_call(0);
+		a + b;
+	}
+};
+}

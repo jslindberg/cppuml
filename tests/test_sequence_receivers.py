@@ -13,10 +13,13 @@ output.mkdir(parents=True, exist_ok=True)
 source = pathlib.Path(__file__).with_name("sequence_receiver_features.cpp")
 
 
-def diagram(caller, suffix=""):
+def diagram(caller, suffix="", skip_std=True, pseudo_names=None):
     target = output / f"{caller}{suffix}.puml"
+    options = ["--skip-std-objects"] if skip_std else []
+    if pseudo_names:
+        options += [f"--utility-pseudoclass={pseudo_names[0]}", f"--operator-pseudoclass={pseudo_names[1]}"]
     subprocess.run([binary, f"--sequence={target}=receivers::{caller}::run",
-                    "--skip-std-objects", str(source), "--", "-std=c++23", "-fparse-all-comments"], check=True)
+                    *options, str(source), "--", "-std=c++23", "-fparse-all-comments"], check=True)
     text = target.read_text()
     declarations = [line for line in text.splitlines() if line.startswith("participant ")]
     participants = {}
@@ -60,4 +63,25 @@ assert diagram("Lambdas", "_repeat")[0] == text, "Local identities are not stabl
 text, _ = diagram("TemplateCaller")
 assert text.count(" : receivers::pointer_template_path\n") == 2, "Pointer template overload was not selected"
 assert text.count(" : receivers::value_template_path\n") == 2, "Value template overload was not selected"
-print("Sequence receiver identity, overload, template, and descent regressions passed.")
+
+for custom_names in (False, True):
+    # Display names must not determine which operations are treated as standard-library calls.
+    names = ("std::UserUtilities", "std::UserOperators") if custom_names else ("UtilityFunctions", "OperatorFunctions")
+    for skip_std in (False, True):
+        suffix = f"_{custom_names}_{skip_std}"
+        text, participants = diagram("MixedPseudoCaller", suffix, skip_std, names)
+        for operation, count in (("std::free_call", 2), ("std::__1::inline_call", 2),
+                                 ("std::operator+", 4), ("std::__1::operator-", 2)):
+            assert text.count(f" : {operation}\n") == (0 if skip_std else count), f"Incorrect filtering of {operation}"
+        assert (" : receivers::library_body_marker\n" in text) == (not skip_std), "Skipped standard call body was expanded"
+        for operation in ("stdx::free_call", "stdx::operator+", "receivers::argument"):
+            assert text.count(f" : {operation}\n") == 2, f"User operation was filtered: {operation}"
+        assert all(name in participants.values() for name in names), "Mixed pseudo-class participant was removed"
+        assert ("std::Number" in participants.values()) == (not skip_std), "Standard class filtering changed"
+        assert ("std::__1::InlineNumber" in participants.values()) == (not skip_std), "Inline-namespace class filtering changed"
+        text, participants = diagram("StandardOnlyCaller", suffix, skip_std, names)
+        assert all((name in participants.values()) == (not skip_std) for name in names), "Filtered calls left orphan pseudo-class declarations"
+        assert (" : std::free_call\n" in text) == (not skip_std), "Standard-only utility call filtering failed"
+        assert (" : std::operator+\n" in text) == (not skip_std), "Standard-only operator call filtering failed"
+
+print("Sequence receiver identity, overload, template, descent, and standard-library filtering regressions passed.")

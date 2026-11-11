@@ -582,28 +582,32 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 {
 	std::shared_ptr<UML::Interactions::Lifeline> lifeline(event->getCoveredRedefined());
 	std::shared_ptr<UML::Interactions::Interaction> dummyReceiverClass(lifeline->getInteraction());
-	std::string actualReceiverName(dummyReceiverClass->getName());
+	const std::string & receiverName(dummyReceiverClass->getName());
+	std::string actualReceiverName(receiverName);
 	std::shared_ptr<const UML::StructuredClassifiers::Class> actualReceiver;
 	bool isNew(false);
 
-	std::tie(actualReceiver, isNew) = findActualReceiver(dummyReceiverClass->getName(), diagram);
+	std::tie(actualReceiver, isNew) = findActualReceiver(receiverName, diagram);
 	fixReceiverName(actualReceiverName);
 
-	if (diagram.config.isSkipSTDObjects() && actualReceiverName.starts_with("std::"))
+	std::shared_ptr<const UML::Classification::Operation> op
+	  (std::dynamic_pointer_cast<UML::Classification::Operation>(message->getSignature()));
+	assert(op && "Message found containing something other than an operation.");
+
+	if (diagram.config.isSkipSTDObjects() &&
+	  (receiverName.starts_with("std::") ||
+	    ((receiverName == UTILITY_CLASS_LABEL || receiverName == OPERATOR_CLASS_LABEL) &&
+	      op->getName().starts_with("std::"))))
 		return;
 
 	std::string actualReceiverAlias(actualReceiver ?
 	  aliasForClass(actualReceiver) :
 	  buildAliasFromName(actualReceiverName));
 	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> allTypeNames;
-	std::shared_ptr<const UML::Classification::Operation> op
-	  (std::dynamic_pointer_cast<UML::Classification::Operation>(message->getSignature()));
 
 	const std::set<ConfigFlags> & localFlags(diagram.config.getLocalFlags(diagram.initialClass));
 	std::set<ConfigFlags> funcLocalFlags;
 	std::set<ConfigFlags> classLocalFlags;
-
-	assert(op && "Message found containing something other than an operation.");
 
 	if (actualReceiver)
 	{
