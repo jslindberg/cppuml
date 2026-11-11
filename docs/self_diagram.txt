@@ -3,11 +3,112 @@
 scale 0.750000
 
 
+abstract TreeParserAction as "TreeParserAction"
+abstract TreeParserAction {
+--
+	{method} +TreeParserAction
+	{method} +TreeParserAction
+	{method} +TreeParserAction
+	{method} +~TreeParserAction
+	{method} +EndSourceFileAction
+	{method} +CreateASTConsumer
+	{method} +operator=
+	{method} +operator=
+}
+abstract clang_ASTFrontendAction as "clang::ASTFrontendAction"
+abstract clang_ASTFrontendAction
+abstract clang_FrontendAction as "clang::FrontendAction"
+abstract clang_FrontendAction
+class clang_CompilerInstance as "clang::CompilerInstance"
+class clang_CompilerInstance
+class llvm_StringRef as "llvm::StringRef"
+class llvm_StringRef
+class TreeParserConsumer as "TreeParserConsumer"
+class TreeParserConsumer {
+--
+	{method} +TreeParserConsumer
+	{method} +TreeParserConsumer
+	{method} +TreeParserConsumer
+	{method} +~TreeParserConsumer
+	{method} +HandleTranslationUnit
+	{method} +operator=
+	{method} +operator=
+}
+class clang_ASTConsumer as "clang::ASTConsumer"
+class clang_ASTConsumer
+class clang_ASTContext as "clang::ASTContext"
+class clang_ASTContext
+class clang_Preprocessor as "clang::Preprocessor"
+class clang_Preprocessor
+class clang_DiagnosticsEngine as "clang::DiagnosticsEngine"
+class clang_DiagnosticsEngine
+class TreeParserVisitor as "TreeParserVisitor"
+class TreeParserVisitor {
+--
+	{method} +TreeParserVisitor
+	{method} +TreeParserVisitor
+	{method} +TreeParserVisitor
+	{method} +~TreeParserVisitor
+	{method} +config <<const>>
+	{method} +endTranslationUnit
+	{method} +recordOrdinals <<const>>
+	{method} +setContext
+	{method} +getContext <<const>>
+	{method} +setPreprocessor
+	{method} +setDiagnosticsEngine
+	{method} +VisitNamespaceDecl
+	{method} +VisitCXXRecordDecl
+	{method} +VisitFunctionDecl
+	{method} +extractConfigurationFromComments
+	{method} +listNamespaces <<const>>
+	{method} +resolveGeneralizations
+	{method} +getNamespaces <<const>>
+	{method} +getClasses <<const>>
+	{method} +findContainingNamespace
+	{method} +findContainingClass
+	{method} +saveGeneralizationForLater
+	{method} +insertPendingFriend
+	{method} +findClass
+	{method} +findOperationByDecl <<const>>
+	{method} +findOperationBySignature <<const>>
+	{method} +findOperationBySignature
+	{method} +indexOperationDecl
+	{method} +findDummyClass
+	{method} +isMacroCached
+	{method} +cacheMacro
+	{method} +addClassTuple
+	{method} +operator=
+	{method} +operator=
+}
+class clang_RecursiveASTVisitor_TreeParserVisitor as "clang::RecursiveASTVisitor"
+class clang_RecursiveASTVisitor_TreeParserVisitor<Derived : typename>
+class clang_RecursiveASTVisitor as "clang::RecursiveASTVisitor"
+class clang_RecursiveASTVisitor<Derived : typename>
+class LocalRecordOrdinalState as "LocalRecordOrdinalState"
+class LocalRecordOrdinalState
+class clang_FullSourceLoc as "clang::FullSourceLoc"
+class clang_FullSourceLoc
+class clang_NamespaceDecl as "clang::NamespaceDecl"
+class clang_NamespaceDecl
+class clang_CXXRecordDecl as "clang::CXXRecordDecl"
+class clang_CXXRecordDecl
+class clang_FunctionDecl as "clang::FunctionDecl"
+class clang_FunctionDecl
+class clang_Decl as "clang::Decl"
+class clang_Decl
+class clang_RawComment as "clang::RawComment"
+class clang_RawComment
+class clang_SourceRange as "clang::SourceRange"
+class clang_SourceRange
 class UMLConfig as "UMLConfig"
 class UMLConfig {
 --
 	{method} +UMLConfig
 	{method} +UMLConfig
+	{method} +UMLConfig
+	{method} +~UMLConfig
+	{method} +operator=
+	{method} +analysisContext <<const>>
 	{method} +addDiagram
 	{method} +addDiagram
 	{method} +extractLocalFlags
@@ -92,6 +193,8 @@ class UMLConfig {
 	{method} +clearOperationQualifyParameters
 	{method} +setSkipSTDObjects
 	{method} +clearSkipSTDObjects
+	{method} +setNoDrawCreate
+	{method} +clearNoDrawCreate
 	{method} +recordLocation
 	{method} +getLocation <<const>>
 	{method} +setDrawSTD
@@ -111,6 +214,8 @@ class UMLConfig {
 	{method} +getMaxDescent <<const>>
 	{method} +setPublicOnly
 	{method} +clearPublicOnly
+	{method} +setPublicOnlyAbstractness
+	{method} +clearPublicOnlyAbstractness
 	{method} +isDrawNamedElement <<const>>
 	{method} +isWriteComplexTypes <<const>>
 	{method} +isDrawPackages <<const>>
@@ -135,224 +240,100 @@ class UMLConfig {
 	{method} +isOperationNames <<const>>
 	{method} +isOperationQualifyParameters <<const>>
 	{method} +isSkipSTDObjects <<const>>
+	{method} +isNoDrawCreate <<const>>
 	{method} +isNoDrawFunction <<const>>
 	{method} +isNoDrawFunction <<const>>
 	{method} +isNoDescendFunction <<const>>
 	{method} +isPublicOnly <<const>>
+	{method} +isPublicOnlyAbstractness <<const>>
 	{method} +isNoOperationBlock <<const>>
 	{method} +isNoAttributeBlock <<const>>
 }
-interface UMLConfig_DiagramDescription as "UMLConfig::DiagramDescription"
-interface UMLConfig_DiagramDescription
-class clang_FullSourceLoc as "FullSourceLoc"
-class clang_FullSourceLoc
-class TreeParserVisitor as "TreeParserVisitor"
-class TreeParserVisitor {
-	{field} -m_namespaces : NamespaceList
-	{field} -m_classList : ClassList
-	{field} -anonymousClassCount : unsigned_int = 0
-	{field} -m_dummyEndpoints : std::vector<_Tp : std::shared_ptr<_Tp : DummyEndpointTuple>>
-	{field} -m_pendingFriends : std::multimap<_Key : std::string, _Tp : std::pair<_T1 : std::shared_ptr<_Tp : ClassImpl>, _T2 : std::shared_ptr<_Tp : UML::Packages::Stereotype>>>
-	{field} -m_context : ASTContext
-	{field} -m_preprocessor : Preprocessor
-	{field} -m_diagnosticsEngine : DiagnosticsEngine
-	{field} -m_warningDiagnostic : unsigned_int
-	{field} -m_errorDiagnostic : unsigned_int
-	{field} -m_commentedFiles : std::set<_Key : clang::FileID>
-	{field} -m_comments : std::map<_Key : std::tuple<typename... : std::string, unsigned_int, unsigned_int, unsigned_int, unsigned_int>, _Tp : std::string>
-	{field} -m_cachedIgnoredMacros : std::set<_Key : std::string>
-	{field} -m_unresolvedGeneralizations : std::vector<_Tp : std::tuple<typename... : std::string, std::shared_ptr<_Tp : GeneralizationImpl>>>
-	{field} -m_operationsByCanonicalDecl : std::unordered_map<_Key : FunctionDecl, _Tp : std::shared_ptr<_Tp : OperationImpl>>
-	{field} -m_operationsBySignature : std::unordered_map<_Key : ClassImpl, _Tp : std::unordered_map<_Key : std::string, _Tp : std::shared_ptr<_Tp : OperationImpl>>>
+class UMLConfig_Settings as "UMLConfig::Settings"
+class UMLConfig_Settings
+class UMLConfig_DiagramDescription as "UMLConfig::DiagramDescription"
+class UMLConfig_DiagramDescription
+class UMLConfig__lambda_1_ as "UMLConfig::<lambda_1>"
+class UMLConfig__lambda_1_
+class SourceSpanKey as "SourceSpanKey"
+class SourceSpanKey
+interface UMLExporter as "UMLExporter"
+interface UMLExporter {
 --
-	{method} +TreeParserVisitor
-	{method} +setContext
-	{method} +getContext <<const>>
-	{method} +setPreprocessor
-	{method} +setDiagnosticsEngine
-	{method} +VisitNamespaceDecl
-	{method} +VisitCXXRecordDecl
-	{method} +VisitFunctionDecl
-	{method} +extractConfigurationFromComments
-	{method} +listNamespaces <<const>>
-	{method} +resolveGeneralizations
-	{method} +getNamespaces <<const>>
-	{method} +getClasses <<const>>
-	{method} +findContainingNamespace
-	{method} +findContainingClass
-	{method} +saveGeneralizationForLater
-	{method} +insertPendingFriend
-	{method} +findClass
-	{method} +findOperationByDecl <<const>>
-	{method} +findOperationBySignature <<const>>
-	{method} +findOperationBySignature
-	{method} +indexOperationDecl
-	{method} +findDummyClass
-	{method} +isMacroCached
-	{method} +cacheMacro
-	{method} +addClassTuple
-	{method} +TreeParserVisitor
-	{method} +TreeParserVisitor
-	{method} +operator=
-	{method} +operator=
-	{method} +~TreeParserVisitor
-}
-interface clang_RecursiveASTVisitor_TreeParserVisitor as "clang::RecursiveASTVisitor"
-interface clang_RecursiveASTVisitor_TreeParserVisitor<TreeParserVisitor>
-class clang_RecursiveASTVisitor as "clang::RecursiveASTVisitor"
-class clang_RecursiveASTVisitor<Derived : typename>
-class ClassImpl as "ClassImpl"
-class ClassImpl
-class UML_Packages_Stereotype as "UML::Packages::Stereotype"
-class UML_Packages_Stereotype
-interface GeneralizationImpl as "GeneralizationImpl"
-interface GeneralizationImpl
-class OperationImpl as "OperationImpl"
-class OperationImpl
-class clang_ASTContext as "ASTContext"
-class clang_ASTContext
-class clang_FunctionDecl as "FunctionDecl"
-class clang_FunctionDecl
-class clang_DiagnosticsEngine as "DiagnosticsEngine"
-class clang_DiagnosticsEngine
-class clang_FileID as "clang::FileID"
-class clang_FileID
-class clang_Preprocessor as "Preprocessor"
-class clang_Preprocessor
-interface NamespaceList as "NamespaceList"
-interface NamespaceList
-interface ClassList as "ClassList"
-interface ClassList
-interface DummyEndpointTuple as "DummyEndpointTuple"
-interface DummyEndpointTuple
-class clang_NamespaceDecl as "NamespaceDecl"
-class clang_NamespaceDecl
-class clang_CXXRecordDecl as "CXXRecordDecl"
-class clang_CXXRecordDecl
-class clang_Decl as "Decl"
-class clang_Decl
-interface __gnu_cxx___normal_iterator_std_shared_ptr_std_vector as "__gnu_cxx::__normal_iterator"
-interface __gnu_cxx___normal_iterator_std_shared_ptr_std_vector<shared_ptr<_Tp>, std::vector<_Tp, _Alloc>>
-class clang_RawComment as "clang::RawComment"
-class clang_RawComment
-class TreeParserConsumer as "TreeParserConsumer"
-class TreeParserConsumer {
-	{field} -m_visitor : TreeParserVisitor
---
-	{method} +TreeParserConsumer
-	{method} +HandleTranslationUnit
-	{method} +TreeParserConsumer
-	{method} +TreeParserConsumer
-	{method} +operator=
-	{method} +operator=
-	{method} +~TreeParserConsumer
-}
-class clang_ASTConsumer as "clang::ASTConsumer"
-class clang_ASTConsumer
-class TreeParserAction as "TreeParserAction"
-class TreeParserAction {
---
-	{method} +CreateASTConsumer
-	{method} +TreeParserAction
-	{method} +TreeParserAction
-	{method} +operator=
-	{method} +operator=
-	{method} +~TreeParserAction
-	{method} +TreeParserAction
-}
-class clang_ASTFrontendAction as "clang::ASTFrontendAction"
-class clang_ASTFrontendAction
-abstract clang_FrontendAction as "FrontendAction"
-abstract clang_FrontendAction
-class clang_CompilerInstance as "CompilerInstance"
-class clang_CompilerInstance
-class llvm_StringRef as "StringRef"
-class llvm_StringRef
-class UMLExporter as "UMLExporter"
-class UMLExporter {
---
+	{method} +UMLExporter
+	{method} +~UMLExporter
 	{method} +writeUML <<const>>
 	{method} +operator=
-	{method} +operator=
-	{method} +~UMLExporter
-	{method} +UMLExporter
-	{method} +UMLExporter
-	{method} +UMLExporter
 }
-interface SequenceDiagram as "SequenceDiagram"
-interface SequenceDiagram
 
 ' ---- Generalizations ===========================
-TreeParserVisitor .up.|> clang_RecursiveASTVisitor_TreeParserVisitor
-clang_RecursiveASTVisitor_TreeParserVisitor -up-|> clang_RecursiveASTVisitor
-TreeParserConsumer -up-|> clang_ASTConsumer
 TreeParserAction -up-|> clang_ASTFrontendAction
+TreeParserConsumer .up.|> clang_ASTConsumer
+TreeParserVisitor .up.|> clang_RecursiveASTVisitor_TreeParserVisitor
 clang_ASTFrontendAction -up-|> clang_FrontendAction
+clang_RecursiveASTVisitor_TreeParserVisitor .up.|> clang_RecursiveASTVisitor
 
 ' ---- Associations ==============================
-TreeParserVisitor --> ClassImpl
-TreeParserVisitor --> UML_Packages_Stereotype
-TreeParserVisitor --> GeneralizationImpl
-TreeParserVisitor --> OperationImpl
-TreeParserVisitor --> clang_ASTContext
-TreeParserVisitor --> clang_FunctionDecl
-TreeParserVisitor --> clang_DiagnosticsEngine
-TreeParserVisitor --> clang_FileID
-TreeParserVisitor --> clang_Preprocessor
-TreeParserVisitor --> NamespaceList
-TreeParserVisitor --> ClassList
-TreeParserVisitor --> DummyEndpointTuple
-TreeParserConsumer --> TreeParserVisitor
 
 ' ---- Dependencies ==============================
-UMLConfig ..> clang_FullSourceLoc
-TreeParserVisitor ..> clang_NamespaceDecl
-TreeParserVisitor ..> clang_CXXRecordDecl
-TreeParserVisitor ..> clang_Decl
-TreeParserVisitor ..> clang_FullSourceLoc
-TreeParserVisitor ..> __gnu_cxx___normal_iterator_std_shared_ptr_std_vector
-TreeParserVisitor ..> UMLConfig
-TreeParserVisitor ..> clang_RawComment
-TreeParserConsumer ..> clang_ASTContext
-TreeParserConsumer ..> clang_Preprocessor
-TreeParserConsumer ..> clang_DiagnosticsEngine
+TreeParserAction ..> TreeParserVisitor
 TreeParserAction ..> clang_CompilerInstance
 TreeParserAction ..> llvm_StringRef
-UMLExporter ..> UMLConfig
-UMLExporter ..> SequenceDiagram
-UMLExporter ..> Elaborated
-UMLExporter ..> UMLExporter__extractFunction____
+TreeParserConsumer ..> TreeParserVisitor
+TreeParserConsumer ..> clang_ASTContext
+TreeParserConsumer ..> clang_DiagnosticsEngine
+TreeParserConsumer ..> clang_Preprocessor
+TreeParserVisitor ..> LocalRecordOrdinalState
+TreeParserVisitor ..> UMLConfig
+TreeParserVisitor ..> clang_ASTContext
+TreeParserVisitor ..> clang_CXXRecordDecl
+TreeParserVisitor ..> clang_Decl
+TreeParserVisitor ..> clang_DiagnosticsEngine
+TreeParserVisitor ..> clang_FullSourceLoc
+TreeParserVisitor ..> clang_FunctionDecl
+TreeParserVisitor ..> clang_NamespaceDecl
+TreeParserVisitor ..> clang_Preprocessor
+TreeParserVisitor ..> clang_RawComment
+TreeParserVisitor ..> clang_SourceRange
+UMLConfig ..> SourceSpanKey
+UMLConfig ..> clang_FullSourceLoc
 
 ' ---- Nested Classifiers ========================
 UMLConfig +-- UMLConfig_DiagramDescription
+UMLConfig +-- UMLConfig_Settings
+UMLConfig +-- UMLConfig__lambda_1_
 
 ' ---- Comments ==================================
-note left of UMLConfig
+note left of TreeParserAction
 -- Source Locations --
-  ../inc/UMLConfig.h:81:1 [Full]
-  ../inc/UMLExporter.h:51:1
-end note
-note left of TreeParserVisitor
--- Source Locations --
-  ../inc/TreeParser.h:79:1 [Full]
-  ../inc/OperationIdentity.h:25:1
-  ../inc/TreeParserType.h:45:1
-  ../inc/TreeParserClass.h:60:1
-  ../inc/TreeParserComments.h:38:1
-  ../inc/TreeParserOperation.h:58:1
-  ../inc/TreeParserStatement.h:148:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:352:1 [Full]
 end note
 note left of TreeParserConsumer
 -- Source Locations --
-  ../inc/TreeParser.h:290:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:318:1 [Full]
 end note
-note left of TreeParserAction
+note left of TreeParserVisitor
 -- Source Locations --
-  ../inc/TreeParser.h:325:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:94:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/OperationIdentity.h:44:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserClass.h:63:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserComments.h:60:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserOperation.h:64:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserStatement.h:163:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserType.h:63:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserTemplate.h:40:1
+end note
+note left of UMLConfig
+-- Source Locations --
+  /Users/jsl/Projects/cppuml/cppuml/inc/UMLConfig.h:112:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/UMLExporter.h:48:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/PlantUMLSequenceLetter.h:40:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserComments.h:61:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserStatement.h:164:1
 end note
 note left of UMLExporter
 -- Source Locations --
-  ../inc/UMLExporter.h:66:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/UMLExporter.h:73:1 [Full]
 end note
 
 @enduml

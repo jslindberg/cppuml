@@ -542,7 +542,8 @@ bool isVirtualPointerCall(const clang::CXXMemberCallExpr * memberCallExpr)
 	return objectArgument && objectArgument->IgnoreParenImpCasts()->getType()->isPointerType();
 }
 
-std::shared_ptr<MessageImpl> appendFunctionCall(const UMLConfig & config, std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
+std::shared_ptr<MessageImpl> appendFunctionCall(const UMLConfig & config,
+  std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
   std::shared_ptr<OperationImpl> operation,
   std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
   const clang::FullSourceLoc & callLocation,

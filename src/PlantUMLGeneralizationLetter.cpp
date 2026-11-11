@@ -202,17 +202,17 @@ void PlantUMLGeneralizationLetter::writeUML(void) const
 			const bool generalIsConcrete(
 			  classifyClassKind(generalClass, generalPublicOnlyAbstractness) == ClassKind::Concrete);
 			if (isConcrete && generalIsConcrete)
-					PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, m_context.classes,
-					  unusedDrawnClasses, outClasses, outGeneralizations, realizationString,
-					  unusedWrittenGeneralizations,
-					  PlantUMLHelpers::makeAssociationStereotypeString(generalization,
-					    m_context.config.isGeneralizationVisibility(localFlags)));
-				else
-					PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, m_context.classes,
-					  unusedDrawnClasses, outClasses, outGeneralizations, generalizationString,
-					  unusedWrittenGeneralizations,
-					  PlantUMLHelpers::makeAssociationStereotypeString(generalization,
-					    m_context.config.isGeneralizationVisibility(localFlags)));
+				PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, m_context.classes,
+				  unusedDrawnClasses, outClasses, outGeneralizations, realizationString,
+				  unusedWrittenGeneralizations,
+				  PlantUMLHelpers::makeAssociationStereotypeString(generalization,
+				    m_context.config.isGeneralizationVisibility(localFlags)));
+			else
+				PlantUMLHelpers::addAssociation(m_context.config, c, generalClass, m_context.classes,
+				  unusedDrawnClasses, outClasses, outGeneralizations, generalizationString,
+				  unusedWrittenGeneralizations,
+				  PlantUMLHelpers::makeAssociationStereotypeString(generalization,
+				    m_context.config.isGeneralizationVisibility(localFlags)));
 		}
 
 		if (m_context.config.isDrawComments(c, localFlags) && drawnComments.insert(c).second)

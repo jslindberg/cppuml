@@ -695,7 +695,7 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	extractConfigurationFromComments(declaration);
 
 	std::string	name(declaration->getNameAsString());
-	std::string			fullyQualifiedName(getRecordIdentity(recordOrdinals(), declaration));
+	std::string	fullyQualifiedName(getRecordIdentity(recordOrdinals(), declaration));
 
 	if (name.empty())
 	{
@@ -764,7 +764,8 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 	  clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(declaration))
 		if (const clang::ClassTemplateDecl * specializedTemplate = specializationDecl->getSpecializedTemplate())
 		{
-			std::shared_ptr<ClassRecord> rootTemplateRecord(findClass(getRecordIdentity(recordOrdinals(), specializedTemplate->getTemplatedDecl())));
+			std::shared_ptr<ClassRecord>
+			  rootTemplateRecord(findClass(getRecordIdentity(recordOrdinals(), specializedTemplate->getTemplatedDecl())));
 
 			if (rootTemplateRecord->node && rootTemplateRecord->node != newClass)
 				(void )appendLocationCommentOnce(m_config, rootTemplateRecord->node,
