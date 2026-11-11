@@ -807,9 +807,9 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 			if (!isSequenceClassDrawn(actualReceiverAlias, diagram))
 			{
 				drawSequenceClass(diagram.outClasses, actualReceiverName, actualReceiverAlias, "");
-				std::shared_ptr<UML::StructuredClassifiers::Class> dummyClass(new UML::StructuredClassifiers::Class);
-				dummyClass->setName(actualReceiverName);
-				diagram.trackClass(dummyClass, actualReceiverName, actualReceiverAlias);
+				// An unresolved participant has no modeled Class or registered class alias.
+				// Track its declaration without making it a receiver-resolution candidate.
+				diagram.drawnClassAliases.insert(actualReceiverAlias);
 			}
 		}
 	}

@@ -90,6 +90,9 @@ if(BUILD_TESTING)
 	add_executable(interaction_ownership_test tests/interaction_ownership.cpp)
 	target_link_libraries(interaction_ownership_test PRIVATE cppuml_core)
 	add_test(NAME interaction_ownership COMMAND interaction_ownership_test)
+	add_executable(sequence_receiver_alias_test tests/sequence_receiver_alias.cpp)
+	target_link_libraries(sequence_receiver_alias_test PRIVATE cppuml_core)
+	add_test(NAME sequence_receiver_alias COMMAND sequence_receiver_alias_test)
 	add_test(
 		NAME cppuml_fixture_regression
 		COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_diagrams.sh
