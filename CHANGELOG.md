@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [Unreleased]
+
+### Fixed
+- Corrected expression text for overloaded operators, including prefix/postfix forms, call operators, and subscripts. Removed unmatched closing parentheses from operator and user-defined literal expressions.
+
 ## [Released]
 
 ### Added

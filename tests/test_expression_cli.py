@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Jon S. Lindberg
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Compare both CLI settings to output captured from pre-refactor 44cd2b2."""
+"""Compare both CLI settings to the expression output baselines."""
 import difflib
 import pathlib
 import subprocess
@@ -53,4 +53,4 @@ with tempfile.TemporaryDirectory(prefix="cppuml-expression-io-") as temporary:
                             text=True, capture_output=True)
     if result.returncode != 0 or f"Unable to open {unavailable} for writing." not in result.stderr:
         raise SystemExit("Output-I/O reporting contract changed: " + result.stderr)
-print("Both expression qualification CLI settings match the pre-change baseline.")
+print("Both expression qualification CLI settings match the expression output baselines.")

@@ -80,6 +80,9 @@ if(BUILD_TESTING)
 	add_test(NAME expression_cli_regression COMMAND ${Python3_EXECUTABLE}
 		${CMAKE_CURRENT_SOURCE_DIR}/tests/test_expression_cli.py $<TARGET_FILE:${PROJECT_NAME}>
 		${CMAKE_CURRENT_BINARY_DIR}/expression-output)
+	add_executable(call_expression_formatting_test tests/call_expression_formatting.cpp)
+	target_link_libraries(call_expression_formatting_test PRIVATE cppuml_core)
+	add_test(NAME call_expression_formatting COMMAND call_expression_formatting_test)
 	add_executable(expression_qualification_test tests/expression_qualification.cpp)
 	target_link_libraries(expression_qualification_test PRIVATE cppuml_core)
 	target_compile_definitions(expression_qualification_test PRIVATE CPPUML_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

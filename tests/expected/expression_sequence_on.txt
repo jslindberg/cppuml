@@ -26,7 +26,7 @@ end
 alt default
 else 1
 end
-alt expressions::ReceiverTemplate<t_int>::value(expressions::Receiver::value(1)) && operator(receiver, 2)
+alt expressions::ReceiverTemplate<t_int>::value(expressions::Receiver::value(1)) && receiver < 2
 end
 [<-- expressions_Sample : run
 

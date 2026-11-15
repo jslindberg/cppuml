@@ -2626,69 +2626,97 @@ ExpressionText & buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class
   const clang::CallExpr * callExpr,
   TreeParserVisitor * treeParser)
 {
-	std::string	functionName;
-	bool		isInfixBinaryOp(false);
-	bool		isOperator(false);
-
-	if (const clang::FunctionDecl * function = callExpr->getDirectCallee())
-		functionName	= getConstructorName(function);
-	else if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
-		functionName	= memberExpr->getMethodDecl() ? memberExpr->getMethodDecl()->getNameAsString() : "<unnamed function>";
-	else if (const clang::CXXOperatorCallExpr * operatorExpr = clang::dyn_cast<clang::CXXOperatorCallExpr>(callExpr))
+	auto appendArgument = [&](unsigned index)
 	{
-		isOperator	= true;
-		isInfixBinaryOp	= operatorExpr->isInfixBinaryOp();
-		functionName	= getOverloadedOperatorString(operatorExpr->getOperator());
+		buildExpression(owningClass, sstream, callExpr->getArg(index), treeParser);
+	};
+	auto appendArguments = [&](unsigned first)
+	{
+		for (unsigned i = first; i < callExpr->getNumArgs(); ++i)
+		{
+			if (i != first)
+				sstream << ", ";
+			appendArgument(i);
+		}
+	};
+
+	// Specialized syntax must be recognized even when the direct callee is known.
+	if (const auto * operatorExpr = clang::dyn_cast<clang::CXXOperatorCallExpr>(callExpr))
+	{
+		const auto kind = operatorExpr->getOperator();
+		const unsigned count = callExpr->getNumArgs();
+		const std::string spelling(getOverloadedOperatorString(kind));
+
+		if ((kind == clang::OO_Call || kind == clang::OO_Subscript) && count >= 1)
+		{
+			appendArgument(0);
+			sstream << (kind == clang::OO_Call ? "(" : "[");
+			appendArguments(1);
+			sstream << (kind == clang::OO_Call ? ")" : "]");
+		}
+		else if ((kind == clang::OO_PlusPlus || kind == clang::OO_MinusMinus) && count == 2)
+		{
+			// The second argument distinguishes postfix syntax; it is not written in the source.
+			appendArgument(0);
+			sstream << spelling;
+		}
+		else if (operatorExpr->isInfixBinaryOp() && count == 2)
+		{
+			appendArgument(0);
+			sstream << " " << spelling << " ";
+			appendArgument(1);
+		}
+		else if (count == 1 && (kind == clang::OO_Plus || kind == clang::OO_Minus ||
+		  kind == clang::OO_Star || kind == clang::OO_Amp || kind == clang::OO_Tilde ||
+		  kind == clang::OO_Exclaim || kind == clang::OO_PlusPlus || kind == clang::OO_MinusMinus ||
+		  kind == clang::OO_Coawait))
+		{
+			sstream << spelling;
+			if (kind == clang::OO_Coawait)
+				sstream << " ";
+			appendArgument(0);
+		}
+		else
+		{
+			// Preserve all operands for forms without a dedicated source-syntax formatter.
+			sstream << "operator" << spelling << "(";
+			appendArguments(0);
+			sstream << ")";
+		}
+		return sstream;
 	}
-	else if (const clang::UserDefinedLiteral * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
-		functionName	= udLiteral->getUDSuffix()->getName();
-	else
-		functionName	= "<unnamed function>";
 
-	if (isInfixBinaryOp)
+	if (const auto * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
 	{
-		buildExpression(owningClass, sstream, callExpr->getArg(0), treeParser);
-
-		sstream << " " << functionName << " ";
-
-		buildExpression(owningClass, sstream, callExpr->getArg(1), treeParser);
-	}
-	else if (isOperator)
-	{
-		sstream << functionName << " ";
-
-		buildExpression(owningClass, sstream, callExpr->getArg(0), treeParser);
-	}
-	else if (const clang::UserDefinedLiteral * udLiteral = clang::dyn_cast<clang::UserDefinedLiteral>(callExpr))
-	{
+		// Retain the established literal representation, without an unmatched call delimiter.
 		if (udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Raw ||
 		  udLiteral->getLiteralOperatorKind() == clang::UserDefinedLiteral::LOK_Template)
-			sstream << functionName << " ";
+		{
+			if (const auto * function = callExpr->getDirectCallee())
+				sstream << getConstructorName(function);
+			else
+				sstream << udLiteral->getUDSuffix()->getName().str();
+			sstream << " ";
+		}
 		else
 			buildExpression(owningClass, sstream, udLiteral->getCookedLiteral(), treeParser);
+		return sstream;
 	}
+
+	std::string functionName;
+	if (const auto * function = callExpr->getDirectCallee())
+		functionName = getConstructorName(function);
+	else if (const auto * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
+		functionName = memberExpr->getMethodDecl() ? memberExpr->getMethodDecl()->getNameAsString() : "<unnamed function>";
 	else
-	{
-		if (const auto * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
-			sstream.appendReceiver(describeReceiverType(memberExpr->getObjectType(), treeParser));
+		functionName = "<unnamed function>";
 
-		sstream << functionName << "(";
+	if (const auto * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
+		sstream.appendReceiver(describeReceiverType(memberExpr->getObjectType(), treeParser));
 
-		bool	isFirstArg(true);
-
-		for (const clang::Expr * arg : callExpr->arguments())
-		{
-			if (isFirstArg)
-				isFirstArg	= false;
-			else
-				sstream << ", ";
-
-			buildExpression(owningClass, sstream, arg, treeParser);
-		}
-	}
-
+	sstream << functionName << "(";
+	appendArguments(0);
 	sstream << ")";
-
 	return sstream;
 }
  
