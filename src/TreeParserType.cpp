@@ -178,6 +178,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasI
 		substitution->setContract(std::dynamic_pointer_cast<UML::Classification::Classifier>(type));
 		substitution->setSubstitutingClassifier(newClass);
 		newClass->addSubstitution(substitution);
+		treeParser->ensureDeclarationContext(declaration->getDeclContext());
 		initializeClassOwnership(newClass, aliasRecord->nameParts, treeParser);
 		appendLocationCommentOnce(treeParser->config(), newClass, treeParser->getContext()->getFullLoc(declaration->getBeginLoc()), "");
 	}
@@ -188,7 +189,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> mergeAliasI
 }
 
 std::shared_ptr<ClassImpl> materializeClassRecord(std::shared_ptr<ClassRecord> classRecord,
-  TreeParserVisitor * treeParser)
+  const clang::CXXRecordDecl * declaration, TreeParserVisitor * treeParser)
 {
 	if (!classRecord)
 		return std::shared_ptr<ClassImpl>();
@@ -212,6 +213,7 @@ std::shared_ptr<ClassImpl> materializeClassRecord(std::shared_ptr<ClassRecord> c
 	newClass->setName(className);
 	assert(!classRecord->node || classRecord->node == newClass);
 	classRecord->node = newClass;
+	treeParser->ensureDeclarationContext(declaration->getDeclContext());
 	initializeClassOwnership(newClass, classRecord->nameParts, treeParser);
 
 	return newClass;
@@ -876,7 +878,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 		{
 			std::shared_ptr<ClassRecord> existingRecord(treeParser->findClass(fullyQualifiedName));
 
-			umlType = materializeClassRecord(existingRecord, treeParser);
+			umlType = materializeClassRecord(existingRecord, baseClass, treeParser);
 
 			addDependencyToClass(containerType, umlType);
 		}
@@ -982,7 +984,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string /* descripti
 				umlType	= existingRecord->node;
 			}
 			else
-				umlType = materializeClassRecord(existingRecord, treeParser);
+				umlType = materializeClassRecord(existingRecord, baseClass, treeParser);
 		}
 
 		addDependencyToClass(containerType, umlType);

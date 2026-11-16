@@ -398,6 +398,40 @@ std::shared_ptr<UML::Packages::Package>
 	return parentNamespace;
 }
 
+// Type references in a later method definition can be reached while visiting its earlier declaration.
+// Establish only the scopes identified by Clang; do not infer namespaces/classes from unvisited name parts.
+void TreeParserVisitor::ensureDeclarationContext(const clang::DeclContext * context)
+{
+	if (!context || context->isTranslationUnit())
+		return;
+
+	if (const clang::NamespaceDecl * declaration = clang::dyn_cast<clang::NamespaceDecl>(context))
+	{
+		ensureNamespaceChain(buildNameStringVector(getPseudoQualifiedName(declaration)),
+		  m_context->getFullLoc(declaration->getBeginLoc()));
+
+		return;
+	}
+
+	ensureDeclarationContext(context->getParent());
+
+	if (const clang::CXXRecordDecl * declaration = clang::dyn_cast<clang::CXXRecordDecl>(context))
+	{
+		std::shared_ptr<ClassRecord>	record(findClass(getRecordIdentity(m_recordOrdinals, declaration)));
+
+		if (!record->node)
+		{
+			std::shared_ptr<ClassImpl>	newClass(std::make_shared<ClassImpl>());
+
+			newClass->setName(record->nameParts.back());
+			record->node	= newClass;
+		}
+
+		// This is an ownership placeholder, not a visited definition or evidence of usable analysis content.
+		initializeClassOwnership(record->node, record->nameParts, this);
+	}
+}
+
 std::shared_ptr<DummyEndpointRecord> TreeParserVisitor::findDummyClass(const clang::CXXRecordDecl * dummyClass,
   const std::string & fullyQualifiedName)
 {

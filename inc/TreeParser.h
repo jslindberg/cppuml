@@ -139,6 +139,7 @@ public:
 	explicit TreeParserVisitor(UMLConfig & config);
 	UMLConfig & config() const { return m_config; }
 	void endTranslationUnit();
+	void ensureDeclarationContext(const clang::DeclContext * context);
 	LocalRecordOrdinalState & recordOrdinals() const { return m_recordOrdinals; }
 
 	//
