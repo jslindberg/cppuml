@@ -43,6 +43,23 @@ text, _ = diagram("VirtualCaller")
 assert " : right_base\n" in text and " : right_derived\n" in text, "Virtual double overloads are missing"
 assert "wrong_base" not in text and "wrong_derived" not in text, "Virtual dispatch selected an int overload"
 
+text, _ = diagram("VirtualDiamondCaller")
+assert re.findall(r"^(?:alt|else) virtual call in (.+)$", text, re.M) == ["receivers::SharedRight"]
+assert " : shared_path\n" in text and " : root_path\n" not in text
+
+text, _ = diagram("NonVirtualDiamondCaller")
+assert re.findall(r"^(?:alt|else) virtual call in (.+)$", text, re.M) == ["receivers::RepeatedRoot"]
+assert " : root_path\n" in text and " : right_path\n" not in text
+
+text, _ = diagram("UnresolvedDispatchCaller")
+unresolved = text.index("alt virtual call target unresolved\n")
+group_end = text.index("\nend\n", unresolved)
+assert " -> receivers_PureDeclaration : dispatch\n" in text[unresolved:group_end]
+assert " : qualified_path\n" not in text[unresolved:group_end]
+assert " -> receivers_Qualifier : dispatch\n" in text[group_end:]
+assert " : qualified_path\n" in text[group_end:], "The qualified call lost the pure declaration's definition"
+assert text.count("alt virtual call") == 1, "The qualified call must use the ordinary message path"
+
 text, _ = diagram("DescentCaller")
 assert " : work\n" in text and " : dispatch\n" in text, "Descent suppression hid the calls"
 assert "hidden_direct" not in text and "hidden_virtual" not in text, "Callee class descent flags were ignored"

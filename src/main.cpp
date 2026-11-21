@@ -533,6 +533,7 @@ int main(int argc, const char **argv)
 	int					result(tool.run(&factory));
 
 	visitor.resolveGeneralizations();
+	visitor.completeVirtualCalls();
 	PlantUMLExporter	exporter(configuration, visitor.getNamespaces(), visitor.getClasses());
 	exporter.writeUML();
 }

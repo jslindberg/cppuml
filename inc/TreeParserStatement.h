@@ -187,6 +187,11 @@ namespace TreeParserStatement
 								  const clang::FullSourceLoc & callLocation,
 								  UML::Interactions::MessageSort callType);
 
+	std::shared_ptr<MessageImpl>		appendFunctionCall(std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
+								  std::shared_ptr<OperationImpl> operation,
+								  std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
+								  UML::Interactions::MessageSort callType);
+
 	//
 	// Initialize all of the UML boilerplate for adding a new compound statement.
 	//

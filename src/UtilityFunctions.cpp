@@ -39,7 +39,6 @@
 
 const std::string	COMMENT_START("-- Source Locations --");
 const std::string	TYPEDEF_COMMENT_START("-- Typedefs --");
-const std::string	VIRTUAL_POINTER_CALL_COMMENT_START("-- Virtual Pointer Call --");
 
 namespace
 {

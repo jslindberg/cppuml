@@ -72,6 +72,8 @@ class UMLConfig;
 //
 namespace TreeParserComments
 {
+	std::string	locationCommentText(const UMLConfig & config, const clang::FullSourceLoc & fullLocation);
+
 	bool	appendLocationCommentOnce(const UMLConfig & config, std::shared_ptr<UML::CommonStructure::Element> element,
 		  const clang::FullSourceLoc & fullLocation, const std::string & label);
 

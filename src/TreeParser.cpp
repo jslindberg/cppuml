@@ -748,6 +748,9 @@ bool TreeParserVisitor::VisitCXXRecordDecl(clang::CXXRecordDecl * declaration)
 
 	std::shared_ptr<ClassRecord>	classRecord(findClass(fullyQualifiedName));
 
+	if (declaration->isCompleteDefinition())
+		m_virtualCalls.observeClass(*declaration);
+
 	if (clang::isa<clang::ClassTemplateSpecializationDecl>(declaration))
 		classRecord->suppressExport = true;
 
@@ -934,6 +937,23 @@ UML::CommonStructure::VisibilityKind getVisibilityFromAccessSpecifier(clang::Acc
 		return UML::CommonStructure::PACKAGE;
 	}
 }
+}
+
+std::shared_ptr<OperationImpl> TreeParserVisitor::findModeledMethod(const clang::CXXMethodDecl & method)
+{
+	if (auto operation = findOperationByDecl(&method))
+		return operation;
+
+	const std::string	ownerName(getRecordIdentity(recordOrdinals(), method.getParent()));
+	const auto		owner(m_classesByQualifiedName.find(ownerName));
+
+	if (owner == m_classesByQualifiedName.end())
+		return {};
+
+	if (auto operation = findOperationBySignature(owner->second->node, &method))
+		return operation;
+
+	return findMatchingOperation(owner->second->node, &method, this);
 }
 
 void TreeParserVisitor::indexOperationDecl(const clang::FunctionDecl * functionDecl,
@@ -1132,8 +1152,15 @@ bool TreeParserVisitor::VisitFunctionDecl(clang::FunctionDecl * functionDecl)
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+void TreeParserVisitor::reserveVirtualCall(const TreeParserVirtualDispatch::Call & call,
+  std::shared_ptr<UML::Interactions::InteractionFragment> scope, const clang::FullSourceLoc & location)
+{
+	m_virtualCalls.reserve(call, std::move(scope), location, *this);
+}
+
 void TreeParserVisitor::endTranslationUnit()
 {
+	m_virtualCalls.clearTranslationUnit();
 	m_operationsByCanonicalDecl.clear();
 	m_recordOrdinals = {};
 	m_commentedFiles.clear();

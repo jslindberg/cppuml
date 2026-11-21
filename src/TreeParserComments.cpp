@@ -490,22 +490,9 @@ namespace TreeParserComments
 	  const std::string & tdString,
 	  bool isDirect);
 
-bool appendLocationCommentOnce(const UMLConfig & config, std::shared_ptr<UML::CommonStructure::Element> element,
-  const clang::FullSourceLoc & fullLocation,
-  const std::string & label)
+static std::string formatLocation(const UMLConfig & config, const clang::FullSourceLoc & fullLocation)
 {
-	std::shared_ptr<UML::CommonStructure::Comment>	locationComment(getLocationComment(element));
-	std::string					filepath;
-
-#if (0)
-//
-// Something like this _should_ just block non-complete definitions from being included in the locations, but
-// it causes unlikely side-effects in the type definitions perhaps related to the way that the return value is
-// used by VisitCXXRecordDecl.
-//
-	if (config.isFullDefinitionLocation() && label.empty()) // i.e., if only including full definition and this is not...
-		return !locationComment; // i.e., return true if we have not previously encountered this element's definition.
-#endif
+	std::string	filepath;
 
 	if (fullLocation.getFileEntryRef())
 	{
@@ -530,35 +517,45 @@ bool appendLocationCommentOnce(const UMLConfig & config, std::shared_ptr<UML::Co
 	else
 		filepath	= "<unspecified>";
 
+	if (!config.isOmitLocationLine())
+		filepath += ":" + std::to_string(fullLocation.getSpellingLineNumber()) +
+		  ":" + std::to_string(fullLocation.getSpellingColumnNumber());
+
+	return filepath;
+}
+
+std::string locationCommentText(const UMLConfig & config, const clang::FullSourceLoc & fullLocation)
+{
+	return COMMENT_START + "\n  " + formatLocation(config, fullLocation);
+}
+
+bool appendLocationCommentOnce(const UMLConfig & config, std::shared_ptr<UML::CommonStructure::Element> element,
+  const clang::FullSourceLoc & fullLocation, const std::string & label)
+{
+	std::shared_ptr<UML::CommonStructure::Comment>	locationComment(getLocationComment(element));
+	const std::string				location(formatLocation(config, fullLocation));
+
+#if (0)
+//
+// Something like this _should_ just block non-complete definitions from being included in the locations, but
+// it causes unlikely side-effects in the type definitions perhaps related to the way that the return value is
+// used by VisitCXXRecordDecl.
+//
+	if (config.isFullDefinitionLocation() && label.empty()) // i.e., if only including full definition and this is not...
+		return !locationComment; // i.e., return true if we have not previously encountered this element's definition.
+#endif
+
 	if (locationComment)
 	{
-		std::stringstream		ss;
-		std::stringstream		newComment;
-
-		newComment << filepath;
-
-		if (!config.isOmitLocationLine())
-			newComment << ":" << fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber();
-
-		if (locationComment->getBody().contains(newComment.str()))
+		if (locationComment->getBody().contains(location))
 			return false;
 
-		ss << locationComment->getBody() << "\n  " << newComment.str() << label;
-
-		locationComment->setBody(ss.str());
+		locationComment->setBody(locationComment->getBody() + "\n  " + location + label);
 	}
 	else
 	{
-		locationComment	= std::make_shared<UML::CommonStructure::Comment>();
-
-		std::stringstream		ss;
-
-		ss << COMMENT_START << "\n  " << filepath;
-
-		if (!config.isOmitLocationLine())
-			ss << ":" << fullLocation.getSpellingLineNumber() << ":" << fullLocation.getSpellingColumnNumber() << label;
-
-		locationComment->setBody(ss.str());
+		locationComment = std::make_shared<UML::CommonStructure::Comment>();
+		locationComment->setBody(COMMENT_START + "\n  " + location + (config.isOmitLocationLine() ? "" : label));
 		element->addOwnedComment(locationComment);
 		locationComment->addAnnotatedElement(element);
 	}

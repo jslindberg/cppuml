@@ -141,4 +141,72 @@ struct StandardOnlyCaller
 		a + b;
 	}
 };
+
+struct SharedRoot
+{
+	void root_path() {}
+	virtual void dispatch() { root_path(); }
+};
+
+struct SharedLeft : virtual SharedRoot {};
+
+struct SharedRight : virtual SharedRoot
+{
+	void shared_path() {}
+	void dispatch() override { shared_path(); }
+};
+
+struct VirtualDiamond : SharedLeft, SharedRight {};
+
+struct VirtualDiamondCaller
+{
+	void run(VirtualDiamond &object)
+	{
+		static_cast<SharedLeft &>(object).dispatch();
+	}
+};
+
+struct RepeatedRoot
+{
+	void root_path() {}
+	virtual void dispatch() { root_path(); }
+};
+
+struct RepeatedLeft : RepeatedRoot {};
+
+struct RepeatedRight : RepeatedRoot
+{
+	void right_path() {}
+	void dispatch() override { right_path(); }
+};
+
+struct NonVirtualDiamond : RepeatedRight, RepeatedLeft {};
+
+struct NonVirtualDiamondCaller
+{
+	void run(NonVirtualDiamond &object)
+	{
+		static_cast<RepeatedLeft &>(object).dispatch();
+	}
+};
+
+struct PureDeclaration
+{
+	void qualified_path() {}
+	virtual void dispatch() = 0;
+};
+
+inline void PureDeclaration::dispatch() { qualified_path(); }
+
+struct Qualifier : PureDeclaration {};
+
+struct UnresolvedDispatchCaller
+{
+	void run(Qualifier &object)
+	{
+		object.dispatch();
+		object.Qualifier::dispatch();
+	}
+};
+
 }

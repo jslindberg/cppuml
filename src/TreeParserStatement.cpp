@@ -30,6 +30,7 @@
 #include "TreeParserOperation.h"
 #include "TreeParserStatement.h"
 #include "TreeParserType.h"
+#include "TreeParserVirtualDispatch.h"
 #include "NameIdentity.h"
 #include "UMLConfig.h"
 #include "UMLImplementations.h"
@@ -528,25 +529,23 @@ void buildFunctionBody(std::shared_ptr<UML::StructuredClassifiers::Class> owning
 		  ":  No function definition found for " << owningClass->getName() << "::" << function->getName();});
 }
 
-bool isVirtualPointerCall(const clang::CXXMemberCallExpr * memberCallExpr)
-{
-	if (!memberCallExpr || !memberCallExpr->getMethodDecl() || !memberCallExpr->getMethodDecl()->isVirtual())
-		return false;
-
-	if (const clang::MemberExpr * memberExpr = clang::dyn_cast<clang::MemberExpr>
-	  (memberCallExpr->getCallee()->IgnoreParenImpCasts()))
-		return memberExpr->isArrow();
-
-	const clang::Expr * objectArgument(memberCallExpr->getImplicitObjectArgument());
-
-	return objectArgument && objectArgument->IgnoreParenImpCasts()->getType()->isPointerType();
-}
-
 std::shared_ptr<MessageImpl> appendFunctionCall(const UMLConfig & config,
   std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
   std::shared_ptr<OperationImpl> operation,
   std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
   const clang::FullSourceLoc & callLocation,
+  UML::Interactions::MessageSort callType)
+{
+	auto	message(appendFunctionCall(compoundStmt, operation, otherLifeline, callType));
+
+	(void )appendLocationCommentOnce(config, message, callLocation, "");
+
+	return message;
+}
+
+std::shared_ptr<MessageImpl> appendFunctionCall(std::shared_ptr<UML::Interactions::InteractionFragment> compoundStmt,
+  std::shared_ptr<OperationImpl> operation,
+  std::shared_ptr<UML::Interactions::Lifeline> otherLifeline,
   UML::Interactions::MessageSort callType)
 {
 	std::shared_ptr<UML::Interactions::MessageOccurrenceSpecification>
@@ -573,8 +572,6 @@ std::shared_ptr<MessageImpl> appendFunctionCall(const UMLConfig & config,
 	receiver->setCoveredRedefined(otherLifeline);
 	message->setReceiveEvent(receiver);
 	message->setSignature(operation);
-
-	(void )appendLocationCommentOnce(config, message, callLocation, "");
 
 	return message;
 }
@@ -2525,7 +2522,44 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 	std::string					functionName;
 	std::shared_ptr<OperationImpl>			op;
 
-	if (const clang::FunctionDecl * functionDecl = callExpr->getDirectCallee())
+	if (const auto *memberCall = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr);
+	  memberCall && memberCall->getMethodDecl())
+	{
+		if (auto call = TreeParserVirtualDispatch::describeCall(*memberCall))
+		{
+			treeParser->reserveVirtualCall(*call, fragment,
+			  treeParser->getContext()->getFullLoc(callExpr->getBeginLoc()));
+			return;
+		}
+
+		const auto *	method	= memberCall->getMethodDecl();
+
+		if (const auto * member = clang::dyn_cast<clang::MemberExpr>(memberCall->getCallee()->IgnoreParenImpCasts());
+		  member && member->hasQualifier())
+		{
+			const auto *	qualifierType	= member->getQualifier()->getAsType();
+			const auto *	qualifierClass	= qualifierType ? qualifierType->getAsCXXRecordDecl() : nullptr;
+
+			if (qualifierClass)
+			{
+				endpointRecord	= treeParser->findDummyClass(qualifierClass,
+						    sequenceReceiverName(qualifierClass,
+						    treeParser));
+				dummyClass	= endpointRecord->interaction;
+				otherLifeline	= dummyClass->getLifeline()[0];
+			}
+			op	= treeParser->findModeledMethod(*method);
+		}
+
+		if (!op)
+		{
+			auto [resultType, resultTypeName, resultCardinality]	=
+			  buildType(method->getReturnType(), dummyClass, treeParser);
+
+			op	= buildOperation(getConstructorName(method), resultType, dummyClass, method, treeParser);
+		}
+	}
+	else if (const clang::FunctionDecl * functionDecl = callExpr->getDirectCallee())
 	{
 		auto [resultType, resultTypeName, resultCardinality] =
 		  buildType(functionDecl->getReturnType(), dummyClass, treeParser);
@@ -2536,14 +2570,6 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 			functionName	= getPseudoQualifiedFunctionName(functionDecl);
 
 		op		= buildOperation(functionName, resultType, dummyClass, functionDecl, treeParser);
-	}
-	else if (const clang::CXXMemberCallExpr * memberExpr = clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr))
-	{
-		auto [resultType, resultTypeName, resultCardinality]	=
-		  buildType(memberExpr->getMethodDecl()->getReturnType(), dummyClass, treeParser);
-
-		functionName	= memberExpr->getMethodDecl()->getNameInfo().getName().getAsString();
-		op		= buildOperation(functionName, resultType, dummyClass, memberExpr->getMethodDecl(), treeParser);
 	}
 	else if (const clang::CXXOperatorCallExpr * operatorExpr = clang::dyn_cast<clang::CXXOperatorCallExpr>(callExpr))
 	{
@@ -2608,17 +2634,8 @@ void buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClas
 		dummyClass->addOwnedOperation(op);
 	}
 
-	std::shared_ptr<MessageImpl>	message(appendFunctionCall(treeParser->config(), fragment, op, otherLifeline,
-	  treeParser->getContext()->getFullLoc(callExpr->getBeginLoc()), UML::Interactions::SYNCHCALL));
-
-	if (isVirtualPointerCall(clang::dyn_cast<clang::CXXMemberCallExpr>(callExpr)))
-	{
-		std::shared_ptr<UML::CommonStructure::Comment>	virtualDispatchComment(std::make_shared<UML::CommonStructure::Comment>());
-
-		virtualDispatchComment->setBody(VIRTUAL_POINTER_CALL_COMMENT_START);
-		message->addOwnedComment(virtualDispatchComment);
-		virtualDispatchComment->addAnnotatedElement(message);
-	}
+	appendFunctionCall(treeParser->config(), fragment, op, otherLifeline,
+	  treeParser->getContext()->getFullLoc(callExpr->getBeginLoc()), UML::Interactions::SYNCHCALL);
 }
  
 ExpressionText & buildCallExpr(std::shared_ptr<UML::StructuredClassifiers::Class> owningClass,

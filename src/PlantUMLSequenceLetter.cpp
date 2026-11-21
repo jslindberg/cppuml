@@ -40,7 +40,6 @@
 #include <Comment.h>
 #include <CommonStructureEnumerations.h>
 #include <ExecutionOccurrenceSpecification.h>
-#include <Generalization.h>
 #include <Interaction.h>
 #include <InteractionConstraint.h>
 #include <InteractionOperand.h>
@@ -59,7 +58,6 @@
 #include <cctype>
 #include <fstream>
 #include <iostream>
-#include <utility>
 
 #define DEBUG_TYPE "UMLExporter"
 
@@ -86,15 +84,6 @@ static void writeOutput(const std::string & filename, const std::stringstream & 
 		llvm::errs() << "Unable to open " << filename << " for writing.\n";
 }
 
-static bool isVirtualPointerDispatchMessage(const std::shared_ptr<UML::Interactions::Message> & message)
-{
-	for (const std::shared_ptr<UML::CommonStructure::Comment> & comment : message->getOwnedComment())
-		if (comment->getBody().starts_with(VIRTUAL_POINTER_CALL_COMMENT_START))
-			return true;
-
-	return false;
-}
-
 static std::string sequenceOperationSignatureKey(const UML::Classification::Operation & op)
 {
 	if (const auto * implementation = dynamic_cast<const OperationImpl *>(&op);
@@ -110,86 +99,6 @@ static bool operationsMatch(const std::shared_ptr<const UML::Classification::Ope
 	return lhs && rhs && sequenceOperationSignatureKey(*lhs) == sequenceOperationSignatureKey(*rhs);
 }
 
-static bool classDerivesFrom(const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate,
-  const std::shared_ptr<const UML::StructuredClassifiers::Class> & baseClass,
-  std::set<const UML::StructuredClassifiers::Class *> & visited)
-{
-	if (!candidate || !baseClass || !visited.insert(candidate.get()).second)
-		return false;
-
-	for (const std::shared_ptr<const UML::Classification::Generalization> & generalization : candidate->getGeneralization())
-		if (const std::shared_ptr<const UML::StructuredClassifiers::Class> parentClass =
-		  std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(generalization->getGeneral()))
-			if (parentClass == baseClass || classDerivesFrom(parentClass, baseClass, visited))
-				return true;
-
-	return false;
-}
-
-static std::shared_ptr<const UML::Classification::Operation> resolveVirtualDispatchOperation(
-  const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate,
-  const std::shared_ptr<const UML::Classification::Operation> & prototype,
-  std::set<const UML::StructuredClassifiers::Class *> & visited)
-{
-	if (!candidate || !prototype || !visited.insert(candidate.get()).second)
-		return std::shared_ptr<const UML::Classification::Operation>();
-
-	for (const std::shared_ptr<const UML::Classification::Operation> & candidateOp : candidate->getOwnedOperation())
-		if (operationsMatch(candidateOp, prototype))
-			return candidateOp;
-
-	for (const std::shared_ptr<const UML::Classification::Generalization> & generalization : candidate->getGeneralization())
-		if (const std::shared_ptr<const UML::StructuredClassifiers::Class> parentClass =
-		  std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(generalization->getGeneral()))
-			if (const std::shared_ptr<const UML::Classification::Operation> resolvedOp =
-			  resolveVirtualDispatchOperation(parentClass, prototype, visited))
-				return resolvedOp;
-
-	return std::shared_ptr<const UML::Classification::Operation>();
-}
-
-static std::vector<std::pair<std::shared_ptr<const UML::StructuredClassifiers::Class>,
-  std::shared_ptr<const UML::Classification::Operation>>> collectVirtualDispatchTargets(
-  const std::shared_ptr<const UML::StructuredClassifiers::Class> & baseClass,
-  const std::shared_ptr<const UML::Classification::Operation> & prototype,
-  const std::vector<std::shared_ptr<UML::StructuredClassifiers::Class>> & classes)
-{
-	std::vector<std::pair<std::shared_ptr<const UML::StructuredClassifiers::Class>,
-	  std::shared_ptr<const UML::Classification::Operation>>> targets;
-	std::set<const UML::Classification::Operation *> uniqueOperations;
-
-	auto appendTarget =
-	  [& targets, & uniqueOperations, & prototype]
-	  (const std::shared_ptr<const UML::StructuredClassifiers::Class> & candidate)
-	  {
-		std::set<const UML::StructuredClassifiers::Class *> visited;
-		std::shared_ptr<const UML::Classification::Operation> resolvedOp
-		  (resolveVirtualDispatchOperation(candidate, prototype, visited));
-
-		if (!resolvedOp || !uniqueOperations.insert(resolvedOp.get()).second)
-			return;
-
-		std::shared_ptr<const UML::StructuredClassifiers::Class> receiverClass
-		  (std::dynamic_pointer_cast<const UML::StructuredClassifiers::Class>(resolvedOp->getClassKW()));
-
-		targets.emplace_back(receiverClass ? receiverClass : candidate, resolvedOp);
-	  };
-
-	appendTarget(baseClass);
-
-	for (const std::shared_ptr<UML::StructuredClassifiers::Class> & candidate : classes)
-	{
-		if (candidate == baseClass)
-			continue;
-
-		std::set<const UML::StructuredClassifiers::Class *> visited;
-
-		if (classDerivesFrom(candidate, baseClass, visited))
-			appendTarget(candidate);
-	}
-
-	return targets;
-}
 }
 
 PlantUMLSequenceLetter::PlantUMLSequenceLetter(const UMLExportContext & context,
@@ -600,153 +509,34 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 	      op->getName().starts_with("std::"))))
 		return;
 
-	std::string actualReceiverAlias(actualReceiver ?
-	  aliasForClass(actualReceiver) :
-	  buildAliasFromName(actualReceiverName));
-	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> allTypeNames;
-
-	const std::set<ConfigFlags> & localFlags(diagram.config.getLocalFlags(diagram.initialClass));
-	std::set<ConfigFlags> funcLocalFlags;
-	std::set<ConfigFlags> classLocalFlags;
-
-	if (actualReceiver)
-	{
-		for (const std::shared_ptr<const UML::Classification::Operation> subOp : actualReceiver->getOwnedOperation())
-			if (operationsMatch(subOp, op))
+	//
+	// Only the legacy operations owned by the dummy endpoint need signature
+	// lookup. Class-owned signatures already identify the selected operation.
+	//
+	if (actualReceiver && op->getClassKW() == dummyReceiverClass)
+		for (const auto & candidate : actualReceiver->getOwnedOperation())
+			if (operationsMatch(candidate, op))
 			{
-				op = subOp;
+				op = candidate;
 				break;
 			}
 
-		funcLocalFlags = diagram.config.getLocalFlags(op);
-		classLocalFlags = diagram.config.getLocalFlags(actualReceiver);
-	}
+	const auto	operationOwner	= op->getClassKW();
+	const auto	bodyClass	= operationOwner && !std::dynamic_pointer_cast<const UML::Interactions::Interaction>(operationOwner) ?
+	  operationOwner : actualReceiver;
 
-	auto drawResolvedCall =
-	  [&, this]
-	  (const std::shared_ptr<const UML::StructuredClassifiers::Class> & resolvedReceiver,
-	  const std::string & resolvedReceiverName,
-	  const std::string & resolvedReceiverAlias,
-	  const std::shared_ptr<const UML::Classification::Operation> & resolvedOp,
-	  bool emitComments)
-	  {
-		std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>> allTypeNames;
-		const std::set<ConfigFlags> & funcLocalFlags(diagram.config.getLocalFlags(resolvedOp));
-		const std::set<ConfigFlags> & classLocalFlags(diagram.config.getLocalFlags(resolvedReceiver));
-
-		if (diagram.config.isNoDrawFunction(resolvedOp, funcLocalFlags) ||
-		  diagram.config.isNoDrawFunction(resolvedReceiver, classLocalFlags))
-			return;
-
-		if (!diagram.config.isNoDrawCreate() &&
-		  message->getMessageSort() == UML::Interactions::CREATEMESSAGE &&
-		  classAlias != resolvedReceiverAlias)
-			diagram.outMessages << "create " << resolvedReceiverAlias << "\n";
-
-		diagram.outMessages << classAlias << " -> " << resolvedReceiverAlias <<
-		  " : " <<
-		  PlantUMLHelpers::buildOperationSignature(m_context.config, resolvedOp, allTypeNames, false, false,
-		  diagram.config.isOperationTemplates(diagram.initialClass, localFlags),
-		  diagram.config.isOperationParameters(diagram.initialClass, localFlags),
-		  diagram.config.isOperationNames(diagram.initialClass, localFlags),
-		  diagram.config.isOperationQualifyParameters(diagram.initialClass, localFlags), false) << "\n";
-
-		if (emitComments)
-			addSequenceComments(message->getOwnedComment(),
-			  diagram.config.isDrawComments(diagram.initialClass, localFlags) &&
-			    diagram.config.isDrawCallLocationComments(diagram.initialClass, localFlags),
-			  "",
-			  diagram.outMessages);
-
-		bool explicitReturn(false);
-
-		if (diagram.descent <= diagram.config.getMaxDescent() &&
-		  !diagram.config.isNoDescendFunction(resolvedOp, funcLocalFlags) &&
-		  !diagram.config.isNoDescendFunction(resolvedReceiver, classLocalFlags))
-		{
-			std::string fullName(buildRecursionKey(resolvedReceiverName, resolvedOp));
-
-			if (!ifStackContains(diagram.recursionStack, fullName))
-			{
-				++diagram.descent;
-				explicitReturn = drawFunction(diagram, m_context.classes, resolvedReceiverName, resolvedReceiverAlias,
-				  classAlias, message->getSignature()->getName(), resolvedOp, false);
-				--diagram.descent;
-			}
-		}
-
-		if (!explicitReturn)
-			diagram.outMessages << classAlias << " <-- " << resolvedReceiverAlias << " : " <<
-			  message->getSignature()->getName() << "\n";
-
-		if (!diagram.config.isNoDrawCreate() && message->getMessageSort() == UML::Interactions::DELETEMESSAGE)
-			diagram.outMessages << "destroy " << resolvedReceiverAlias << "\n";
-
-		std::string fixedReceiverAlias(resolvedReceiverAlias);
-		fixReceiverName(fixedReceiverAlias);
-
-		if (!isSequenceClassDrawn(fixedReceiverAlias, diagram))
-		{
-			diagram.trackClass(resolvedReceiver, resolvedReceiverName, fixedReceiverAlias);
-
-			std::stringstream nameStream;
-			nameStream <<
-			  (m_context.config.isSimpleSequenceObjects() ? resolvedReceiver->getName() : resolvedReceiverName);
-
-			if (m_context.config.isSequenceObjectTemplates())
-			{
-				std::string
-				  templateString(PlantUMLHelpers::getTemplateBindingString(m_context.config, resolvedReceiver));
-
-				if (templateString.empty())
-					templateString = PlantUMLHelpers::getTemplateString(resolvedReceiver);
-
-				nameStream << templateString;
-			}
-
-			std::stringstream typedefs;
-			std::string separator;
-
-			if (!resolvedReceiver->getSubstitution().empty())
-				for (std::shared_ptr<UML::Classification::Substitution> substitution =
-				    resolvedReceiver->getSubstitution()[0];
-				  substitution;
-				  substitution = substitution->getContract()->getSubstitution().empty() ?
-				    std::shared_ptr<UML::Classification::Substitution>() :
-				    substitution->getContract()->getSubstitution()[0])
-				{
-					typedefs << separator << substitution->getContract()->getName();
-					separator = "\n";
-				}
-
-			drawSequenceClass(diagram.outClasses, nameStream.str(), fixedReceiverAlias, typedefs.str());
-		}
-	  };
-
-	if (actualReceiver && isVirtualPointerDispatchMessage(message))
+	if (!actualReceiver && bodyClass && qualifiedNameForClass(bodyClass) == receiverName)
 	{
-		const auto dispatchTargets(collectVirtualDispatchTargets(actualReceiver, op, m_context.classes));
-		bool firstTarget(true);
-		std::string groupType("alt");
-
-		for (const auto & [resolvedReceiver, resolvedOp] : dispatchTargets)
-		{
-			diagram.outMessages
-			  << groupType << " virtual call in " << qualifiedNameForClass(resolvedReceiver) << "\n";
-
-			drawResolvedCall(resolvedReceiver, qualifiedNameForClass(resolvedReceiver),
-			  aliasForClass(resolvedReceiver),
-			  resolvedOp, std::exchange(firstTarget, false));
-
-			groupType = "else";
-		}
-
-		if (!dispatchTargets.empty())
-		{
-			diagram.outMessages << "end\n";
-			return;
-		}
+		actualReceiver = bodyClass;
+		isNew = true;
 	}
+
+	std::string	actualReceiverAlias(actualReceiver ? aliasForClass(actualReceiver) : buildAliasFromName(actualReceiverName));
+	std::set<std::shared_ptr<const UML::CommonStructure::NamedElement>>	allTypeNames;
+	const std::set<ConfigFlags> &	localFlags(diagram.config.getLocalFlags(diagram.initialClass));
+	const std::set<ConfigFlags> &	funcLocalFlags(diagram.config.getLocalFlags(op));
+	const std::set<ConfigFlags>	classLocalFlags(actualReceiver ? diagram.config.getLocalFlags(actualReceiver) :
+	  std::set<ConfigFlags>());
 
 	if (!diagram.config.isNoDrawFunction(op, funcLocalFlags) &&
 	  ((actualReceiver && !diagram.config.isNoDrawFunction(actualReceiver, classLocalFlags)) ||
@@ -773,24 +563,22 @@ void PlantUMLSequenceLetter::extractFunction(SequenceDiagram & diagram,
 
 		bool explicitReturn(false);
 
-		if (actualReceiver &&
-		  diagram.descent <= diagram.config.getMaxDescent() &&
+		if (bodyClass && !op->getMethod().empty() && diagram.descent <= diagram.config.getMaxDescent() &&
 		  !diagram.config.isNoDescendFunction(op, funcLocalFlags) &&
-		  !diagram.config.isNoDescendFunction(actualReceiver, classLocalFlags))
-			for (const std::shared_ptr<const UML::Classification::Operation> subOp : actualReceiver->getOwnedOperation())
-			{
-				std::string fullName(buildRecursionKey(actualReceiverName, subOp));
+		  (!actualReceiver || !diagram.config.isNoDescendFunction(actualReceiver, classLocalFlags)) &&
+		  (bodyClass == actualReceiver ||
+		    !diagram.config.isNoDescendFunction(bodyClass, diagram.config.getLocalFlags(bodyClass))))
+		{
+			const std::string	bodyName(qualifiedNameForClass(bodyClass));
 
-				if (operationsMatch(subOp, op) &&
-				  !ifStackContains(diagram.recursionStack, fullName))
-				{
-					++diagram.descent;
-					explicitReturn = drawFunction(diagram, m_context.classes, actualReceiverName,
-					  actualReceiverAlias, classAlias, message->getSignature()->getName(), subOp, false);
-					--diagram.descent;
-					break;
-				}
+			if (!ifStackContains(diagram.recursionStack, buildRecursionKey(bodyName, op)))
+			{
+				++diagram.descent;
+				explicitReturn = drawFunction(diagram, m_context.classes, bodyName, actualReceiverAlias,
+				  classAlias, message->getSignature()->getName(), op, false);
+				--diagram.descent;
 			}
+		}
 
 		if (!explicitReturn)
 			diagram.outMessages << classAlias << " <-- " << actualReceiverAlias << " : " <<

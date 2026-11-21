@@ -95,7 +95,8 @@ namespace TreeParserOperation
 						  std::shared_ptr<UML::CommonStructure::Type> resultType,
 						  std::shared_ptr<UML::StructuredClassifiers::Class> parentClass,
 						  const clang::FunctionDecl * functionDecl,
-						  TreeParserVisitor * treeParser);
+						  TreeParserVisitor * treeParser,
+						  bool attachToClass = true);
 
 	//
 	// Implement all of the UML boilerplate defining the implementation of the function in the owningClass.  This includes

@@ -26,6 +26,7 @@
 #define TREEPARSER_H
 
 #include <TreeParserTypes.h>
+#include <TreeParserVirtualDispatch.h>
 #include <UMLConfig.h>
 #include <NameIdentity.h>
 #include <clang/Tooling/Tooling.h>
@@ -131,6 +132,8 @@ private:
 	std::unordered_map<const ClassImpl *, std::unordered_map<std::string, std::shared_ptr<OperationImpl>>>
 													m_operationsBySignature;
 
+	TreeParserVirtualDispatch::PendingCalls							m_virtualCalls;
+
 	std::shared_ptr<UML::Packages::Package>			ensureNamespaceChain(const std::vector<std::string> & nameParts,
 								  const clang::FullSourceLoc & location);
 	void							indexNamespaceRecord(std::shared_ptr<NamespaceRecord> namespaceRecord);
@@ -139,6 +142,11 @@ public:
 	explicit TreeParserVisitor(UMLConfig & config);
 	UMLConfig & config() const { return m_config; }
 	void endTranslationUnit();
+
+	void reserveVirtualCall(const TreeParserVirtualDispatch::Call & call,
+	  std::shared_ptr<UML::Interactions::InteractionFragment> scope, const clang::FullSourceLoc & location);
+	void collectVirtualDispatchClasses() { m_virtualCalls.collectTranslationUnit(*this); }
+	void completeVirtualCalls() { m_virtualCalls.complete(); }
 	void ensureDeclarationContext(const clang::DeclContext * context);
 	LocalRecordOrdinalState & recordOrdinals() const { return m_recordOrdinals; }
 
@@ -252,6 +260,8 @@ public:
 	//
 	virtual void						indexOperationDecl(const clang::FunctionDecl * functionDecl,
 								  std::shared_ptr<OperationImpl> operation);
+	// Look up the class-owned operation for a method selected by Clang.
+	std::shared_ptr<OperationImpl>			findModeledMethod(const clang::CXXMethodDecl & method);
 	//
 	// Used by the statement parsing functions to make dummy references to utility classes.
 	//
@@ -338,6 +348,7 @@ public:
 		// but maybe provides more "global" coverage of the AST?
 		//
 		m_visitor->TraverseAST(context);
+		m_visitor->collectVirtualDispatchClasses();
 		m_visitor->listNamespaces();
 		m_visitor->setContext(nullptr);		//Reset because the ASTContext is no longer valid after returning from here.
 		m_visitor->setPreprocessor(nullptr);	//Reset because the ASTContext is no longer valid after returning from here.

@@ -161,7 +161,7 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
   std::shared_ptr<UML::CommonStructure::Type> resultType,
   std::shared_ptr<UML::StructuredClassifiers::Class> parentClass,
   const clang::FunctionDecl * functionDecl,
-  TreeParserVisitor * treeParser)
+  TreeParserVisitor * treeParser, bool attachToClass)
 {
 	std::shared_ptr<OperationImpl>	op(std::make_shared<OperationImpl>());
 
@@ -182,9 +182,13 @@ std::shared_ptr<OperationImpl> buildOperation(const std::string & functionName,
 	if (functionDecl->getTemplateSpecializationInfo())
 		addTemplateArguments(op, functionDecl->getTemplateSpecializationInfo()->TemplateArguments, treeParser);
 
-	op->setOwner(parentClass);
-	op->setClassKW(parentClass);
-	parentClass->addOwnedOperation(op);
+	if (attachToClass)
+	{
+		op->setOwner(parentClass);
+		op->setClassKW(parentClass);
+		parentClass->addOwnedOperation(op);
+	}
+
 	op->setIsVariadic(functionDecl->isVariadic());
 
 	if (const clang::CXXMethodDecl * methodDecl = clang::dyn_cast<clang::CXXMethodDecl>(functionDecl))
