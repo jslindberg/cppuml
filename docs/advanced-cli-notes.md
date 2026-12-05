@@ -1,29 +1,25 @@
 # Advanced CLI Notes
 
-This document restores the more detailed operator-focused notes for `cppuml` command-line behavior. It is meant as a power-user reference for flag interactions, embedded directives, and the less obvious corners of the tool.
+This guide covers command-line flag interactions and embedded source directives.
 
 For the concise public reference, see [cppuml_man_page.md](cppuml_man_page.md).
 
 ## Command Shape
 
 ```sh
+cppuml -p <build-dir> [options] <source0> [... <sourceN>]
 cppuml [non-positional-options] <filenames...> -- <clang-options...>
 ```
 
 `cppuml` analyzes C++ source files with Clang and generates PlantUML text based on command-line selection and embedded annotations in comments.
 
-There are two broad categories of non-positional options:
-
-1. Option lists, passed as `--name=value1,value2,...`
-2. Boolean flags, passed as standalone `--name`
-
-The filenames should name translation units that Clang can parse correctly once the compiler arguments after `--` are applied.
+Use `-p` to load `compile_commands.json` from the build directory and pass translation units listed in it. For standalone inputs, supply the compiler arguments after `--`. Diagram options include scalar values such as `--output=diagram.puml`, lists such as `--classes=ns::First,ns::Second`, and switches such as `--draw-comments`.
 
 ## Detailed Option Notes
 
 ### `--diagram=<class|sequence|ancestor|descendant|parentchild>`
 
-Selects one or more diagram families driven by `--classes` and, for sequence diagrams, `--functions`.
+Selects the diagram family for the shared `--output` file. Use `--classes` and, for sequence diagrams, `--functions` to select targets.
 
 - `class`
   - Draw a UML-style class diagram for the requested classes and their related classes, including generalizations and dependencies.
@@ -54,7 +50,7 @@ These options let one invocation emit multiple output files at once.
 
 In practice:
 
-- use `--diagram` plus `--output` for a single combined output
+- use `--diagram` plus `--output` for one diagram family
 - use the per-diagram file options when you want several independently named artifacts from one parse
 
 ### `--classes=<class list>`
@@ -72,12 +68,6 @@ Important notes:
 Lists fully-qualified functions that should appear in every requested sequence diagram.
 
 This is used together with `--diagram=sequence` or with `--sequence=<file>=...`.
-
-### `--xclass=<class list>`
-
-Excludes classes from sequence diagrams.
-
-This is useful when the parser discovers helper or local types that are semantically real but not useful in the rendered behavioral view.
 
 ### `--generalization-visibility=<none|nonpublic|all>`
 
@@ -133,7 +123,7 @@ Useful patterns:
 
 ### `--no-descend-function=<fully-qualified function name>`
 
-Draw the named function, but stop descending into calls made from inside it.
+Keep the matching call visible and omit expansion of its body. Matching uses fully qualified name prefixes, so a class or namespace prefix can stop expansion for multiple operations.
 
 This is useful when a function is semantically important to show but too noisy to expand.
 
@@ -190,9 +180,7 @@ This is the richer structural mode and is generally the better choice when type 
 
 ### `--draw-packages`
 
-Draw UML package containers and use simple class names inside them.
-
-This is the default package-oriented presentation.
+Draw UML package containers and use simple class names inside them. The CLI defaults to displaying qualified class names.
 
 ### `--draw-fully-qualified-names`
 
@@ -204,7 +192,7 @@ Useful when package containers become too visually heavy or when exact identity 
 
 Enable comment output in diagrams.
 
-Without this flag, comment-related detail is suppressed even if other comment sub-options are present.
+A declaration can also opt into comment output with a local `draw comments` directive. Embedded directives can affect diagram behavior even when their source comments are hidden.
 
 ### `--include-location-comments`
 
@@ -244,9 +232,7 @@ Useful when file identity matters but exact source coordinates do not.
 
 ### `--qualify-expr-callees`
 
-Draw fully-qualified callee names and fuller call details in sequence-diagram messages.
-
-This is useful when overloaded or similarly named functions would otherwise be ambiguous.
+Use receiver-qualified member-call spellings in retained expressions, such as `Number::member(b)` in place of `member(b)`. This affects expression text in places such as sequence guards, class initializers, parameter defaults, and bit-field widths. The `--operation-*` flags control operation signatures on messages.
 
 ### `--simple-sequence-objects`
 
@@ -290,9 +276,7 @@ Use fully-qualified names for parameter types. This only has effect when `--oper
 
 ### `--skip-std-objects`
 
-On sequence diagrams, suppress calls to standard-library functions.
-
-This is effectively a convenient shorthand for excluding `std` noise from behavioral output.
+On sequence diagrams, suppress calls to `std` class members as well as `std` free functions and operators routed through the utility and operator pseudoclasses. The filter also applies when those pseudoclasses have custom display names.
 
 On class diagrams, it suppresses simple dependencies to standard-library classes, though stronger structural relationships may still remain.
 
@@ -318,15 +302,19 @@ Default behavior is to hide them for the same reason.
 
 ### `--public-only`
 
-Restrict class-diagram operations to public ones and use only public functions as roots/found functions in sequence discovery.
+Restrict the members shown in class diagrams to public members.
 
 Useful for higher-level API-focused documentation.
+
+### `--public-only-abstractness`
+
+Count only public concrete methods when distinguishing abstract classes from interfaces. Classification considers inherited operations. A class with an outstanding pure virtual operation and only nonpublic concrete methods can appear as an interface with this flag. Member display is controlled separately by `--public-only`.
 
 ## Practical Flag Interactions
 
 ### Comment-related controls
 
-- `--draw-comments` gates the whole comment system.
+- `--draw-comments` enables comment display globally.
 - `--include-location-comments`, `--include-call-location-comments`, `--include-block-location-comments`, and `--include-typedef-comments` only matter when comments are being drawn.
 - `--elide-instructions` is most useful when you want the prose comment but not the embedded directive lines.
 
@@ -338,8 +326,8 @@ Useful for higher-level API-focused documentation.
 
 ### Class presentation controls
 
-- `--draw-packages` and `--draw-fully-qualified-names` are opposing presentation modes.
-- `--simple-types` and `--complex-types` are opposing attribute-detail modes.
+- `--draw-fully-qualified-names` takes precedence when both global naming flags are passed. A declaration's local naming directive takes precedence over the global choice.
+- `--simple-types` takes precedence when both global type-detail flags are passed.
 - `--hide-dependencies` is often paired with inheritance-focused views to reduce noise.
 
 ### Sequence filtering controls
@@ -350,14 +338,15 @@ These are the highest-value controls for taming large behavioral output:
 - `--skip-std-objects`
 - `--no-draw-function`
 - `--no-descend-function`
-- `--xclass`
 - `--ignore-macro`
 
 In practice, complex sequence diagrams usually need several of these together.
 
+Distinct local classes and lambdas appear as separate participants with stable aliases. For overloaded calls, expansion follows the selected overload. For eligible virtual calls, expansion follows each discovered implementation in its own branch. A `no descend function` directive on a callee class can prune that branch's body while keeping its message visible.
+
 ## Embedded Source Annotations
 
-Classes and functions may carry embedded directives in leading comments. One directive appears per line after the marker string, which defaults to `<>->`.
+Classes and functions may carry embedded directives in leading comments. Put a directive after the marker string, which defaults to `<>->`.
 
 Example:
 
@@ -370,14 +359,16 @@ class MyComponent {
 };
 ```
 
-These directives apply to the adjacent class or function below the comment.
+These directives apply to the declaration to which the comment is attached. A comment containing only `<>->draw packages`, for example, can put that class in a package while surrounding classes retain the global naming style.
 
 ### Recognized directives
 
 - `draw class`
   - draw the annotated class
 - `public only`
-  - restrict to public functions for that class or its sequence behavior
+  - restrict the members shown for that class to public members
+- `public only abstractness`
+  - count only public concrete methods when distinguishing this abstract class from an interface
 - `simple types`
   - use simplified attribute types for that class
 - `complex types`
@@ -412,6 +403,10 @@ These directives apply to the adjacent class or function below the comment.
   - draw parameter names when parameter drawing is enabled
 - `draw operation parameters qualified`
   - use fully-qualified parameter types
+- `no draw function`
+  - suppress sequence messages to the annotated function or class
+- `no descend function`
+  - keep sequence messages to the annotated function or class visible and omit their expanded bodies
 - `no operation block`
   - suppress the operation block for the annotated class
 - `no attribute block`
@@ -439,10 +434,8 @@ Draw both class and sequence diagrams for one class and show visibility stereoty
 
 ```sh
 ./build-macos/cppuml \
-  --diagram=class \
-  --diagram=sequence \
-  --classes=MyNamespace::MyClass \
-  --functions=MyNamespace::MyClass::run \
+  --class=class.puml=MyNamespace::MyClass \
+  --sequence=sequence.puml=MyNamespace::MyClass::run \
   --generalization-visibility=all \
   --draw-comments \
   example.cpp -- -std=c++23 -I include -fparse-all-comments

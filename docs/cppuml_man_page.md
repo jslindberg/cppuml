@@ -3,12 +3,15 @@
 ## Synopsis
 
 ```sh
+cppuml -p <build-dir> [options] <source0> [... <sourceN>]
 cppuml [non-positional-options] <filenames...> -- <clang-options...>
 ```
 
 ## Description
 
 `cppuml` analyzes C++ translation units with Clang and emits PlantUML text describing requested structural or behavioral views.
+
+Use `-p` to read compiler commands from `compile_commands.json` in the build directory. Pass source files listed in that database. The `--` form supplies compiler arguments directly.
 
 ## Core Diagram Options
 
@@ -18,7 +21,7 @@ cppuml [non-positional-options] <filenames...> -- <clang-options...>
 - `--diagram=descendant`
 - `--diagram=parentchild`
 
-These modes use the values supplied by `--classes` and, for sequence diagrams, `--functions`.
+Select one mode for the shared `--output` file. These modes use the values supplied by `--classes` and, for sequence diagrams, `--functions`. Use the named output options below to generate several diagrams in one invocation.
 
 ## Target Selection
 
@@ -37,20 +40,20 @@ These modes use the values supplied by `--classes` and, for sequence diagrams, `
 ## Output and Filtering
 
 - `--output=<filename>`
-- `--xclass=<class list>`
-  - Exclude fully-qualified classes from all diagrams.
 - `--hide-dependencies`
   - Only draw associations and stronger relationships.
 - `--public-only`
-  - Only draw public members of classes.
+  - Restrict the members shown in class diagrams to public members.
+- `--public-only-abstractness`
+  - Count only public concrete methods when distinguishing abstract classes from interfaces.
 - `--skip-std-objects`
-  - Exclude calls to objects defined in the C++ standard library namespace from sequence diagrams.
+  - Skip calls to standard-library classes, free functions, and operators in sequence diagrams. Omit simple dependencies on standard-library classes in class diagrams.
 - `--max-descent=<n>`
   - Limit the call tree in a sequence diagram to n calls removed from the found function.
 - `--no-draw-function=<fully-qualified function name>`
-  - Do not draw the named function in sequence diagrams.
+  - Suppress sequence calls that match a fully qualified name prefix.
 - `--no-descend-function=<fully-qualified function name>`
-  - Do not descend into the named function.
+  - Show matching calls and omit their bodies. Matching uses fully qualified name prefixes.
 
 ## Comment and Location Controls
 
@@ -68,7 +71,7 @@ These modes use the values supplied by `--classes` and, for sequence diagrams, `
 ## Export Presentation Controls
 
 - `--draw-packages`
-  - Show namespaces by drawing classes inside of UML packages.
+  - Show namespaces by drawing classes inside UML packages. The CLI defaults to qualified class names.
 - `--draw-fully-qualified-names`
   - Show namespaces by drawing fully-qualified names for classes.
 - `--simple-types`
@@ -93,18 +96,20 @@ These modes use the values supplied by `--classes` and, for sequence diagrams, `
   - Draw simple names for the objects in sequence diagrams.
 - `--sequence-object-templates`
   - Draw template parameters on objects in sequence diagrams.
+- `--qualify-expr-callees`
+  - Use receiver-qualified member-call spellings in retained expressions, including class initializers and sequence guards.
 - `--operation-templates`
-  - Draw template parameters on messages in sequence diagrams.
+  - Draw template parameters on operation signatures in structural diagrams and sequence messages.
 - `--operation-parameters`
-  - Draw function parameters on messages in sequence diagrams.
+  - Draw function parameter types on operation signatures.
 - `--operation-names`
-  - Draw names on function parameters on messages in sequence diagrams.
+  - Include parameter names when parameter display is enabled.
 - `--operation-qualify-parameters`
-  - Use fully-qualified names on function parameters on messages in sequence diagrams.
+  - Use fully qualified parameter types when parameter display is enabled.
 
 ## Embedded Directives
 
-Special comment-based directives can be attached to classes or functions to affect local diagram behavior. Each directive below appears on a line by itself preceded by the comment flag and applies only to the element below the comment.  Common examples include:
+Comment directives apply to the declaration to which the comment is attached. Put a directive after the marker in a leading comment. Common directives include:
 
 - `draw class`
 - `draw function`
@@ -116,6 +121,9 @@ Special comment-based directives can be attached to classes or functions to affe
 - `simple types`
 - `complex types`
 - `public only`
+- `public only abstractness`
+- `no draw function`
+- `no descend function`
 
 The marker string defaults to `<>->` and can be changed with `--comment-flag`.
 
@@ -123,12 +131,9 @@ The marker string defaults to `<>->` and can be changed with `--comment-flag`.
 
 ```sh
 ./build-macos/cppuml \
-  --diagram=class \
-  --diagram=sequence \
-  --classes=testbed::sequences::Coordinator \
-  --functions=testbed::entry::run_all \
+  --class=coordinator.puml=testbed::sequences::Coordinator \
+  --sequence=coordinator_sequence.puml=testbed::entry::run_all \
   --draw-comments \
-  --output=coordinator.txt \
   tests/parser_fixture.cpp -- -I tests -std=gnu++2b -fparse-all-comments
 ```
 

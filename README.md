@@ -20,7 +20,8 @@ The output is PlantUML source in `.txt` files. The tool is most effectively used
 - CMake 3.28 or newer
 - A C++23-capable toolchain
 - LLVM 21 and Clang 21 development packages
-- Tested on macOS or Linux.  It's only external dependencies are on the LLVM and Clang libraries, so there should be little difficulty building for other platforms supported by Clang.
+- Python 3 when configuring with tests enabled
+- Tested on macOS and Linux. The executable's external library dependencies are LLVM and Clang.
 
 The repository currently ships CMake presets for:
 
@@ -49,9 +50,10 @@ ctest --test-dir build-linux --output-on-failure
 
 ## Basic Usage
 
-The general form is:
+Pass `-p` with the build directory for a project that provides `compile_commands.json`. For a standalone input, supply compiler flags after `--`.
 
 ```sh
+cppuml -p <build-dir> [options] <source0> [... <sourceN>]
 cppuml [options] <source0> [... <sourceN>] -- <clang-options>
 ```
 
@@ -102,6 +104,10 @@ Or run the fixture script directly:
 - [FAQ and troubleshooting](docs/faq.md)
 - [Examples](examples/README.md)
 - [Docs index](docs/README.md)
+
+## Note on AI Usage
+
+Starting with commit `f946bab7587adb4a0823830a284adb61270ab775`, AI tools were used to assist with debugging, feature improvements, and drafting most of the routine Markdown documentation in `docs/`. [Starting commit](https://github.com/jslindberg/cppuml/commit/f946bab7587adb4a0823830a284adb61270ab775)
 
 ## License
 

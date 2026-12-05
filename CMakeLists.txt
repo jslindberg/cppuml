@@ -48,9 +48,10 @@ file(GLOB SOURCES CONFIGURE_DEPENDS "${SOURCE_DIR}/*.cpp")
 list(REMOVE_ITEM SOURCES "${SOURCE_DIR}/main.cpp")
 add_library(cppuml_core OBJECT ${SOURCES})
 target_compile_features(cppuml_core PUBLIC cxx_std_23)
-target_include_directories(cppuml_core PUBLIC
-	${HEADER_DIR}
+target_include_directories(cppuml_core PUBLIC ${HEADER_DIR})
+target_include_directories(cppuml_core SYSTEM PUBLIC
 	${LLVM_INCLUDE_DIRS}
+	${CLANG_INCLUDE_DIRS}
 )
 target_compile_definitions(cppuml_core PUBLIC ${LLVM_DEFINITIONS_LIST})
 

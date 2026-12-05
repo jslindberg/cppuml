@@ -14,7 +14,12 @@ Start here if you want the curated public docs rather than the full collection o
 ## Examples and Generated Artifacts
 
 - [Examples README](../examples/README.md)
-- Existing generated `.png` and `.txt` files in this directory are reference artifacts, not the primary learning path.
+- Use [`self_diagram.sh`](self_diagram.sh) to regenerate the project's PlantUML text. Run it from the directory where you want the output files. The script prefers a detected compilation database and falls back to platform-derived compiler arguments.
+- The generated `.png` and `.txt` files in this directory are reference artifacts.
+
+## Contributor Documentation
+
+- [Retained expression qualification](expression-qualification.md)
 
 ## Notes
 

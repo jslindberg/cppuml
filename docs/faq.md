@@ -1,8 +1,8 @@
 # FAQ and Troubleshooting
 
-## Why does `cppuml` need Clang arguments after `--`?
+## How do I supply compilation context to `cppuml`?
 
-Because it uses Clang tooling to parse real C++ source. The tool needs include paths, language mode, and other compilation context to reconstruct the code accurately.
+Use `-p <build-dir>` for a translation unit listed in the build's `compile_commands.json`. For standalone inputs, pass include paths, the language standard, and other compiler arguments after `--`. [Usage guide](usage.md#command-shape)
 
 ## Why are the outputs text files instead of images?
 
@@ -15,6 +15,8 @@ The bundled presets assume specific installation paths for LLVM 21 and Clang 21.
 - `CMAKE_PREFIX_PATH`
 - `LLVM_DIR`
 - `Clang_DIR`
+- `CMAKE_C_COMPILER`
+- `CMAKE_CXX_COMPILER`
 
 ## Why are sequence diagrams noisy?
 
@@ -24,7 +26,7 @@ That is a common problem for reverse-engineered behavioral diagrams. Use filteri
 - `--no-draw-function`
 - `--no-descend-function`
 - `--skip-std-objects`
-- `--xclass`
+- `--ignore-macro`
 
 ## How do I update the expected regression outputs?
 
@@ -36,6 +38,8 @@ Recommended workflow:
 2. run `./tests/test_diagrams.sh --output-dir=/tmp/cppuml-fixture`
 3. inspect differences carefully
 4. copy approved outputs into `tests/expected/`
+
+`test_diagrams.sh` generates the shell fixture outputs. The separate `expression_cli_regression` CTest generates the four `expression_*` snapshots under the build directory's `expression-output/`. Review those files separately when expression rendering changes. The C++ model tests use assertions, so changes to their expectations belong in the corresponding test source.
 
 ## Are all files in `docs/` user documentation?
 

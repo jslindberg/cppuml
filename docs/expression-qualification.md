@@ -11,7 +11,7 @@ visitor, and source-buffer teardown.
 Only the exporter subsystem reads `UMLConfig::isQualifyExprCallees()`. Its single
 rendering read is in `PlantUMLHelpers::expressionLanguage`; the CLI still populates
 the existing setting and `UMLConfig::Settings` remains its sole definition.
-No option, default, local directive, settings-copy schema, or GUI behavior changes.
+The option defaults to the unqualified form.
 
 Exporters keep the existing immutable settings snapshot and explicitly shared
 analysis-context contract. To switch qualification, construct another exporter
@@ -89,9 +89,7 @@ their existing exporter behavior without metamodel or exporter changes.
 
 Numeric values use `LiteralIntegerImpl`, derived from the metamodel's
 `LiteralInteger`. It uses inherited `_value` storage and overrides `stringValue()`
-and numeric/boolean conversions to preserve application behavior. Multiplicity
-text (including symbolic bounds and `*`) and fixed guard labels therefore keep
-their existing exporter behavior without metamodel or exporter changes.
+and numeric/boolean conversions to preserve application behavior for numeric values.
 
 Existing type objects and nested template bindings remain associated with their
 owners. Neither intermediate default fields nor expression actual names select a
@@ -129,12 +127,20 @@ new template detail. Unknown receiver facts add no invented prefix. An absent
 method declaration keeps the existing unnamed-function fallback rather than
 dereferencing null.
 
-Existing unsupported/dependent expression handlers, operators, punctuation,
-source-comment policy, macro filtering, call traversal, endpoints, return/depth
-structure, and diagnostics keep their prior behavior. In particular this work
-does not add semantic calls from guards or fix unrelated formatter defects.
+For `a.member(b)` with receiver type `Number`, the retained forms are `member(b)`
+and `Number::member(b)`. Operator calls keep their operator syntax, such as
+`a + b`, `a++`, and `a[b, b]`. A nested member call can still be qualified inside
+an operator operand, as in `a[Number::member(b)]`. These cases are covered by the
+November call-expression formatting regression. [Formatting cases](../tests/call_expression_formatting.cpp)
 
 ## Validation
+
+Run the current suite with `ctest --test-dir build-macos --output-on-failure`
+or use `build-linux` for the Linux preset. The current suite includes the
+call-expression formatting regression as well as the original model and CLI
+expression tests. [CTest registration](../CMakeLists.txt)
+
+### October 2026 validation record
 
 Baseline: parent `44cd2b2` on `refactor/StringExpressions`. The pre-change native
 binary was preserved before source migration. Four new golden files were
@@ -210,8 +216,5 @@ same model. Use named-form accessors for an expression preview; do not modify
 expressions to change a view. Consumers of the changed export helpers must pass
 their export configuration explicitly.
 
-No adjacent interactive checkout was modified or synchronized. Removing Refresh,
-Qt controls, persistence and interactive settings classification remain separately
-authorized integration work. This change does not provide expression evaluation,
-a complete C++ expression AST, new partial-source type inference, or a concurrent
-mutable-model guarantee. Stop before committing or pushing.
+Synchronization of interactive controls and persistence belongs to the interactive
+application. The retained forms are display strings for a parsed model.
