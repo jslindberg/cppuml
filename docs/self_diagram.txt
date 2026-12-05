@@ -51,6 +51,10 @@ class TreeParserVisitor {
 	{method} +~TreeParserVisitor
 	{method} +config <<const>>
 	{method} +endTranslationUnit
+	{method} +reserveVirtualCall
+	{method} +collectVirtualDispatchClasses
+	{method} +completeVirtualCalls
+	{method} +ensureDeclarationContext
 	{method} +recordOrdinals <<const>>
 	{method} +setContext
 	{method} +getContext <<const>>
@@ -73,6 +77,7 @@ class TreeParserVisitor {
 	{method} +findOperationBySignature <<const>>
 	{method} +findOperationBySignature
 	{method} +indexOperationDecl
+	{method} +findModeledMethod
 	{method} +findDummyClass
 	{method} +isMacroCached
 	{method} +cacheMacro
@@ -86,8 +91,14 @@ class clang_RecursiveASTVisitor as "clang::RecursiveASTVisitor"
 class clang_RecursiveASTVisitor<Derived : typename>
 class LocalRecordOrdinalState as "LocalRecordOrdinalState"
 class LocalRecordOrdinalState
+class TreeParserVirtualDispatch_PendingCalls as "TreeParserVirtualDispatch::PendingCalls"
+class TreeParserVirtualDispatch_PendingCalls
 class clang_FullSourceLoc as "clang::FullSourceLoc"
 class clang_FullSourceLoc
+class TreeParserVirtualDispatch_Call as "TreeParserVirtualDispatch::Call"
+class TreeParserVirtualDispatch_Call
+class clang_DeclContext as "clang::DeclContext"
+class clang_DeclContext
 class clang_NamespaceDecl as "clang::NamespaceDecl"
 class clang_NamespaceDecl
 class clang_CXXRecordDecl as "clang::CXXRecordDecl"
@@ -96,6 +107,8 @@ class clang_FunctionDecl as "clang::FunctionDecl"
 class clang_FunctionDecl
 class clang_Decl as "clang::Decl"
 class clang_Decl
+class clang_CXXMethodDecl as "clang::CXXMethodDecl"
+class clang_CXXMethodDecl
 class clang_RawComment as "clang::RawComment"
 class clang_RawComment
 class clang_SourceRange as "clang::SourceRange"
@@ -284,10 +297,14 @@ TreeParserConsumer ..> clang_ASTContext
 TreeParserConsumer ..> clang_DiagnosticsEngine
 TreeParserConsumer ..> clang_Preprocessor
 TreeParserVisitor ..> LocalRecordOrdinalState
+TreeParserVisitor ..> TreeParserVirtualDispatch_Call
+TreeParserVisitor ..> TreeParserVirtualDispatch_PendingCalls
 TreeParserVisitor ..> UMLConfig
 TreeParserVisitor ..> clang_ASTContext
+TreeParserVisitor ..> clang_CXXMethodDecl
 TreeParserVisitor ..> clang_CXXRecordDecl
 TreeParserVisitor ..> clang_Decl
+TreeParserVisitor ..> clang_DeclContext
 TreeParserVisitor ..> clang_DiagnosticsEngine
 TreeParserVisitor ..> clang_FullSourceLoc
 TreeParserVisitor ..> clang_FunctionDecl
@@ -306,21 +323,22 @@ UMLConfig +-- UMLConfig__lambda_1_
 ' ---- Comments ==================================
 note left of TreeParserAction
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:352:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:362:1 [Full]
 end note
 note left of TreeParserConsumer
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:318:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:329:1 [Full]
 end note
 note left of TreeParserVisitor
 -- Source Locations --
-  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:94:1 [Full]
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserVirtualDispatch.h:24:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParser.h:95:1 [Full]
   /Users/jsl/Projects/cppuml/cppuml/inc/OperationIdentity.h:44:1
   /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserClass.h:63:1
   /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserComments.h:60:1
   /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserOperation.h:64:1
   /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserStatement.h:163:1
-  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserType.h:63:1
+  /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserType.h:62:1
   /Users/jsl/Projects/cppuml/cppuml/inc/TreeParserTemplate.h:40:1
 end note
 note left of UMLConfig

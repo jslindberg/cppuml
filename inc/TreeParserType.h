@@ -39,6 +39,7 @@ namespace UML
 {
 	namespace CommonStructure
 	{
+		class TemplateBinding;
 		class TemplateableElement;
 		class TemplateParameter;
 		class TemplateSignature;
@@ -58,8 +59,6 @@ namespace clang
 }
 
 class ClassImpl;
-class TemplateBindingImpl;
-class TemplateParameterSubstitutionImpl;
 class TreeParserVisitor;
 
 //
@@ -110,7 +109,7 @@ namespace TreeParserType
 	// Attach the template arguments in args to the appropriate template parameters in the binding.
 	//
 	void				unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
-					  std::shared_ptr<TemplateBindingImpl> binding,
+					  std::shared_ptr<UML::CommonStructure::TemplateBinding> binding,
 					  const llvm::ArrayRef<clang::TemplateArgument> & args,
 					  TreeParserVisitor * treeParser);
 }

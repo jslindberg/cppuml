@@ -40,6 +40,7 @@
 #include <ExecutionOccurrenceSpecification.h>
 #include <Class.h>
 #include <CombinedFragment.h>
+#include <Dependency.h>
 #include <DestructionOccurrenceSpecification.h>
 #include <InteractionsEnumerations.h>
 #include <Interaction.h>
@@ -686,7 +687,7 @@ void addDependencyToOperation(std::shared_ptr<OperationImpl> containerOp,
 	if (!containerOp)
 		return;
 
-	std::shared_ptr<DependencyImpl>	dependency(std::make_shared<DependencyImpl>());
+	auto	dependency(std::make_shared<UML::CommonStructure::Dependency>());
 
 	//
 	// Exclude duplicate types.

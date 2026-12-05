@@ -30,7 +30,6 @@
 #include "ExpressionNotation.h"
 #include <Class.h>
 #include <Classifier.h>
-#include <Dependency.h>
 #include <Generalization.h>
 #include <Interaction.h>
 #include <InteractionOperand.h>
@@ -42,10 +41,7 @@
 #include <Parameter.h>
 #include <Property.h>
 #include <StringExpression.h>
-#include <TemplateBinding.h>
 #include <TemplateParameter.h>
-#include <TemplateParameterSubstitution.h>
-#include <TemplateSignature.h>
 #include <ValueSpecification.h>
 
 #include <string>
@@ -76,10 +72,6 @@ public:
 
 	void	setIsTemplatePlaceholder(bool isTemplatePlaceholder)	{ m_isTemplatePlaceholder = isTemplatePlaceholder; }
 	bool	isTemplatePlaceholder(void) const			{ return m_isTemplatePlaceholder; }
-};
-class TemplateSignatureImpl : public virtual UML::CommonStructure::TemplateSignature
-{
-public:
 };
 class TemplateParameterImpl : public virtual UML::CommonStructure::TemplateParameter
 {
@@ -118,11 +110,6 @@ public:
 		return static_cast<unsigned long>(upperValue->integerValue());
 	}
 };
-class DependencyImpl : public virtual UML::CommonStructure::Dependency
-{
-public:
-};
-
 enum class OperationRefQualifier
 {
 	None,
@@ -188,15 +175,6 @@ public:
 						{ m_matchingIdentity = matchingIdentity; }
 	const std::string &		getMatchingIdentity(void) const		{ return m_matchingIdentity; }
 };
-class TemplateBindingImpl : public virtual UML::CommonStructure::TemplateBinding
-{
-public:
-};
-class TemplateParameterSubstitutionImpl : public virtual UML::CommonStructure::TemplateParameterSubstitution
-{
-public:
-};
-
 class InteractionImpl : public virtual UML::Interactions::Interaction
 {
 public:

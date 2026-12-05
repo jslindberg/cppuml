@@ -39,8 +39,10 @@
 #include <Class.h>
 #include <Comment.h>
 #include <CommonStructureEnumerations.h>
+#include <Dependency.h>
 #include <Interaction.h>
 #include <Stereotype.h>
+#include <TemplateSignature.h>
 #include <TemplateableElement.h>
 #include <Type.h>
 
@@ -300,7 +302,7 @@ void addTemplateParameters(std::shared_ptr<UML::CommonStructure::TemplateableEle
 	if (parameterLists.empty())
 		return;
 
-	std::shared_ptr<TemplateSignatureImpl>	templateSignature(std::make_shared<TemplateSignatureImpl>());
+	auto	templateSignature(std::make_shared<UML::CommonStructure::TemplateSignature>());
 
 	newClass->setOwnedTemplateSignature(templateSignature);
 	templateSignature->setTemplateKW(newClass);
@@ -421,7 +423,7 @@ void addDependencyToClass(std::shared_ptr<UML::CommonStructure::Type> containerT
 	if (!containerType || containerType == dependentType)
 		return;
 
-	std::shared_ptr<DependencyImpl>	dependency(std::make_shared<DependencyImpl>());
+	auto	dependency(std::make_shared<UML::CommonStructure::Dependency>());
 	bool				newIsFriend(stereotype && dynamic_cast<StereotypeFriend *>(stereotype.get()));
 
 	//

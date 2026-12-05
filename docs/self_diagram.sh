@@ -236,7 +236,7 @@ echo Second Test "==============================================================
 run_cppuml --parentchild=TreeParserInheritance.txt=TreeParserVisitor,TreeParserConsumer,TreeParserAction \
 	--class=TreeParserVisitor.txt=TreeParserVisitor \
 	--class=NamespaceList.txt=NamespaceList,TreeParserVisitor \
-	--sequence=ExportSequence.txt=UMLExporter::writeUML \
+	--sequence=ExportSequence.txt=PlantUMLExporter::writeUML \
 	--draw-comments \
 	--include-location-comments \
 	--include-typedef-comments \

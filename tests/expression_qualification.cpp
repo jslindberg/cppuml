@@ -7,6 +7,8 @@
 #include "PlantUMLHelpers.h"
 #include <CombinedFragment.h>
 #include <InteractionConstraint.h>
+#include <TemplateBinding.h>
+#include <TemplateParameterSubstitution.h>
 #include <clang/Tooling/Tooling.h>
 #include <filesystem>
 #include <fstream>

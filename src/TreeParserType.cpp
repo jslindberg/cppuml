@@ -38,6 +38,9 @@
 #include <Interaction.h>
 #include <Stereotype.h>
 #include <Substitution.h>
+#include <TemplateBinding.h>
+#include <TemplateParameterSubstitution.h>
+#include <TemplateSignature.h>
 #include <TemplateableElement.h>
 #include <Type.h>
 
@@ -327,7 +330,7 @@ std::shared_ptr<UML::CommonStructure::Type>
 	  "Attempted to instantiate template with no TemplateSignature.");
 
 	std::shared_ptr<ClassImpl>		instantiation;
-	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);
+	auto	binding(std::make_shared<UML::CommonStructure::TemplateBinding>());
 	std::shared_ptr<ClassRecord>		instantiationRecord;
 
 	if (treeParser && tsType && tsType->getAsCXXRecordDecl())
@@ -409,8 +412,8 @@ std::shared_ptr<UML::CommonStructure::Type>
 }
 
 void setTemplateArgument(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
-  std::shared_ptr<TemplateBindingImpl> binding,
-  std::shared_ptr<TemplateParameterSubstitutionImpl> parameter,
+  std::shared_ptr<UML::CommonStructure::TemplateBinding> binding,
+  std::shared_ptr<UML::CommonStructure::TemplateParameterSubstitution> parameter,
   const clang::TemplateArgument & arg,
   TreeParserVisitor * treeParser)
 {
@@ -1154,7 +1157,7 @@ std::tuple<std::shared_ptr<UML::CommonStructure::Type>, std::string> getTemplate
 }
 
 void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableElement> baseTemplate,
-  std::shared_ptr<TemplateBindingImpl> binding,
+  std::shared_ptr<UML::CommonStructure::TemplateBinding> binding,
   const clang::ArrayRef<clang::TemplateArgument> & args,
   TreeParserVisitor * treeParser)
 {
@@ -1179,7 +1182,7 @@ void unpackTemplateArguments(std::shared_ptr<UML::CommonStructure::TemplateableE
 	auto attachParameterSubstitution([&](const clang::TemplateArgument & arg,
 	  std::shared_ptr<UML::CommonStructure::TemplateParameter> formal)
 	{
-		std::shared_ptr<TemplateParameterSubstitutionImpl>	parameter(new TemplateParameterSubstitutionImpl);
+		auto	parameter(std::make_shared<UML::CommonStructure::TemplateParameterSubstitution>());
 
 		binding->addParameterSubstitution(parameter);
 		parameter->setTemplateBinding(binding);

@@ -44,6 +44,8 @@
 #include <InteractionOperand.h>
 #include <Lifeline.h>
 #include <MessageOccurrenceSpecification.h>
+#include <TemplateBinding.h>
+#include <TemplateSignature.h>
 #include <Type.h>
 
 #include <cassert>
@@ -70,7 +72,7 @@ void addTemplateArguments(std::shared_ptr<OperationImpl> op, const clang::Templa
 	if (!arguments || !op->getOwnedTemplateSignature())
 		return;
 
-	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);
+	auto	binding(std::make_shared<UML::CommonStructure::TemplateBinding>());
 
 	op->addTemplateBinding(binding);
 	binding->setBoundElement(op);
@@ -86,7 +88,7 @@ void addTemplateArguments(std::shared_ptr<UML::Interactions::Interaction> intera
 	if (!arguments || !interaction->getOwnedTemplateSignature())
 		return;
 
-	std::shared_ptr<TemplateBindingImpl>	binding(new TemplateBindingImpl);
+	auto	binding(std::make_shared<UML::CommonStructure::TemplateBinding>());
 
 	interaction->addTemplateBinding(binding);
 	binding->setBoundElement(interaction);
@@ -135,7 +137,7 @@ void addTemplateParameters(std::shared_ptr<OperationImpl> op,
 	if (parameterLists.empty())
 		return;
 
-	std::shared_ptr<TemplateSignatureImpl>	templateSignature(std::make_shared<TemplateSignatureImpl>());
+	auto	templateSignature(std::make_shared<UML::CommonStructure::TemplateSignature>());
 
 	op->setOwnedTemplateSignature(templateSignature);
 	templateSignature->setTemplateKW(op);
