@@ -1,0 +1,57 @@
+# cppuml Tutorial Series
+
+This series is titled **Outsiders Guide to AST** and covers a wide variety of topics related to implementing a command-line program based on the Clang AST.
+The topics will include architecture, design, use of Clang and the AST and specific implementation concerns covering the full breadth of `cppuml`.
+Each tutorial will be followed by a companion video covering the same material in the week after the tutorial's release.
+Each tutorial will also be accompanied by its own [short series of tutorials on Substack](https://jonlindberg.substack.com/) exploring selected sub-topics in greater detail.
+
+## Table of Contents
+
+### Overview
+
+- [Introduction](0-Introduction.md)
+  - [Introduction Video]() (same material as above)
+
+### Application Structure
+
+1. [Application Architecture](1-Architecture.md)
+    1. Application Architecture Video - *coming week of December 14, 2026*
+    1. Architecture Sub-topics on [Substack](https://jonlindberg.substack.com/)
+        1. Annotated Architecture:  Consequences of the architectural decisions - *coming week of December 14, 2026*
+        1. Why `cppuml` Uses a Pipeline Architecture:  Contrasting the pipeline architecture to other possible application structures. - *coming week of December 14, 2026*
+        1. Model Fix-up Actions:  Describing parts of the model building process that cannot be performed strictly in sequence - *coming week of December 21, 2026*
+        1. Interpreting C++:  Building a consistent UML model from varying forms of syntax and their expressions in the AST - *coming week of December 21, 2026*
+        1. Adding a New Export Target:  Describing the process by which a new export target could be added to `cppuml` such as Mermaid files - *coming week of December 28, 2026*
+        1. Why Sequence Diagrams Are Hard:  Describing the particular difficulties of reverse-engineering a dynamic sequence diagram from static C++ - *coming week of December 28, 2026*
+        1. Fixing a Diagram Element:  Following the process of fixing a broken diagram element across the components of the `cppuml` architecture - *coming week of January 4, 2026*
+        1. What I'd Redesign in `cppuml`:  Describing what I would change about the design of `cppuml` if I started over from the beginning - *coming week of January 4, 2026*
+1. Clang Tooling - Part 1 - *coming week of December 21, 2026*
+1. Clang Tooling - Part 2 - *coming week of January 4, 2027*
+1. Use of Patterns - *coming week of January 18, 2027*
+1. Use of UML Metamodel - *coming week of February 1, 2027*
+1. Auto-generating the UML Metamodel - *coming week of February 15, 2027*
+1. Application Configuration - *coming week of March 1, 2027*
+
+### Converting the AST to UML
+
+1. Namespaces and Element Identity
+1. Extracting Classes
+1. Extracting Types in the Dark Corners of C++
+1. Extracting Operations
+1. Extracting Statements and Expressions
+1. Where the AST Doesn't Look Like C++
+
+### Generating UML Diagrams from the UML Model
+
+1. Exporting Class Diagrams
+1. Exporting Sequence Diagrams
+1. Exporting Inheritance-Focused Class Diagrams
+1. Handling C++ Features Not Natively Expressed by UML
+1. The Utility and Limits of Reverse-Engineered Diagrams
+
+### Source Code Tour
+
+1. Tour of the `src/` Directory
+1. Coding Style
+1. Regression Test Suite
+1. Implicit Test Fixture

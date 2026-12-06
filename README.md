@@ -4,6 +4,8 @@
 
 It's purpose is to support at least two use cases:  automatic documentation of the code, and insight into code structure for reverse-engineering tasks.  It is designed to produce multiple types of highly-configurable diagrams.  It produces class diagrams that show the basic structure of code or highly detailed views.  It also has an three inheritance-focused specializations of class diagrams.  It generates dynamic views of the code through sequence diagrams of selected functions that descend to arbitrary function call depths while detecting recursion.  The tool operates by using Clang to generate and abstract syntax tree, walking the AST to transform relevant content into a fully-realized implementation of the UML metamodel, then directly converting the UML model into PlantUML syntax.
 
+`cppuml` is accompanied by an [in-depth tutorial series](docs/tutorials/toc.md) covering tools, architecture, design and implementation choices.
+
 ## What It Generates
 
 - Class diagrams showing an arbitrary level of detail of selected classes and all of their dependencies
@@ -104,6 +106,7 @@ Or run the fixture script directly:
 - [FAQ and troubleshooting](docs/faq.md)
 - [Examples](examples/README.md)
 - [Docs index](docs/README.md)
+- [Tutorial Series](docs/tutorials/toc.md)
 
 ## Note on AI Usage
 
