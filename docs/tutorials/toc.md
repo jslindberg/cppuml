@@ -10,7 +10,7 @@ Each tutorial will also be accompanied by its own [short series of tutorials on 
 ### Overview
 
 - [Introduction](0-Introduction.md)
-  - Introduction Video (same material as above)
+  - [Introduction Video](https://youtu.be/cfsEesOsAbI) (same material as above)
 
 ### Application Structure
 
