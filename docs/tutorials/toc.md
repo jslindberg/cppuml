@@ -15,7 +15,7 @@ Each tutorial will also be accompanied by its own [short series of tutorials on 
 ### Application Structure
 
 1. [Application Architecture](1-Architecture.md)
-    1. Application Architecture Video - *coming week of December 14, 2026*
+    1. [Application Architecture Video](https://youtu.be/GLcDK17dzIY)
     1. Architecture Sub-topics on [Substack](https://jonlindberg.substack.com/)
         1. Annotated Architecture:  Consequences of the architectural decisions - *coming week of December 14, 2026*
         1. Why `cppuml` Uses a Pipeline Architecture:  Contrasting the pipeline architecture to other possible application structures. - *coming week of December 14, 2026*
