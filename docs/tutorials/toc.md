@@ -12,7 +12,7 @@ Each tutorial will also be accompanied by its own [short series of tutorials on 
 - [Introduction](0-Introduction.md)
   - [Introduction Video](https://youtu.be/cfsEesOsAbI) (same material as above)
     - Figures
-      - [Top-Level Architecture](figures/0-Introduction/0-Architecture.png)
+      - [Top-Level Architecture](figures/0-Introduction/0.0-Architecture.png)
 
 ### Application Structure
 
