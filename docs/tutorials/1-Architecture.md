@@ -58,7 +58,7 @@ The data output from that stage is one or more PlantUML diagram description file
 
 **Figure 2** illustrates the classes that make up each of the three stages.  None of these stages directly interacts with the others except for the data structure that is shared between each pair of stages.  Here I will introduce the major classes making up each stage and that stages internal structure.
 
-![Figure 2 Top-level structure](diagrams/0.0-Architecture.png)**Figure 2** [`Note 2`]
+![Figure 2 Top-level structure](figures/0-Introduction/0.0-Architecture.png)**Figure 2** [`Note 2`]
 
 #### Clang
 
@@ -104,7 +104,7 @@ Expected<> is a container class for its template argument implemented as a tagge
 In practice its behavior is similar to std::optional, and here it is used to hold the parsed command line options for the program.
 If any unknown options are encountered on the command line main will detect that error by checking the status of Expected<>, report the error and terminate.
 
-![Figure 3 LLVM Stage structure](diagrams/1.1-Architecture-Stage1.png)**Figure 3** [`Note 3`]
+![Figure 3 LLVM Stage structure](figures/1-Architecture/1.1-Architecture-Stage1.png)**Figure 3** [`Note 3`]
 
 `cppuml` uses LLVM's built-in command line processing features from the llvm::cl package, whose initialization occupies the first half of **src/main.cpp**.
 The OptionCategory is created to mark all of the command line options, specified by the llvm:\:cl:\:list<> objects, as belonging to `cppuml` for purpose of error reporting.
@@ -189,7 +189,7 @@ Once all of the disparate branches of the generalization relationships are disco
 As long as they are, the class and function visit functions are too short to do all of the work for their respective declarations.
 Most of that work is delegated to a large number of supporting functions outside of TreeParserVisitor.
 
-![Figure 4 AST Visitor Stage structure](diagrams/1.2-Architecture-Stage2.png)**Figure 4** [`Note 4`]
+![Figure 4 AST Visitor Stage structure](figures/1-Architecture/1.2-Architecture-Stage2.png)**Figure 4** [`Note 4`]
 
 ### Supporting Functions
 
@@ -240,7 +240,7 @@ Based on the configuration in UMLConfig it determines which diagrams must be dra
 It then iterates through those Letter classes directing them to write their diagrams with the content of the UML model.
 Those diagram types will be explained in more detail in tutorials 12 through 14.
 
-![Figure 5 UML Exporter Stage structure](diagrams/1.3-Architecture-Stage3.png)**Figure 5** [`Note 5`]
+![Figure 5 UML Exporter Stage structure](figures/1-Architecture/1.3-Architecture-Stage3.png)**Figure 5** [`Note 5`]
 
 # Conclusion
 

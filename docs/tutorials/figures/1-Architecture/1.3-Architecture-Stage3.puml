@@ -1,0 +1,194 @@
+@startuml
+
+scale 0.900000
+
+
+class PlantUMLGeneralizationLetter as "PlantUMLGeneralizationLetter"
+class PlantUMLGeneralizationLetter {
+--
+	{method} +PlantUMLGeneralizationLetter(inout UMLExportContext, inout LetterSpec) : void
+	{method} +PlantUMLGeneralizationLetter(inout PlantUMLGeneralizationLetter) : void
+	{method} +PlantUMLGeneralizationLetter(inout PlantUMLGeneralizationLetter) : void
+	{method} +~PlantUMLGeneralizationLetter(void) : void
+	{method} +writeUML(void) : void <<const>>
+	{method} -gatherAncestors(inout set<_Key : shared_ptr<_Tp : Class>>) : void <<const>>
+	{method} -gatherDescendants(inout set<_Key : shared_ptr<_Tp : Class>>) : void <<const>>
+	{method} -getMode(void) : int <<const>>
+	{method} +operator=(inout PlantUMLGeneralizationLetter) : PlantUMLGeneralizationLetter
+	{method} +operator=(inout PlantUMLGeneralizationLetter) : PlantUMLGeneralizationLetter
+}
+package "UML" as UML {
+	package "StructuredClassifiers" as UML_StructuredClassifiers {
+		class UML_StructuredClassifiers_Class as "Class"
+		class UML_StructuredClassifiers_Class
+	}
+}
+class LetterSpec as "LetterSpec"
+class LetterSpec
+class UMLExportContext as "UMLExportContext"
+class UMLExportContext
+class PlantUMLSequenceLetter as "PlantUMLSequenceLetter"
+class PlantUMLSequenceLetter {
+--
+	{method} +PlantUMLSequenceLetter(inout UMLExportContext, inout LetterSpec) : void
+	{method} +PlantUMLSequenceLetter(inout PlantUMLSequenceLetter) : void
+	{method} +PlantUMLSequenceLetter(inout PlantUMLSequenceLetter) : void
+	{method} +~PlantUMLSequenceLetter(void) : void
+	{method} +writeUML(void) : void <<const>>
+	{method} -fixReceiverName(in string) : void <<const>>
+	{method} -drawSequenceClass(in stringstream, in string, in string, in string) : void <<const>>
+	{method} -isSequenceClassDrawn(in string, inout PlantUMLSequenceLetter::SequenceDiagram) : bool <<const>>
+	{method} -findActualReceiver(in string, inout PlantUMLSequenceLetter::SequenceDiagram) : tuple<class... : shared_ptr<_Tp : Class>, bool> <<const>>
+	{method} -buildAliasFromName(in string) : string <<const>>
+	{method} -drawFunction(inout PlantUMLSequenceLetter::SequenceDiagram, inout vector<_Tp : shared_ptr<_Tp : Class>>, in string, in string, in string, in string, in shared_ptr<_Tp : Operation>, in bool) : bool <<const>>
+	{method} -buildQualifiedFunctionIdentifier(in string, in shared_ptr<_Tp : Operation>) : string <<const>>
+	{method} -ifStackContains(inout vector<_Tp : string>, in string) : bool <<const>>
+	{method} -extractFunction(inout PlantUMLSequenceLetter::SequenceDiagram, in shared_ptr<_Tp : MessageOccurrenceSpecification>, in shared_ptr<_Tp : Message>, in string) : void <<const>>
+	{method} -extractStatements(inout PlantUMLSequenceLetter::SequenceDiagram, in string, in string, in string, in shared_ptr<_Tp : OccurrenceSpecification>, in shared_ptr<_Tp : OccurrenceSpecification>) : bool <<const>>
+	{method} -extractBlock(inout PlantUMLSequenceLetter::SequenceDiagram, in shared_ptr<_Tp : Message>, in string, in string, in string) : bool <<const>>
+	{method} -addSequenceComments(inout vector<_Tp : shared_ptr<_Tp : Comment>>, in bool, in string, in stringstream) : void <<const>>
+	{method} -addGotoComments(inout vector<_Tp : shared_ptr<_Tp : Comment>>, in string, in stringstream) : void <<const>>
+	{method} +operator=(inout PlantUMLSequenceLetter) : PlantUMLSequenceLetter
+	{method} +operator=(inout PlantUMLSequenceLetter) : PlantUMLSequenceLetter
+}
+class PlantUMLSequenceLetter_SequenceDiagram as "SequenceDiagram"
+class PlantUMLSequenceLetter_SequenceDiagram
+package "UML" as UML {
+	package "Interactions" as UML_Interactions {
+		class UML_Interactions_MessageOccurrenceSpecification as "MessageOccurrenceSpecification"
+		class UML_Interactions_MessageOccurrenceSpecification
+	}
+}
+package "UML" as UML {
+	package "Interactions" as UML_Interactions {
+		class UML_Interactions_OccurrenceSpecification as "OccurrenceSpecification"
+		class UML_Interactions_OccurrenceSpecification
+	}
+}
+package "UML" as UML {
+	package "Interactions" as UML_Interactions {
+		class UML_Interactions_Message as "Message"
+		class UML_Interactions_Message
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_Comment as "Comment"
+		class UML_CommonStructure_Comment
+	}
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_Operation as "Operation"
+		class UML_Classification_Operation
+	}
+}
+class PlantUMLClassLetter as "PlantUMLClassLetter"
+class PlantUMLClassLetter {
+--
+	{method} +PlantUMLClassLetter(inout UMLExportContext, inout LetterSpec) : void
+	{method} +PlantUMLClassLetter(inout PlantUMLClassLetter) : void
+	{method} +PlantUMLClassLetter(inout PlantUMLClassLetter) : void
+	{method} +~PlantUMLClassLetter(void) : void
+	{method} +writeUML(void) : void <<const>>
+	{method} -removeNSClasses(inout set<_Key : shared_ptr<_Tp : NamedElement>>, in string) : void <<const>>
+	{method} -generateGeneralizations(in shared_ptr<_Tp : Class>, in bool, in int, inout set<_Key : shared_ptr<_Tp : NamedElement>>, in stringstream, in stringstream, inout set<_Key : string>) : void <<const>>
+	{method} -generateBindingRealizations(inout set<_Key : shared_ptr<_Tp : NamedElement>>, inout set<_Key : shared_ptr<_Tp : NamedElement>>, in stringstream, in stringstream, inout set<_Key : string>) : void <<const>>
+	{method} -createAttributeList(in shared_ptr<_Tp : Class>, in bool, in bool, in string) : tuple<class... : string, set<_Key : shared_ptr<_Tp : NamedElement>>> <<const>>
+	{method} -addAttribute(in shared_ptr<_Tp : Property>, in bool) : tuple<class... : string, set<_Key : shared_ptr<_Tp : NamedElement>>> <<const>>
+	{method} -createOperationList(in shared_ptr<_Tp : Class>, in string, inout set<_Key : int>) : tuple<class... : string, set<_Key : shared_ptr<_Tp : NamedElement>>> <<const>>
+	{method} -addOperation(in shared_ptr<_Tp : Operation>, inout set<_Key : int>) : tuple<class... : string, set<_Key : shared_ptr<_Tp : NamedElement>>> <<const>>
+	{method} +operator=(inout PlantUMLClassLetter) : PlantUMLClassLetter
+	{method} +operator=(inout PlantUMLClassLetter) : PlantUMLClassLetter
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_Property as "Property"
+		class UML_Classification_Property
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_NamedElement as "NamedElement"
+		class UML_CommonStructure_NamedElement
+	}
+}
+interface UMLLetter as "UMLLetter"
+interface UMLLetter {
+--
+	{method} +~UMLLetter(void) : void
+	{method} +writeUML(void) : void <<const>>
+	{method} +operator=(inout UMLLetter) : UMLLetter
+}
+interface UMLExporter as "UMLExporter"
+interface UMLExporter {
+--
+	{method} +UMLExporter(inout UMLExporter) : void
+	{method} +~UMLExporter(void) : void
+	{method} +writeUML(void) : void <<const>>
+	{method} +operator=(inout UMLExporter) : UMLExporter
+}
+class PlantUMLExporter as "PlantUMLExporter"
+class PlantUMLExporter {
+--
+	{method} +PlantUMLExporter(inout UMLConfig, inout vector<_Tp : shared_ptr<_Tp : Namespace>>, inout vector<_Tp : shared_ptr<_Tp : Class>>) : void
+	{method} +PlantUMLExporter(inout PlantUMLExporter) : void
+	{method} +PlantUMLExporter(inout PlantUMLExporter) : void
+	{method} +~PlantUMLExporter(void) : void
+	{method} +writeUML(void) : void <<const>>
+	{method} #buildLetterSpecs(void) : vector<_Tp : LetterSpec> <<const>>
+	{method} #createLetter(inout LetterSpec) : unique_ptr<_Tp : UMLLetter> <<const>>
+	{method} +operator=(inout PlantUMLExporter) : PlantUMLExporter
+	{method} +operator=(inout PlantUMLExporter) : PlantUMLExporter
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_Namespace as "Namespace"
+		class UML_CommonStructure_Namespace
+	}
+}
+class UMLConfig as "UMLConfig"
+class UMLConfig
+
+' ---- Generalizations ===========================
+PlantUMLGeneralizationLetter -up-|> UMLLetter
+PlantUMLSequenceLetter -up-|> UMLLetter
+PlantUMLClassLetter -up-|> UMLLetter
+PlantUMLExporter -up-|> UMLExporter
+
+' ---- Associations ==============================
+
+' ---- Dependencies ==============================
+PlantUMLGeneralizationLetter ..> UML_StructuredClassifiers_Class
+PlantUMLGeneralizationLetter ..> LetterSpec
+PlantUMLGeneralizationLetter ..> UMLExportContext
+PlantUMLSequenceLetter ..> UML_Interactions_MessageOccurrenceSpecification
+PlantUMLSequenceLetter ..> UML_Interactions_OccurrenceSpecification
+PlantUMLSequenceLetter ..> UML_Interactions_Message
+PlantUMLSequenceLetter ..> UML_StructuredClassifiers_Class
+PlantUMLSequenceLetter ..> UML_CommonStructure_Comment
+PlantUMLSequenceLetter ..> LetterSpec
+PlantUMLSequenceLetter ..> UMLExportContext
+PlantUMLSequenceLetter ..> UML_Classification_Operation
+PlantUMLSequenceLetter ..> PlantUMLSequenceLetter__SequenceDiagram
+PlantUMLSequenceLetter ..> PlantUMLSequenceLetter__extractFunction___lambda_605_4_
+PlantUMLClassLetter ..> UML_Classification_Property
+PlantUMLClassLetter ..> UML_StructuredClassifiers_Class
+PlantUMLClassLetter ..> LetterSpec
+PlantUMLClassLetter ..> UMLExportContext
+PlantUMLClassLetter ..> UML_Classification_Operation
+PlantUMLClassLetter ..> UML_CommonStructure_NamedElement
+PlantUMLExporter ..> UML_StructuredClassifiers_Class
+PlantUMLExporter ..> UMLLetter
+PlantUMLExporter ..> LetterSpec
+PlantUMLExporter ..> UML_CommonStructure_Namespace
+PlantUMLExporter ..> UMLConfig
+PlantUMLExporter ..> UMLExportContext
+PlantUMLExporter ..> Elaborated
+
+' ---- Nested Classifiers ========================
+PlantUMLSequenceLetter +-- PlantUMLSequenceLetter_SequenceDiagram
+
+' ---- Comments ==================================
+
+@enduml

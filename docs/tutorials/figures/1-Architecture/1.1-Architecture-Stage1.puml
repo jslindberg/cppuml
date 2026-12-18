@@ -1,0 +1,258 @@
+@startuml
+
+scale 0.750000
+
+
+class TreeParserConsumer as "TreeParserConsumer"
+class TreeParserConsumer {
+--
+	{method} +TreeParserConsumer(in TreeParserVisitor, in ASTContext, in Preprocessor, in DiagnosticsEngine) : void
+	{method} +TreeParserConsumer(inout TreeParserConsumer) : void
+	{method} +TreeParserConsumer(inout TreeParserConsumer) : void
+	{method} +~TreeParserConsumer(void) : void
+	{method} +HandleTranslationUnit(inout ASTContext) : void
+	{method} +operator=(inout TreeParserConsumer) : TreeParserConsumer
+	{method} +operator=(inout TreeParserConsumer) : TreeParserConsumer
+}
+package "clang" as clang {
+	class clang_ASTConsumer as "ASTConsumer"
+	class clang_ASTConsumer
+}
+class TreeParserVisitor as "TreeParserVisitor"
+class TreeParserVisitor
+package "clang" as clang {
+	class clang_Preprocessor as "Preprocessor"
+	class clang_Preprocessor
+}
+package "clang" as clang {
+	class clang_DiagnosticsEngine as "DiagnosticsEngine"
+	class clang_DiagnosticsEngine
+}
+package "clang" as clang {
+	class clang_ASTContext as "ASTContext"
+	class clang_ASTContext
+}
+class TreeParserAction as "TreeParserAction"
+class TreeParserAction {
+--
+	{method} +TreeParserAction(inout TreeParserAction) : void
+	{method} +TreeParserAction(inout TreeParserAction) : void
+	{method} +TreeParserAction(void) : void
+	{method} +~TreeParserAction(void) : void
+	{method} +CreateASTConsumer(inout CompilerInstance, in StringRef) : unique_ptr<_Tp : ASTConsumer>
+	{method} +operator=(inout TreeParserAction) : TreeParserAction
+	{method} +operator=(inout TreeParserAction) : TreeParserAction
+}
+package "clang" as clang {
+	class clang_ASTFrontendAction as "ASTFrontendAction"
+	class clang_ASTFrontendAction
+}
+package "clang" as clang {
+	abstract clang_FrontendAction as "FrontendAction"
+	abstract clang_FrontendAction
+}
+package "clang" as clang {
+	class clang_CompilerInstance as "CompilerInstance"
+	class clang_CompilerInstance
+}
+package "llvm" as llvm {
+	class llvm_StringRef as "StringRef"
+	class llvm_StringRef
+}
+package "clang" as clang {
+	package "tooling" as clang_tooling {
+		class clang_tooling_ClangTool as "ClangTool"
+		class clang_tooling_ClangTool {
+		--
+			{method} +ClangTool(inout CompilationDatabase, in ArrayRef<T : string>, in shared_ptr<_Tp : PCHContainerOperations> = make_shared(), in IntrusiveRefCntPtr<T : FileSystem> = getRealFileSystem(), in IntrusiveRefCntPtr<T : FileManager> = IntrusiveRefCntPtr(nullptr)) : void
+			{method} +ClangTool(inout ClangTool) : void
+			{method} +~ClangTool(void) : void
+			{method} +setDiagnosticConsumer(in DiagnosticConsumer) : void
+			{method} +mapVirtualFile(in StringRef, in StringRef) : void
+			{method} +appendArgumentsAdjuster(in ArgumentsAdjuster) : void
+			{method} +clearArgumentsAdjusters(void) : void
+			{method} +run(in ToolAction) : int
+			{method} +buildASTs(inout vector<_Tp : unique_ptr<_Tp : ASTUnit>>) : int
+			{method} +setPrintErrorMessage(in bool) : void
+			{method} +getFiles(void) : FileManager
+			{method} +getSourcePaths(void) : ArrayRef<T : string> <<const>>
+			{method} +operator=(inout ClangTool) : ClangTool
+		}
+	}
+}
+package "llvm" as llvm {
+	class llvm_IntrusiveRefCntPtr as "IntrusiveRefCntPtr"
+	class llvm_IntrusiveRefCntPtr<T : typename>
+}
+package "llvm" as llvm {
+	interface llvm_ArrayRef__unspecified_ as "ArrayRef"
+	interface llvm_ArrayRef__unspecified_<<unspecified>>
+}
+package "clang" as clang {
+	class clang_ASTUnit as "ASTUnit"
+	class clang_ASTUnit
+}
+package "clang" as clang {
+	package "tooling" as clang_tooling {
+		interface clang_tooling_ArgumentsAdjuster as "ArgumentsAdjuster"
+		interface clang_tooling_ArgumentsAdjuster
+	}
+}
+package "clang" as clang {
+	package "tooling" as clang_tooling {
+		abstract clang_tooling_CompilationDatabase as "CompilationDatabase"
+		abstract clang_tooling_CompilationDatabase
+	}
+}
+package "clang" as clang {
+	package "tooling" as clang_tooling {
+		interface clang_tooling_ToolAction as "ToolAction"
+		interface clang_tooling_ToolAction
+	}
+}
+package "llvm" as llvm {
+	class llvm_IntrusiveRefCntPtr_clang_FileManager as "IntrusiveRefCntPtr"
+	class llvm_IntrusiveRefCntPtr_clang_FileManager<T : typename>
+}
+package "clang" as clang {
+	class clang_PCHContainerOperations as "PCHContainerOperations"
+	class clang_PCHContainerOperations
+}
+package "llvm" as llvm {
+	interface llvm_ArrayRef_std___1_string as "ArrayRef"
+	interface llvm_ArrayRef_std___1_string<std::__1::string>
+}
+package "llvm" as llvm {
+	class llvm_IntrusiveRefCntPtr_llvm_vfs_FileSystem as "IntrusiveRefCntPtr"
+	class llvm_IntrusiveRefCntPtr_llvm_vfs_FileSystem<T : typename>
+}
+package "llvm" as llvm {
+	package "vfs" as llvm_vfs {
+		abstract llvm_vfs_FileSystem as "FileSystem"
+		abstract llvm_vfs_FileSystem
+	}
+}
+package "clang" as clang {
+	class clang_DiagnosticConsumer as "DiagnosticConsumer"
+	class clang_DiagnosticConsumer
+}
+package "clang" as clang {
+	class clang_FileManager as "FileManager"
+	class clang_FileManager
+}
+package "llvm" as llvm {
+	class llvm_IntrusiveRefCntPtr_llvm_vfs_OverlayFileSystem as "IntrusiveRefCntPtr"
+	class llvm_IntrusiveRefCntPtr_llvm_vfs_OverlayFileSystem<T : typename>
+}
+package "llvm" as llvm {
+	class llvm_StringSet_llvm_MallocAllocator as "StringSet"
+	class llvm_StringSet_llvm_MallocAllocator<AllocatorTy : typename = MallocAllocator>
+}
+package "clang" as clang {
+	package "tooling" as clang_tooling {
+		class clang_tooling_CommonOptionsParser as "CommonOptionsParser"
+		class clang_tooling_CommonOptionsParser {
+		--
+			{method} #CommonOptionsParser(inout int, in signed char, inout OptionCategory, in unsigned int = llvm::cl::OneOrMore, in signed char = nullptr) : void
+			{method} -CommonOptionsParser(void) : void
+			{method} +CommonOptionsParser(inout CommonOptionsParser) : void
+			{method} +CommonOptionsParser(inout CommonOptionsParser) : void
+			{method} +~CommonOptionsParser(void) : void
+			{method} +create(inout int, in signed char, inout OptionCategory, in unsigned int = llvm::cl::OneOrMore, in signed char = nullptr) : Expected<T : CommonOptionsParser>
+			{method} +getCompilations(void) : CompilationDatabase
+			{method} +getSourcePathList(void) : vector<_Tp : string> <<const>>
+			{method} +getArgumentsAdjuster(void) : ArgumentsAdjuster
+			{method} -init(inout int, in signed char, inout OptionCategory, in unsigned int, in signed char) : Error
+			{method} +operator=(inout CommonOptionsParser) : CommonOptionsParser
+			{method} +operator=(inout CommonOptionsParser) : CommonOptionsParser
+		}
+	}
+}
+package "llvm" as llvm {
+	class llvm_Expected as "Expected"
+	class llvm_Expected<T : typename>
+}
+package "llvm" as llvm {
+	class llvm_Expected_clang_tooling_CommonOptionsParser as "Expected"
+	class llvm_Expected_clang_tooling_CommonOptionsParser<T : typename>
+}
+package "llvm" as llvm {
+	package "cl" as llvm_cl {
+		class llvm_cl_OptionCategory as "OptionCategory"
+		class llvm_cl_OptionCategory
+	}
+}
+package "llvm" as llvm {
+	class llvm_Error as "Error"
+	class llvm_Error
+}
+package "llvm" as llvm {
+	interface llvm_InitLLVM as "InitLLVM"
+	interface llvm_InitLLVM {
+	--
+		{method} +InitLLVM(inout int, inout signed char, in bool = true) : void
+		{method} +InitLLVM(inout int, inout signed char, in bool = true) : void
+		{method} +InitLLVM(inout InitLLVM) : void
+		{method} +~InitLLVM(void) : void
+		{method} +operator=(inout InitLLVM) : InitLLVM
+	}
+}
+package "llvm" as llvm {
+	class llvm_BumpPtrAllocatorImpl_llvm_MallocAllocator_____________________4096_____________________4096_____________________128 as "BumpPtrAllocatorImpl"
+	class llvm_BumpPtrAllocatorImpl_llvm_MallocAllocator_____________________4096_____________________4096_____________________128<AllocatorT : typename = MallocAllocator, SlabSize : size_t, SizeThreshold : size_t, GrowthDelay : size_t>
+}
+package "llvm" as llvm {
+	interface llvm_SmallVector_signed_char_0 as "SmallVector"
+	interface llvm_SmallVector_signed_char_0<T : typename, N : unsigned int>
+}
+
+' ---- Generalizations ===========================
+TreeParserConsumer -up-|> clang_ASTConsumer
+TreeParserAction -up-|> clang_ASTFrontendAction
+clang_ASTFrontendAction -up-|> clang_FrontendAction
+llvm_IntrusiveRefCntPtr_clang_FileManager .up.|> llvm_IntrusiveRefCntPtr
+llvm_ArrayRef_std___1_string .up.|> llvm_ArrayRef__unspecified_
+llvm_IntrusiveRefCntPtr_llvm_vfs_FileSystem .up.|> llvm_IntrusiveRefCntPtr
+llvm_ArrayRef__unspecified_ .up.|> llvm_ArrayRef__unspecified_
+llvm_Expected_clang_tooling_CommonOptionsParser .up.|> llvm_Expected
+
+' ---- Associations ==============================
+
+' ---- Dependencies ==============================
+TreeParserConsumer .up.> TreeParserVisitor
+TreeParserConsumer .up.> clang_Preprocessor
+TreeParserConsumer .up.> clang_DiagnosticsEngine
+TreeParserConsumer .up.> clang_ASTContext
+TreeParserAction .up.> clang_CompilerInstance
+TreeParserAction .up.> llvm_StringRef
+TreeParserAction .up.> clang_ASTConsumer
+clang_tooling_ClangTool ..> clang_ASTUnit
+clang_tooling_ClangTool ..> clang_tooling_ArgumentsAdjuster
+clang_tooling_ClangTool ..> clang_tooling_CompilationDatabase
+clang_tooling_ClangTool ..> clang_tooling_ToolAction
+clang_tooling_ClangTool .up.> llvm_IntrusiveRefCntPtr_clang_FileManager
+clang_tooling_ClangTool ..> clang_PCHContainerOperations
+clang_tooling_ClangTool .up.> llvm_ArrayRef_std___1_string
+clang_tooling_ClangTool .up.> llvm_IntrusiveRefCntPtr_llvm_vfs_FileSystem
+clang_tooling_ClangTool .up.> llvm_vfs_FileSystem
+clang_tooling_ClangTool ..> clang_DiagnosticConsumer
+clang_tooling_ClangTool ..> clang_FileManager
+clang_tooling_ClangTool .up.> llvm_StringRef
+clang_tooling_ClangTool .up.> llvm_IntrusiveRefCntPtr
+clang_tooling_ClangTool .up.> llvm_ArrayRef__unspecified_
+clang_tooling_ClangTool .up.> llvm_IntrusiveRefCntPtr_llvm_vfs_OverlayFileSystem
+clang_tooling_ClangTool .up.> llvm_StringSet_llvm_MallocAllocator
+clang_tooling_CommonOptionsParser ..> clang_tooling_ArgumentsAdjuster
+clang_tooling_CommonOptionsParser ..> clang_tooling_CompilationDatabase
+clang_tooling_CommonOptionsParser .up.> llvm_Expected_clang_tooling_CommonOptionsParser
+clang_tooling_CommonOptionsParser .up.> llvm_cl_OptionCategory
+clang_tooling_CommonOptionsParser .up.> llvm_Error
+clang_tooling_CommonOptionsParser .up.> llvm_Expected
+llvm_InitLLVM ..> llvm_BumpPtrAllocatorImpl_llvm_MallocAllocator_____________________4096_____________________4096_____________________128
+llvm_InitLLVM ..> llvm_SmallVector_signed_char_0
+
+' ---- Nested Classifiers ========================
+
+' ---- Comments ==================================
+
+@enduml

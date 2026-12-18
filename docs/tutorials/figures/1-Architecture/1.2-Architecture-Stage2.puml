@@ -1,0 +1,508 @@
+@startuml
+
+scale 0.600000
+
+
+class StereotypeVirtual as "StereotypeVirtual"
+class StereotypeVirtual {
+--
+	{method} +~StereotypeVirtual(void) : void
+	{method} +operator=(inout StereotypeVirtual) : StereotypeVirtual
+	{method} +operator=(inout StereotypeVirtual) : StereotypeVirtual
+}
+package "UML" as UML {
+	package "Packages" as UML_Packages {
+		class UML_Packages_Stereotype as "Stereotype"
+		class UML_Packages_Stereotype
+	}
+}
+package "UML" as UML {
+	package "StructuredClassifiers" as UML_StructuredClassifiers {
+		class UML_StructuredClassifiers_Class as "Class"
+		class UML_StructuredClassifiers_Class
+	}
+}
+package "UML" as UML {
+	package "SimpleClassifiers" as UML_SimpleClassifiers {
+		class UML_SimpleClassifiers_BehavioredClassifier as "BehavioredClassifier"
+		class UML_SimpleClassifiers_BehavioredClassifier
+	}
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_Classifier as "Classifier"
+		class UML_Classification_Classifier
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_Namespace as "Namespace"
+		class UML_CommonStructure_Namespace
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_NamedElement as "NamedElement"
+		class UML_CommonStructure_NamedElement
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_Element as "Element"
+		class UML_CommonStructure_Element
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_Type as "Type"
+		class UML_CommonStructure_Type
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_PackageableElement as "PackageableElement"
+		class UML_CommonStructure_PackageableElement
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_ParameterableElement as "ParameterableElement"
+		class UML_CommonStructure_ParameterableElement
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_TemplateableElement as "TemplateableElement"
+		class UML_CommonStructure_TemplateableElement
+	}
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_RedefinableElement as "RedefinableElement"
+		class UML_Classification_RedefinableElement
+	}
+}
+package "UML" as UML {
+	package "StructuredClassifiers" as UML_StructuredClassifiers {
+		class UML_StructuredClassifiers_EncapsulatedClassifier as "EncapsulatedClassifier"
+		class UML_StructuredClassifiers_EncapsulatedClassifier
+	}
+}
+package "UML" as UML {
+	package "StructuredClassifiers" as UML_StructuredClassifiers {
+		class UML_StructuredClassifiers_StructuredClassifier as "StructuredClassifier"
+		class UML_StructuredClassifiers_StructuredClassifier
+	}
+}
+class StereotypeUnion as "StereotypeUnion"
+class StereotypeUnion {
+--
+	{method} +~StereotypeUnion(void) : void
+	{method} +operator=(inout StereotypeUnion) : StereotypeUnion
+	{method} +operator=(inout StereotypeUnion) : StereotypeUnion
+}
+class StereotypeImplicit as "StereotypeImplicit"
+class StereotypeImplicit {
+--
+	{method} +~StereotypeImplicit(void) : void
+	{method} +operator=(inout StereotypeImplicit) : StereotypeImplicit
+	{method} +operator=(inout StereotypeImplicit) : StereotypeImplicit
+}
+class StereotypeMutable as "StereotypeMutable"
+class StereotypeMutable {
+--
+	{method} +~StereotypeMutable(void) : void
+	{method} +operator=(inout StereotypeMutable) : StereotypeMutable
+	{method} +operator=(inout StereotypeMutable) : StereotypeMutable
+}
+class StereotypeConst as "StereotypeConst"
+class StereotypeConst {
+--
+	{method} +~StereotypeConst(void) : void
+	{method} +operator=(inout StereotypeConst) : StereotypeConst
+	{method} +operator=(inout StereotypeConst) : StereotypeConst
+}
+class StereotypeVolatile as "StereotypeVolatile"
+class StereotypeVolatile {
+--
+	{method} +~StereotypeVolatile(void) : void
+	{method} +operator=(inout StereotypeVolatile) : StereotypeVolatile
+	{method} +operator=(inout StereotypeVolatile) : StereotypeVolatile
+}
+class StereotypeLValueRefQualified as "StereotypeLValueRefQualified"
+class StereotypeLValueRefQualified {
+--
+	{method} +~StereotypeLValueRefQualified(void) : void
+	{method} +operator=(inout StereotypeLValueRefQualified) : StereotypeLValueRefQualified
+	{method} +operator=(inout StereotypeLValueRefQualified) : StereotypeLValueRefQualified
+}
+class StereotypeRValueRefQualified as "StereotypeRValueRefQualified"
+class StereotypeRValueRefQualified {
+--
+	{method} +~StereotypeRValueRefQualified(void) : void
+	{method} +operator=(inout StereotypeRValueRefQualified) : StereotypeRValueRefQualified
+	{method} +operator=(inout StereotypeRValueRefQualified) : StereotypeRValueRefQualified
+}
+class StereotypeVariadic as "StereotypeVariadic"
+class StereotypeVariadic {
+--
+	{method} +~StereotypeVariadic(void) : void
+	{method} +operator=(inout StereotypeVariadic) : StereotypeVariadic
+	{method} +operator=(inout StereotypeVariadic) : StereotypeVariadic
+}
+class StereotypeVisibility as "StereotypeVisibility"
+class StereotypeVisibility {
+--
+	{method} +StereotypeVisibility(in unsigned int) : void
+	{method} +~StereotypeVisibility(void) : void
+	{method} +getVisibility(void) : unsigned int
+	{method} +operator=(inout StereotypeVisibility) : StereotypeVisibility
+	{method} +operator=(inout StereotypeVisibility) : StereotypeVisibility
+}
+class GeneralizationImpl as "GeneralizationImpl"
+class GeneralizationImpl {
+--
+	{method} +~GeneralizationImpl(void) : void
+	{method} +operator=(inout GeneralizationImpl) : GeneralizationImpl
+	{method} +operator=(inout GeneralizationImpl) : GeneralizationImpl
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_Generalization as "Generalization"
+		class UML_Classification_Generalization
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_DirectedRelationship as "DirectedRelationship"
+		class UML_CommonStructure_DirectedRelationship
+	}
+}
+package "UML" as UML {
+	package "CommonStructure" as UML_CommonStructure {
+		class UML_CommonStructure_Relationship as "Relationship"
+		class UML_CommonStructure_Relationship
+	}
+}
+class OperationImpl as "OperationImpl"
+class OperationImpl {
+--
+	{method} +OperationImpl(inout OperationImpl) : void
+	{method} +OperationImpl(inout OperationImpl) : void
+	{method} +~OperationImpl(void) : void
+	{method} +setIsConstMethod(in bool) : void
+	{method} +isConstMethod(void) : bool <<const>>
+	{method} +setIsVolatileMethod(in bool) : void
+	{method} +setIsVariadic(in bool) : void
+	{method} +isVariadic(void) : bool <<const>>
+	{method} +setRefQualifier(in int) : void
+	{method} +getRefQualifier(void) : int <<const>>
+	{method} +setConstraintIdentity(in string) : void
+	{method} +getConstraintIdentity(void) : string <<const>>
+	{method} +operator=(inout OperationImpl) : OperationImpl
+	{method} +operator=(inout OperationImpl) : OperationImpl
+	{method} +isVolatileMethod(void) : bool <<const>>
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_Operation as "Operation"
+		class UML_Classification_Operation
+	}
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_BehavioralFeature as "BehavioralFeature"
+		class UML_Classification_BehavioralFeature
+	}
+}
+package "UML" as UML {
+	package "Classification" as UML_Classification {
+		class UML_Classification_Feature as "Feature"
+		class UML_Classification_Feature
+	}
+}
+class StereotypeFriend as "StereotypeFriend"
+class StereotypeFriend {
+--
+	{method} +~StereotypeFriend(void) : void
+	{method} +operator=(inout StereotypeFriend) : StereotypeFriend
+	{method} +operator=(inout StereotypeFriend) : StereotypeFriend
+}
+class TreeParserVisitor as "TreeParserVisitor"
+class TreeParserVisitor {
+--
+	{method} +TreeParserVisitor(void) : void
+	{method} +TreeParserVisitor(inout TreeParserVisitor) : void
+	{method} +TreeParserVisitor(inout TreeParserVisitor) : void
+	{method} +~TreeParserVisitor(void) : void
+	{method} -ensureNamespaceChain(inout vector<_Tp : string>, inout FullSourceLoc) : shared_ptr<_Tp : Package>
+	{method} -indexNamespaceRecord(in shared_ptr<_Tp : NamespaceRecord>) : void
+	{method} -indexClassRecord(in shared_ptr<_Tp : ClassRecord>) : void
+	{method} +setContext(in ASTContext) : void
+	{method} +getContext(void) : ASTContext <<const>>
+	{method} +setPreprocessor(in Preprocessor) : void
+	{method} +setDiagnosticsEngine(in DiagnosticsEngine) : void
+	{method} +VisitNamespaceDecl(in NamespaceDecl) : bool
+	{method} +VisitCXXRecordDecl(in CXXRecordDecl) : bool
+	{method} +VisitFunctionDecl(in FunctionDecl) : bool
+	{method} +extractConfigurationFromComments(in Decl) : void
+	{method} +listNamespaces(void) : void <<const>>
+	{method} +resolveGeneralizations(void) : void
+	{method} +getNamespaces(void) : vector<_Tp : shared_ptr<_Tp : Namespace>> <<const>>
+	{method} +getClasses(void) : vector<_Tp : shared_ptr<_Tp : Class>> <<const>>
+	{method} +findContainingNamespace(inout vector<_Tp : string>) : shared_ptr<_Tp : Namespace>
+	{method} +findContainingClass(inout vector<_Tp : string>) : shared_ptr<_Tp : Class>
+	{method} +saveGeneralizationForLater(in string, in shared_ptr<_Tp : GeneralizationImpl>) : void
+	{method} +insertPendingFriend(in string, in shared_ptr<_Tp : ClassImpl>, in shared_ptr<_Tp : StereotypeFriend>) : void
+	{method} +findClass(in string) : shared_ptr<_Tp : ClassRecord>
+	{method} +findOperationByDecl(in FunctionDecl) : shared_ptr<_Tp : OperationImpl> <<const>>
+	{method} +findOperationBySignature(in shared_ptr<_Tp : ClassImpl>, in string) : shared_ptr<_Tp : OperationImpl> <<const>>
+	{method} +findOperationBySignature(in shared_ptr<_Tp : ClassImpl>, in FunctionDecl) : shared_ptr<_Tp : OperationImpl>
+	{method} +indexOperationDecl(in FunctionDecl, in shared_ptr<_Tp : OperationImpl>) : void
+	{method} +findDummyClass(in CXXRecordDecl, in string) : shared_ptr<_Tp : DummyEndpointRecord>
+	{method} +isMacroCached(in string) : bool
+	{method} +cacheMacro(in string) : void
+	{method} +addClassTuple(in shared_ptr<_Tp : ClassRecord>) : void
+	{method} #findNamespace(in string) : shared_ptr<_Tp : Namespace> <<const>>
+	{method} #getGlobalNamespace(void) : shared_ptr<_Tp : Package>
+	{method} #getGlobalNamespace(void) : shared_ptr<_Tp : Package> <<const>>
+	{method} #addPendingFriends(in shared_ptr<_Tp : ClassRecord>) : void
+	{method} #listNamespaces(in shared_ptr<_Tp : Namespace>, in unsigned int) : void <<const>>
+	{method} +operator=(inout TreeParserVisitor) : TreeParserVisitor
+	{method} +operator=(inout TreeParserVisitor) : TreeParserVisitor
+}
+package "clang" as clang {
+	class clang_RecursiveASTVisitor_TreeParserVisitor as "RecursiveASTVisitor"
+	class clang_RecursiveASTVisitor_TreeParserVisitor<Derived : typename>
+}
+package "clang" as clang {
+	class clang_RecursiveASTVisitor as "RecursiveASTVisitor"
+	class clang_RecursiveASTVisitor<Derived : typename>
+}
+package "UML" as UML {
+	package "Packages" as UML_Packages {
+		class UML_Packages_Package as "Package"
+		class UML_Packages_Package
+	}
+}
+package "clang" as clang {
+	class clang_Preprocessor as "Preprocessor"
+	class clang_Preprocessor
+}
+package "clang" as clang {
+	class clang_NamespaceDecl as "NamespaceDecl"
+	class clang_NamespaceDecl
+}
+package "clang" as clang {
+	class clang_DiagnosticsEngine as "DiagnosticsEngine"
+	class clang_DiagnosticsEngine
+}
+package "clang" as clang {
+	class clang_ASTContext as "ASTContext"
+	class clang_ASTContext
+}
+package "clang" as clang {
+	class clang_CXXRecordDecl as "CXXRecordDecl"
+	class clang_CXXRecordDecl
+}
+package "clang" as clang {
+	class clang_Decl as "Decl"
+	class clang_Decl
+}
+package "clang" as clang {
+	class clang_FunctionDecl as "FunctionDecl"
+	class clang_FunctionDecl
+}
+package "clang" as clang {
+	class clang_FullSourceLoc as "FullSourceLoc"
+	class clang_FullSourceLoc
+}
+package "clang" as clang {
+	class clang_RawComment as "RawComment"
+	class clang_RawComment
+}
+package "clang" as clang {
+	class clang_SourceRange as "SourceRange"
+	class clang_SourceRange
+}
+class TreeParserConsumer as "TreeParserConsumer"
+class TreeParserConsumer {
+--
+	{method} +TreeParserConsumer(in TreeParserVisitor, in ASTContext, in Preprocessor, in DiagnosticsEngine) : void
+	{method} +TreeParserConsumer(inout TreeParserConsumer) : void
+	{method} +TreeParserConsumer(inout TreeParserConsumer) : void
+	{method} +~TreeParserConsumer(void) : void
+	{method} +HandleTranslationUnit(inout ASTContext) : void
+	{method} +operator=(inout TreeParserConsumer) : TreeParserConsumer
+	{method} +operator=(inout TreeParserConsumer) : TreeParserConsumer
+}
+package "clang" as clang {
+	class clang_ASTConsumer as "ASTConsumer"
+	class clang_ASTConsumer
+}
+class ClassImpl as "ClassImpl"
+class ClassImpl {
+--
+	{method} +~ClassImpl(void) : void
+	{method} +getOwnedOperationMutable(void) : vector<_Tp : shared_ptr<_Tp : Operation>> <<const>>
+	{method} +setIsTemplatePlaceholder(in bool) : void
+	{method} +isTemplatePlaceholder(void) : bool <<const>>
+	{method} +operator=(inout ClassImpl) : ClassImpl
+	{method} +operator=(inout ClassImpl) : ClassImpl
+}
+class SourceSpanKey as "SourceSpanKey"
+class SourceSpanKey {
+	{field} +filename : std::__1::string
+	{field} +startLineNumber : unsigned_int
+	{field} +startColumnNumber : unsigned_int
+	{field} +endLineNumber : unsigned_int
+	{field} +endColumnNumber : unsigned_int
+--
+	{method} +SourceSpanKey(inout SourceSpanKey) : void
+	{method} +SourceSpanKey(inout SourceSpanKey) : void
+	{method} +SourceSpanKey(void) : void
+	{method} +~SourceSpanKey(void) : void
+	{method} +operator<=>(inout SourceSpanKey) : strong_ordering <<const>>
+	{method} +operator=(inout SourceSpanKey) : SourceSpanKey
+	{method} +operator=(inout SourceSpanKey) : SourceSpanKey
+	{method} +operator==(inout SourceSpanKey) : bool <<const>>
+}
+class NamespaceRecord as "NamespaceRecord"
+class NamespaceRecord {
+	{field} +fullyQualifiedName : std::__1::string
+	{field} +nameParts : std::__1::vector<_Tp : std::__1::string>
+	{field} +node : std::__1::shared_ptr<_Tp : UML::CommonStructure::Namespace>
+--
+	{method} +NamespaceRecord(inout NamespaceRecord) : void
+	{method} +NamespaceRecord(inout NamespaceRecord) : void
+	{method} +~NamespaceRecord(void) : void
+	{method} +operator=(inout NamespaceRecord) : NamespaceRecord
+	{method} +operator=(inout NamespaceRecord) : NamespaceRecord
+}
+class ClassRecord as "ClassRecord"
+class ClassRecord {
+	{field} +fullyQualifiedName : std::__1::string
+	{field} +nameParts : std::__1::vector<_Tp : std::__1::string>
+	{field} +node : std::__1::shared_ptr<_Tp : ClassImpl>
+	{field} +fullyInitialized : bool = false
+	{field} +suppressExport : bool = false
+--
+	{method} +ClassRecord(inout ClassRecord) : void
+	{method} +ClassRecord(inout ClassRecord) : void
+	{method} +~ClassRecord(void) : void
+	{method} +operator=(inout ClassRecord) : ClassRecord
+	{method} +operator=(inout ClassRecord) : ClassRecord
+}
+class DummyEndpointRecord as "DummyEndpointRecord"
+class DummyEndpointRecord {
+	{field} +fullyQualifiedName : std::__1::string
+	{field} +interaction : std::__1::shared_ptr<_Tp : UML::Interactions::Interaction>
+--
+	{method} +DummyEndpointRecord(inout DummyEndpointRecord) : void
+	{method} +DummyEndpointRecord(inout DummyEndpointRecord) : void
+	{method} +~DummyEndpointRecord(void) : void
+	{method} +operator=(inout DummyEndpointRecord) : DummyEndpointRecord
+	{method} +operator=(inout DummyEndpointRecord) : DummyEndpointRecord
+}
+package "UML" as UML {
+	package "Interactions" as UML_Interactions {
+		class UML_Interactions_Interaction as "Interaction"
+		class UML_Interactions_Interaction
+	}
+}
+class UMLConfig as "UMLConfig"
+class UMLConfig {
+--
+}
+class UMLConfig_DiagramDescription as "DiagramDescription"
+class UMLConfig_DiagramDescription
+
+' ---- Generalizations ===========================
+StereotypeVirtual .up.|> UML_Packages_Stereotype
+UML_Packages_Stereotype .up.|> UML_StructuredClassifiers_Class : <<virtual>>
+UML_StructuredClassifiers_Class .up.|> UML_SimpleClassifiers_BehavioredClassifier : <<virtual>>
+UML_SimpleClassifiers_BehavioredClassifier .up.|> UML_Classification_Classifier : <<virtual>>
+UML_Classification_Classifier .up.|> UML_CommonStructure_Namespace : <<virtual>>
+UML_CommonStructure_Namespace .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_CommonStructure_NamedElement .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_Classification_Classifier .up.|> UML_CommonStructure_Type : <<virtual>>
+UML_CommonStructure_Type .up.|> UML_CommonStructure_PackageableElement : <<virtual>>
+UML_CommonStructure_PackageableElement .up.|> UML_CommonStructure_ParameterableElement : <<virtual>>
+UML_CommonStructure_ParameterableElement .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_CommonStructure_PackageableElement .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_Classification_Classifier .up.|> UML_CommonStructure_TemplateableElement : <<virtual>>
+UML_CommonStructure_TemplateableElement .up.|> UML_CommonStructure_Element : <<virtual>>
+UML_Classification_Classifier .up.|> UML_Classification_RedefinableElement : <<virtual>>
+UML_Classification_RedefinableElement .up.|> UML_CommonStructure_NamedElement : <<virtual>>
+UML_StructuredClassifiers_Class .up.|> UML_StructuredClassifiers_EncapsulatedClassifier : <<virtual>>
+UML_StructuredClassifiers_EncapsulatedClassifier .up.|> UML_StructuredClassifiers_StructuredClassifier : <<virtual>>
+UML_StructuredClassifiers_StructuredClassifier .up.|> UML_Classification_Classifier : <<virtual>>
+StereotypeUnion .up.|> UML_Packages_Stereotype
+StereotypeImplicit .up.|> UML_Packages_Stereotype
+StereotypeMutable .up.|> UML_Packages_Stereotype
+StereotypeConst .up.|> UML_Packages_Stereotype
+StereotypeVolatile .up.|> UML_Packages_Stereotype
+StereotypeLValueRefQualified .up.|> UML_Packages_Stereotype
+StereotypeRValueRefQualified .up.|> UML_Packages_Stereotype
+StereotypeVariadic .up.|> UML_Packages_Stereotype
+StereotypeVisibility .up.|> UML_Packages_Stereotype
+GeneralizationImpl .up.|> UML_Classification_Generalization : <<virtual>>
+UML_Classification_Generalization .up.|> UML_CommonStructure_DirectedRelationship : <<virtual>>
+UML_CommonStructure_DirectedRelationship .up.|> UML_CommonStructure_Relationship : <<virtual>>
+UML_CommonStructure_Relationship .up.|> UML_CommonStructure_Element : <<virtual>>
+OperationImpl .up.|> UML_Classification_Operation : <<virtual>>
+UML_Classification_Operation .up.|> UML_CommonStructure_TemplateableElement : <<virtual>>
+UML_Classification_Operation .up.|> UML_CommonStructure_ParameterableElement : <<virtual>>
+UML_Classification_Operation .up.|> UML_Classification_BehavioralFeature : <<virtual>>
+UML_Classification_BehavioralFeature .up.|> UML_Classification_Feature : <<virtual>>
+UML_Classification_Feature .up.|> UML_Classification_RedefinableElement : <<virtual>>
+UML_Classification_BehavioralFeature .up.|> UML_CommonStructure_Namespace : <<virtual>>
+StereotypeFriend .up.|> UML_Packages_Stereotype
+TreeParserVisitor .up.|> clang_RecursiveASTVisitor_TreeParserVisitor
+clang_RecursiveASTVisitor_TreeParserVisitor .up.|> clang_RecursiveASTVisitor
+TreeParserConsumer .up.|> clang_ASTConsumer
+ClassImpl .up.|> UML_StructuredClassifiers_Class : <<virtual>>
+
+' ---- Associations ==============================
+NamespaceRecord --> UML_CommonStructure_Namespace
+ClassRecord --> ClassImpl
+DummyEndpointRecord --> UML_Interactions_Interaction
+
+' ---- Dependencies ==============================
+TreeParserVisitor ..> UML_Packages_Package
+TreeParserVisitor ..> UML_StructuredClassifiers_Class
+TreeParserVisitor ..> GeneralizationImpl
+TreeParserVisitor ..> OperationImpl
+TreeParserVisitor ..> StereotypeFriend
+TreeParserVisitor ..> clang_Preprocessor
+TreeParserVisitor ..> clang_NamespaceDecl
+TreeParserVisitor ..> clang_DiagnosticsEngine
+TreeParserVisitor ..> clang_ASTContext
+TreeParserVisitor ..> clang_CXXRecordDecl
+TreeParserVisitor ..> clang_Decl
+TreeParserVisitor ..> clang_FunctionDecl
+TreeParserVisitor ..> ClassImpl
+TreeParserVisitor ..> UML_CommonStructure_Namespace
+TreeParserVisitor ..> NamespaceRecord
+TreeParserVisitor ..> ClassRecord
+TreeParserVisitor ..> DummyEndpointRecord
+TreeParserVisitor ..> clang_FullSourceLoc
+TreeParserVisitor ..> UMLConfig
+TreeParserVisitor ..> clang_RawComment
+TreeParserVisitor ..> clang_SourceRange
+TreeParserConsumer ..> TreeParserVisitor
+TreeParserConsumer ..> clang_Preprocessor
+TreeParserConsumer ..> clang_DiagnosticsEngine
+TreeParserConsumer ..> clang_ASTContext
+ClassImpl ..> UML_Classification_Operation
+UMLConfig ..> SourceSpanKey
+UMLConfig ..> clang_FullSourceLoc
+UMLConfig ..> UML_CommonStructure_Element
+UMLConfig ..> UML_CommonStructure_NamedElement
+
+' ---- Nested Classifiers ========================
+UMLConfig +-- UMLConfig_DiagramDescription
+
+' ---- Comments ==================================
+
+@enduml

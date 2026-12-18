@@ -68,7 +68,7 @@ Once the TreeParserVisitor has visited the AST for each translation unit, the re
 
 This separation of concerns gives `cppuml` much of its structure, and the rest of this series will examine how each stage works in detail, where the design holds up well, and where the implementation becomes more complicated than it first appears.
 
-![Figure 0.0 Top-level structure](diagrams/0.0-Architecture.png)`Note 1`
+![Figure 0.0 Top-level structure](figures/0-Introduction/0.0-Architecture.png)`Note 1`
 
 ---
 

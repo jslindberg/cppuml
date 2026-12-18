@@ -1,0 +1,248 @@
+@startuml
+
+class PlantUMLClassLetter as "PlantUMLClassLetter"
+class PlantUMLClassLetter {
+--
+	{method} +PlantUMLClassLetter
+	{method} +PlantUMLClassLetter
+	{method} +PlantUMLClassLetter
+	{method} +~PlantUMLClassLetter
+	{method} +writeUML <<const>>
+	{method} -removeNSClasses <<const>>
+	{method} -generateGeneralizations <<const>>
+	{method} -generateBindingRealizations <<const>>
+	{method} -createAttributeList <<const>>
+	{method} -addAttribute <<const>>
+	{method} -createOperationList <<const>>
+	{method} -addOperation <<const>>
+	{method} +operator=
+	{method} +operator=
+}
+interface UMLLetter as "UMLLetter"
+interface UMLLetter
+interface UMLExportContext as "UMLExportContext"
+interface UMLExportContext
+interface LetterSpec as "LetterSpec"
+interface LetterSpec
+class PlantUMLGeneralizationLetter as "PlantUMLGeneralizationLetter"
+class PlantUMLGeneralizationLetter {
+--
+	{method} +PlantUMLGeneralizationLetter
+	{method} +PlantUMLGeneralizationLetter
+	{method} +PlantUMLGeneralizationLetter
+	{method} +~PlantUMLGeneralizationLetter
+	{method} +writeUML <<const>>
+	{method} -gatherAncestors <<const>>
+	{method} -gatherDescendants <<const>>
+	{method} -getMode <<const>>
+	{method} +operator=
+	{method} +operator=
+}
+class UMLConfig as "UMLConfig"
+class UMLConfig {
+--
+}
+interface UMLConfig_DiagramDescription as "UMLConfig::DiagramDescription"
+interface UMLConfig_DiagramDescription
+class clang_FullSourceLoc as "clang::FullSourceLoc"
+class clang_FullSourceLoc
+class SourceSpanKey as "SourceSpanKey"
+class SourceSpanKey
+class TreeParserVisitor as "TreeParserVisitor"
+class TreeParserVisitor {
+--
+	{method} +TreeParserVisitor
+	{method} +TreeParserVisitor
+	{method} +TreeParserVisitor
+	{method} +~TreeParserVisitor
+	{method} -ensureNamespaceChain
+	{method} -indexNamespaceRecord
+	{method} -indexClassRecord
+	{method} +setContext
+	{method} +getContext <<const>>
+	{method} +setPreprocessor
+	{method} +setDiagnosticsEngine
+	{method} +VisitNamespaceDecl
+	{method} +VisitCXXRecordDecl
+	{method} +VisitFunctionDecl
+	{method} +extractConfigurationFromComments
+	{method} +listNamespaces <<const>>
+	{method} +resolveGeneralizations
+	{method} +getNamespaces <<const>>
+	{method} +getClasses <<const>>
+	{method} +findContainingNamespace
+	{method} +findContainingClass
+	{method} +saveGeneralizationForLater
+	{method} +insertPendingFriend
+	{method} +findClass
+	{method} +findOperationByDecl <<const>>
+	{method} +findOperationBySignature <<const>>
+	{method} +findOperationBySignature
+	{method} +indexOperationDecl
+	{method} +findDummyClass
+	{method} +isMacroCached
+	{method} +cacheMacro
+	{method} +addClassTuple
+	{method} #findNamespace <<const>>
+	{method} #getGlobalNamespace
+	{method} #getGlobalNamespace <<const>>
+	{method} #addPendingFriends
+	{method} #listNamespaces <<const>>
+	{method} +operator=
+	{method} +operator=
+}
+interface clang_RecursiveASTVisitor_TreeParserVisitor as "clang::RecursiveASTVisitor"
+interface clang_RecursiveASTVisitor_TreeParserVisitor<TreeParserVisitor>
+class clang_RecursiveASTVisitor as "clang::RecursiveASTVisitor"
+class clang_RecursiveASTVisitor<Derived : typename>
+class clang_ASTContext as "clang::ASTContext"
+class clang_ASTContext
+class clang_Preprocessor as "clang::Preprocessor"
+class clang_Preprocessor
+class clang_DiagnosticsEngine as "clang::DiagnosticsEngine"
+class clang_DiagnosticsEngine
+class clang_NamespaceDecl as "clang::NamespaceDecl"
+class clang_NamespaceDecl
+class clang_CXXRecordDecl as "clang::CXXRecordDecl"
+class clang_CXXRecordDecl
+class clang_FunctionDecl as "clang::FunctionDecl"
+class clang_FunctionDecl
+class clang_Decl as "clang::Decl"
+class clang_Decl
+class clang_RawComment as "clang::RawComment"
+class clang_RawComment
+class clang_SourceRange as "clang::SourceRange"
+class clang_SourceRange
+class TreeParserConsumer as "TreeParserConsumer"
+class TreeParserConsumer {
+--
+	{method} +TreeParserConsumer
+	{method} +TreeParserConsumer
+	{method} +TreeParserConsumer
+	{method} +~TreeParserConsumer
+	{method} +HandleTranslationUnit
+	{method} +operator=
+	{method} +operator=
+}
+class clang_ASTConsumer as "clang::ASTConsumer"
+class clang_ASTConsumer
+class TreeParserAction as "TreeParserAction"
+class TreeParserAction {
+--
+	{method} +TreeParserAction
+	{method} +TreeParserAction
+	{method} +TreeParserAction
+	{method} +~TreeParserAction
+	{method} +CreateASTConsumer
+	{method} +operator=
+	{method} +operator=
+}
+class clang_ASTFrontendAction as "clang::ASTFrontendAction"
+class clang_ASTFrontendAction
+abstract clang_FrontendAction as "clang::FrontendAction"
+abstract clang_FrontendAction
+class clang_CompilerInstance as "clang::CompilerInstance"
+class clang_CompilerInstance
+class llvm_StringRef as "llvm::StringRef"
+class llvm_StringRef
+interface UMLExporter as "UMLExporter"
+interface UMLExporter {
+--
+	{method} +UMLExporter
+	{method} +~UMLExporter
+	{method} +writeUML <<const>>
+	{method} +operator=
+}
+class PlantUMLExporter as "PlantUMLExporter"
+class PlantUMLExporter {
+--
+	{method} +PlantUMLExporter
+	{method} +PlantUMLExporter
+	{method} +PlantUMLExporter
+	{method} +~PlantUMLExporter
+	{method} +writeUML <<const>>
+	{method} #buildLetterSpecs <<const>>
+	{method} #createLetter <<const>>
+	{method} +operator=
+	{method} +operator=
+}
+class PlantUMLSequenceLetter as "PlantUMLSequenceLetter"
+class PlantUMLSequenceLetter {
+--
+	{method} +PlantUMLSequenceLetter
+	{method} +PlantUMLSequenceLetter
+	{method} +PlantUMLSequenceLetter
+	{method} +~PlantUMLSequenceLetter
+	{method} +writeUML <<const>>
+	{method} -fixReceiverName <<const>>
+	{method} -drawSequenceClass <<const>>
+	{method} -isSequenceClassDrawn <<const>>
+	{method} -findActualReceiver <<const>>
+	{method} -buildAliasFromName <<const>>
+	{method} -drawFunction <<const>>
+	{method} -buildQualifiedFunctionIdentifier <<const>>
+	{method} -ifStackContains <<const>>
+	{method} -extractFunction <<const>>
+	{method} -extractStatements <<const>>
+	{method} -extractBlock <<const>>
+	{method} -addSequenceComments <<const>>
+	{method} -addGotoComments <<const>>
+	{method} +operator=
+	{method} +operator=
+}
+class PlantUMLSequenceLetter_SequenceDiagram as "PlantUMLSequenceLetter::SequenceDiagram"
+class PlantUMLSequenceLetter_SequenceDiagram
+
+' ---- Generalizations ===========================
+PlantUMLClassLetter .up.|> UMLLetter
+PlantUMLGeneralizationLetter .up.|> UMLLetter
+TreeParserVisitor .up.|> clang_RecursiveASTVisitor_TreeParserVisitor
+clang_RecursiveASTVisitor_TreeParserVisitor -up-|> clang_RecursiveASTVisitor
+TreeParserConsumer -up-|> clang_ASTConsumer
+TreeParserAction -up-|> clang_ASTFrontendAction
+clang_ASTFrontendAction -up-|> clang_FrontendAction
+PlantUMLExporter .up.|> UMLExporter
+PlantUMLSequenceLetter .up.|> UMLLetter
+
+' ---- Associations ==============================
+
+' ---- Dependencies ==============================
+PlantUMLClassLetter ..> UMLExportContext
+PlantUMLClassLetter ..> LetterSpec
+PlantUMLGeneralizationLetter ..> UMLExportContext
+PlantUMLGeneralizationLetter ..> LetterSpec
+UMLConfig ..> clang_FullSourceLoc
+UMLConfig ..> SourceSpanKey
+TreeParserVisitor ..> clang_ASTContext
+TreeParserVisitor ..> clang_Preprocessor
+TreeParserVisitor ..> clang_DiagnosticsEngine
+TreeParserVisitor ..> clang_FullSourceLoc
+TreeParserVisitor ..> clang_NamespaceDecl
+TreeParserVisitor ..> clang_CXXRecordDecl
+TreeParserVisitor ..> clang_FunctionDecl
+TreeParserVisitor ..> clang_Decl
+TreeParserVisitor ..> UMLConfig
+TreeParserVisitor ..> clang_RawComment
+TreeParserVisitor ..> clang_SourceRange
+TreeParserConsumer ..> TreeParserVisitor
+TreeParserConsumer ..> clang_ASTContext
+TreeParserConsumer ..> clang_Preprocessor
+TreeParserConsumer ..> clang_DiagnosticsEngine
+TreeParserAction ..> clang_CompilerInstance
+TreeParserAction ..> llvm_StringRef
+PlantUMLExporter ..> UMLExportContext
+PlantUMLExporter ..> UMLConfig
+PlantUMLExporter ..> LetterSpec
+PlantUMLExporter ..> Elaborated
+PlantUMLSequenceLetter ..> UMLExportContext
+PlantUMLSequenceLetter ..> LetterSpec
+PlantUMLSequenceLetter ..> PlantUMLSequenceLetter__SequenceDiagram
+PlantUMLSequenceLetter ..> PlantUMLSequenceLetter__extractFunction___lambda_605_4_
+
+' ---- Nested Classifiers ========================
+UMLConfig +-- UMLConfig_DiagramDescription
+PlantUMLSequenceLetter +-- PlantUMLSequenceLetter_SequenceDiagram
+
+' ---- Comments ==================================
+
+@enduml
