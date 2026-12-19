@@ -23,8 +23,8 @@ Each tutorial will also be accompanied by its own [short series of tutorials on 
             1. [Component Stage 2](figures/1-Architecture/1.2-Architecture-Stage2.png)
             1. [Component Stage 3](figures/1-Architecture/1.3-Architecture-Stage3.png)
     1. Architecture Sub-topics on [Substack](https://jonlindberg.substack.com/)
-        1. Annotated Architecture:  Consequences of the architectural decisions - *coming week of December 14, 2026*
-        1. Why `cppuml` Uses a Pipeline Architecture:  Contrasting the pipeline architecture to other possible application structures. - *coming week of December 14, 2026*
+        1. [Annotated Architecture](https://jonlindberg.substack.com/p/cppuml-annotated-architecture?r=8gcd3e&utm_campaign=post&utm_medium=web&showWelcomeOnShare=true):  Consequences of the architectural decisions
+        1. [Why `cppuml` Uses a Pipeline Architecture](https://jonlindberg.substack.com/p/12-why-cppuml-uses-a-pipeline-architecture?r=8gcd3e&utm_campaign=post&utm_medium=web&showWelcomeOnShare=true):  Contrasting the pipeline architecture to other possible application structures.
         1. Model Fix-up Actions:  Describing parts of the model building process that cannot be performed strictly in sequence - *coming week of December 21, 2026*
         1. Interpreting C++:  Building a consistent UML model from varying forms of syntax and their expressions in the AST - *coming week of December 21, 2026*
         1. Adding a New Export Target:  Describing the process by which a new export target could be added to `cppuml` such as Mermaid files - *coming week of December 28, 2026*
