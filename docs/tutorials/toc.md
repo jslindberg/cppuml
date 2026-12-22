@@ -31,7 +31,10 @@ Each tutorial will also be accompanied by its own [short series of tutorials on 
         1. Why Sequence Diagrams Are Hard:  Describing the particular difficulties of reverse-engineering a dynamic sequence diagram from static C++ - *coming week of December 28, 2026*
         1. Fixing a Diagram Element:  Following the process of fixing a broken diagram element across the components of the `cppuml` architecture - *coming week of January 4, 2026*
         1. What I'd Redesign in `cppuml`:  Describing what I would change about the design of `cppuml` if I started over from the beginning - *coming week of January 4, 2026*
-1. Clang Tooling - Part 1 - *coming week of December 21, 2026*
+1. [Clang Tooling - Part 1](2a-ClangTooling.md)
+    1.  Clang Tooling Video - Part 1 - coming soon
+        1. Figures
+            1. [Frontend Action](figures/2-ClangTooling/2.1-FrontendAction.png)
 1. Clang Tooling - Part 2 - *coming week of January 4, 2027*
 1. Use of Patterns - *coming week of January 18, 2027*
 1. Use of UML Metamodel - *coming week of February 1, 2027*
